@@ -27,7 +27,10 @@ may continue while the choice is pending.
 
 When the request is a Jeffrit chalk technical explainer for TikTok, or a
 continuation of that series, follow
-[the chalk TikTok series](references/chalk-tiktok-series.md). That series
+[the chalk TikTok series](references/chalk-tiktok-series.md)
+and check every box in [READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt](references/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt)
+before showing a sample or a master. The same checklist lives at
+`/workspace/brand/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt`. That series
 already selects the chalk treatment, the Jeffrit bust, and a default end card. Do
 not ask for a style. Its length, loudness, narration, sample, cover, caption,
 and delivery rules override the general defaults where that reference says so.

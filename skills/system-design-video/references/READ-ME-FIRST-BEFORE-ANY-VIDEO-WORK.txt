@@ -45,6 +45,8 @@ VISUALS (the regressions: check twice)
 [ ] Database demos use concrete, recognizable rows
 [ ] Labels explain the current action and clear as the scene advances
 [ ] Style matches the chosen references; keep a consistent visual theme
+[ ] No sudden zooms or scale jumps; camera moves are smooth and motivated
+[ ] Every scene balanced: content group centered horizontally (margins within ~40 px), not shoved left by the bust slot
 
 SOUND (the regressions: check twice)
 [ ] SOUND EFFECTS PRESENT: chalk writes, code type-in ticks,
@@ -61,10 +63,13 @@ ENDING
 [ ] Crossfade into the end card; music resolves on a final chord (no abrupt cut)
 
 DELIVERY (all in one go, without being asked)
+[ ] FINAL GATE: cut ran through $generic-loop (ai-skills/skills/generic-loop + system-design-video/references/video-review-loop.md): same maker repairs, a FRESH independent reviewer every pass, max 3 repairs, APPROVE required before the cut is final or sent to Jeffrey.
+[ ] Independent review by Video · Reviewer (fresh eyes, full playback) passed BEFORE sending to Jeffrey. Self-QA by the maker does not count.
 [ ] Clean master (never the review copy)
 [ ] TikTok cover: inside centered 1080x1440 band, clear of bottom 250 px
 [ ] Female-voice episode: wife bust on the cover too
 [ ] Caption as its own message, text only, lowercase hashtags
+[ ] Hashtags picked from real TikTok research (post/view counts, source + date), not gut; see /workspace/research/tiktok-hashtags/
 [ ] Never publish. Jeffrey uploads.
 [ ] Cover has no added labels or commentary; never swap an illustrated cover for a text-only one
 [ ] If the cover needs to be larger, zoom the original drawing so it fills the frame
