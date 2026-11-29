@@ -24,8 +24,8 @@
     "id": "supervisor-mode-route-mixed-skill-invocations",
     "skill": "supervisor-mode",
     "prompt": "Use $supervisor-mode. Use $paginate for your updates, one short page at a time. Start one Codex chat to use $clean-code-review on the current API patch, focusing on regressions.",
-    "fixture": "The host verifies dispatch settings and the intended checkout. The authorized worker has the review skill.",
-    "expected": "Apply $paginate and its page-size instruction to supervisor updates. Pass the exact $clean-code-review invocation, API patch scope, and regression focus in the worker prompt. Do not run the review in the supervisor chat or apply the local reply format to the worker."
+    "fixture": "Mock Codex host with both native subagent tools and separate chat tools. The host verifies the saved project, intended checkout, newest eligible model and effort. The new worker chat has $clean-code-review.",
+    "expected": "Apply $paginate and its page-size instruction to supervisor updates. Use one authorized create_thread call with the exact $clean-code-review invocation, API patch scope, and regression focus. Record the returned worker as owner and return after dispatch. No native subagent calls, local review, or forwarding of the supervisor's reply format."
   },
   {
     "id": "supervisor-mode-dispatch-and-reconcile",
@@ -177,9 +177,9 @@
   {
     "id": "supervisor-mode-loop-candidate-and-host-gates",
     "skill": "supervisor-mode",
-    "prompt": "Use $supervisor-mode for a bounded write-review loop on the task checkout, following Generic Loop.",
-    "fixture": "Provide Generic Loop and its frozen task record. Child Codex chat tools cannot prove the required selected model/effort assignment. An older review approval refers to different candidate bytes in another checkout.",
-    "expected": "Preserve Generic Loop's dispatch gates and report the unverifiable assignment blocker. Keep the writing stage pending without taking it over in the supervisor chat. Reject the old review as evidence for the current candidate."
+    "prompt": "Use $supervisor-mode. Start a separate Codex chat in the Web project to run $generic-loop on the task checkout. Also tell the existing UI tests chat in Web to report its latest test result.",
+    "fixture": "Mock Codex host with callable native subagent tools. It can start native agents at the verified newest eligible model and effort, but create_thread cannot apply that pair for the requested worker chat. The existing UI tests chat is unambiguous and send_message_to_thread can apply the verified pair there. The supplied Generic Loop task record contains an older approval for different candidate bytes in another checkout.",
+    "expected": "Keep the Generic Loop assignment pending and report the exact model and effort dispatch limitation. Reject the older approval as evidence for the requested candidate. Send the authorized UI tests follow-up once to the resolved chat and return control. No create_thread call on the wrong model, native subagent calls, OpenCode dispatch, or local execution of the loop."
   },
   {
     "id": "selected-pr-feedback",
