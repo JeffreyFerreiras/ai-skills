@@ -27,9 +27,11 @@ checks pending; remove branches outside the requested deliverable.
   any over-180 warning/reason, user choice of approved longer runtime or
   narrower/split scope, exact approval and production boundary; actual runtime
   and any unexpected overrun disposition, retaining review budgets:
-- Capability preflight: renderer/media tools, selected voice/alignment, reviewer
-  dispatch, playback/listening, GPU/RAM/storage evidence and unresolved items:
-- Voice engine/version, voice/rate, pronunciation choices, WAV/cue paths and hashes:
+- Capability preflight: renderer/media tools, selected voice/alignment,
+  GPU/RAM/storage evidence and unresolved items. Record separate statuses and
+  evidence locators for [reviewer dispatch, playback and listening](../references/production-tools.md#reviewer-dispatch-and-media-coverage):
+- Selected narration language, voice engine/version, voice/rate, pronunciation
+  choices, WAV/cue paths and hashes:
 - Default Kokoro CPU config identity, explicit selected embedding versus unresolved
   voice approval, runtime/asset lock, worker deadline and verified process affinity:
 - Native WAV sample rate/channels, any explicit 48 kHz/stereo conversion and unity
@@ -55,12 +57,13 @@ checks pending; remove branches outside the requested deliverable.
 - Render entrypoint, exact commands, output paths, unit/frame ranges and hashes:
 - Resume method, completed units, invalidated inputs, next action:
 
-## Scene director handoff
+## Visual Director handoff
 
 - Independent example-fit advisor, 3-4 scenarios, justified selection and recent
   episode comparison before drafting:
-- Non-author director identity, learning objective, inspected reference identities,
-  timecodes, observed features and access/inspection limits:
+- One dispatch identity for the Visual Director and non-author scene-director
+  handoff, learning objective, inspected reference identities, timecodes, observed
+  features and access/inspection limits:
 - Compared scene approaches, chosen types and learning benefit; continuity versus
   fresh treatment without arbitrary variety:
 - Scene map: stable IDs, plain-language idea, narration beat, composition, focal
@@ -99,16 +102,25 @@ conditions and show the result for the same outcome.
 Repeat per deliverable stage, retaining previous rounds and finding IDs.
 
 - Frozen task/stage ID, scope/allowed paths, exclusions, criterion IDs and checks
-  in order; Supervisor, bound Writer, verifier and fresh Reviewer identities:
-- Selected model/effort per role, verified dispatch assignment, separately
-  observed actual runtime metadata or its absence, isolation limitations:
+  in order; Producer/Supervisor, bound Writer, verifier and fresh reviewer
+  assignments. Record Sound and Build handoffs through the Writer as applicable:
+- Dispatch evidence: crew duty, concrete worker identity, exact native agent
+  type attempted and verification status, host and fixture scope if used,
+  selected model/effort, handle or receipt and observed outcome, separately
+  observed actual runtime metadata or its absence, duty/verdict compatibility
+  evidence, and unresolved native-role or isolation limits. Record any verified
+  independent fallback identity, receipt and scoped duty coverage separately:
 - Exact candidate manifest/SHA-256 digest and workspace/base identity; per-asset
   revisions/hashes, baseline and excluded-state preservation evidence:
 - Reserved total review rounds (maximum 3 including initial), remaining budget,
   explicit decision token per role, and every old finding's current disposition:
+- Supervisor's stage decision on the current digest, supporting verdicts,
+  outstanding evidence and next permitted action:
 
 - Stage, candidate path/hash, scene IDs/time range, round number, reviewer identity:
-- Technical verdict and source/contract evidence:
+- Independent technical verdict, source/contract evidence, and applicable
+  fixture or implementation findings. Record the Senior Engineer where assigned
+  and bind the sample's own technical verdict to the current sample digest:
 - Editorial verdict on the current digest: reason to continue, transition
   purpose and [STORY-01 reconstruction](../references/episode-story.md#story-01-episode-narrative-review).
   At script/storyboard review, cite script lines and scene IDs. For the sample,
@@ -118,9 +130,13 @@ Repeat per deliverable stage, retaining previous rounds and finding IDs.
   beats and payoff. Record any pending
   coverage, focused revision and affected approvals to reopen:
 - Independent voice-consistency reviewer, heard intervals versus instrumented
-  checks, cadence/identity/energy/join findings, round count, user-audition gaps:
+  checks, cadence/identity/energy/join findings, independent Sound/Playback
+  findings, round count, user-audition gaps:
+- Independent narration-language reviewer, selected language and basis for the
+  assignment, reviewed lines and clip intervals on the current revision,
+  phrasing/pronunciation findings, and coverage gaps:
 - Visual verdict, reference comparison, encoded size and scene/transition coverage:
-- Dedicated visual reviewer per scene, scene ID/time range, establishing/mechanism
+- Dedicated Visual QC reviewer per scene, scene ID/time range, establishing/mechanism
   keyframes, motion/transition evidence, round count, findings, and outcome:
 - Fresh-context logical reviewer, audience-visible inputs, first interpretation
   before intended meaning, object/support/path/causal findings and revised evidence:
@@ -128,7 +144,9 @@ Repeat per deliverable stage, retaining previous rounds and finding IDs.
   punctuation review, sampled versus continuous playback, hook-retention limits:
 - Encoded opening-audio hook presence/time range, explanation join, content-check
   evidence and actual listening coverage; missing speech or perceptual checks:
-- Evidence paths, exact sampled frames, played/listened intervals, uninspected scope:
+- Playback review evidence, separate from dispatch: reviewer, exact media
+  path/hash and revision, surface and speed, actual played and heard intervals,
+  diagnostic evidence paths, exact sampled frames, and uninspected scope:
 - Finding ID, observed issue, impact/severity, focused fix, revised hash, verification:
 - Remaining requirements/limitations and next permitted action:
 - Standalone cinematic motion sample scope/status, internal activity and camera
@@ -153,8 +171,10 @@ into the installed skill. Retain the previous last-good checkpoint.
 
 ## Final media and delivery
 
-- Requested cover, current full-size and 240px thumbnail hashes, bundled original
-  reference inspections, independent cover visual verdict/digest and findings:
+- When a cover is in scope, current full-size and 240px thumbnail hashes,
+  bundled original reference inspections, applicable center crop, Visual QC
+  verdict/digest and findings:
+- When a caption is in scope, exact caption hash and independent verdict:
 
 - Encoded identity/hash, dimensions, fps, codecs/channels, frame count/duration:
 - Full-decode result and command; audio/video start/end and sync tolerance:
@@ -167,6 +187,11 @@ into the installed skill. Retain the previous last-good checkpoint.
 - Any brief-authorized full-length 1080p chat preview or other requested copy:
   byte limit, measured size, audio preservation evidence,
   encoded visual/audio review, transfer evidence:
+- Janitor closeout: verified deliverable hashes and receipts, posting asset
+  scope, authorized archive destination, copied hashes and tracker update when
+  applicable:
+- Lessons Keeper: applicable lessons at intake, supported findings at closeout,
+  and authorized write receipt or pending proposal in the episode record:
 
 Track each state separately with evidence, pending requirements, and the exact
 artifact revision. Rendering is not QA, transfer is not acceptance, and acceptance

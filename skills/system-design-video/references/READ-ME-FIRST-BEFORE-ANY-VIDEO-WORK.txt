@@ -16,7 +16,7 @@ BEFORE STARTING
 SCRIPT AND CODE
 [ ] No spoken acronyms ("Entity Framework Core", not "EF Core")
 [ ] Method names spoken as separate words ("To List", "I Queryable")
-[ ] All code reviewed and APPROVED by Video - Senior Engineer
+[ ] All code reviewed and APPROVED by the crew's Senior Engineer
 [ ] Every code line on screen is 34 characters or fewer
 [ ] No em dashes anywhere (script, captions, cover, caption text)
 
@@ -73,7 +73,7 @@ DELIVERY (all in one go, without being asked)
 [ ] Keep approved narration fixed when only the visuals are being revised
 
 AFTER APPROVAL
-[ ] Archive to Z:\ShareDrive\Video\Learning per Naming Rules.txt
-[ ] Lessons saved to Drive and the knowledge vault (push to main)
+[ ] Janitor verifies the authorized archive after confirmed publication under the chalk series workflow
+[ ] Lessons Keeper prepares supported lessons for authorized writes under the chalk series workflow
 [ ] Advance the voice and wife rotation for the next episode
 [ ] Verify final file hashes after cleanup, and before removing originals
