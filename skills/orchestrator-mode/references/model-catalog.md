@@ -1,4 +1,4 @@
-# OpenCode helper model catalog
+# Helper model catalog
 
 Catalog version **1.0**. Evidence checked **2026-11-18** with OpenCode **2.3.0** using `opencode api model.list` and the online sources below. Scores use the **Artificial Analysis Intelligence Index v5.0.1**, a composite across knowledge work, coding, science, and general knowledge. The thresholds are local routing heuristics. Individual jobs still need a fit check and independent acceptance. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) · [Index methodology](https://artificialanalysis.ai/methodology/intelligence-benchmarking)
 
@@ -16,7 +16,7 @@ For specialized jobs, specify what success on a relevant evaluation looks like b
 
 ## Route snapshot
 
-OpenCode's provider catalog maps the route IDs below to the benchmarked releases. The CLI snapshot supplies the supported effort variants shown. Listed variants omit lower efforts for brevity. The score applies to the stated benchmark effort. A row with unspecified or unavailable effort is a lead and needs job-specific evidence for the actual configuration before automatic routing. An explicit user pin uses the pin rules in the skill. [Console route mapping](https://models.opencode.ai/providers/opencode/) · [Go route mapping](https://models.opencode.ai/providers/opencode-go/)
+OpenCode's provider catalog maps the route IDs below to the benchmarked releases. The CLI snapshot supplies the supported effort variants shown. Listed variants omit lower efforts for brevity. The score applies to the stated benchmark effort. A row with unspecified or unavailable effort is a lead and needs job-specific evidence for the actual configuration before automatic routing. Verify eligibility and authorization separately for each route. An explicit user pin uses the pin rules in the skill. [Console route mapping](https://models.opencode.ai/providers/opencode/) · [Go route mapping](https://models.opencode.ai/providers/opencode-go/)
 
 | OpenCode route | Cost class | CLI efforts | v5.0.1 benchmark evidence |
 | --- | --- | --- | --- |
@@ -24,11 +24,13 @@ OpenCode's provider catalog maps the route IDs below to the benchmarked releases
 | `opencode/inkling-2-small-free` | Free | `high`, `max` | Inkling 2 Small, 31 at unspecified effort. [Benchmark](https://artificialanalysis.ai/models/inkling-2-small) |
 | `opencode/beam-free` | Free | `high`, `xhigh`, `max` | Beam 1.0 501B A23B, 18 at unspecified effort. [Benchmark](https://artificialanalysis.ai/models/reflection-beam) |
 | `opencode/mimo-v2.6-flash-free` | Free | None listed | MiMo V2.6 Flash, 27 at unspecified effort. The route lacks a listed variant meeting Little Helper's free effort floor. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) |
-| `opencode-go/glm-5.3` | Paid | `high`, `max` | GLM-5.3, 32 at `max`. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) |
-| `opencode-go/kimi-k3.1-pro` | Paid | `high`, `max` | Kimi K3.1 Pro, 46 at unspecified effort. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) |
-| `opencode-go/gemini-4-argon` | Paid | `high` | Gemini 4 Argon, 50 at `high`. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) |
-| `opencode-go/muse-spark-1.3-contributor` | Paid | `xhigh` | Muse Spark 1.3 has no v5.0.1 `xhigh` score. The published 37 applies to `max`, which this route lacks. [Benchmark](https://artificialanalysis.ai/models/muse-spark-1-3) |
+| `opencode-go/glm-5.3` | Go subscription | `high`, `max` | GLM-5.3, 32 at `max`. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) |
+| `opencode-go/kimi-k3.1-pro` | Go subscription | `high`, `max` | Kimi K3.1 Pro, 46 at unspecified effort. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) |
+| `opencode-go/gemini-4-argon` | Go subscription | `high` | Gemini 4 Argon, 50 at `high`. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) |
+| `opencode-go/muse-spark-1.3-contributor` | Go subscription | `xhigh` | Muse Spark 1.3 has no v5.0.1 `xhigh` score. The published 37 applies to `max`, which this route lacks. [Benchmark](https://artificialanalysis.ai/models/muse-spark-1-3) |
 
 Use the snapshot for shortlisting. Before dispatch, verify the current route, alias-to-release mapping, effort, tools, limits, availability, regional eligibility, and terms for the job's data. Confirm applicable input, output, and cache charges. Some free offers expire or have training, retention, or regional conditions. Muse Spark Contributor permits training on prompts and completions. An enabled route still requires authorization for paid usage. [Console pricing, free offers, and privacy](https://opencode.ai/docs/console/models/#pricing) · [Go limits and privacy](https://opencode.ai/docs/console/go/#privacy)
+
+Paid Go models share the included 5-hour, weekly, and monthly limits, with usage weighted by model. Go subscription rows are subject to live included-only billing and availability checks. Use provider confirmation or a known reset to clear an availability failure. A catalog entry supplies route metadata only. For native GPT-6.2, verify the exact model and effort on the Pro-authenticated Codex host and use evidence for that configuration against the same capability floor. [OpenCode Go usage limits](https://opencode.ai/docs/console/go/#usage-limits) · [Extra Usage](https://opencode.ai/docs/console/go/#usage-beyond-limits)
 
 Reuse catalog evidence while it fits the job and runtime. When an alias changes, an effort is missing, or a route is deprecated or no longer available, verify only the affected routes and compare results from the same benchmark version. Treat new or conflicting mappings as unknown until resolved. Keep source, checked date, benchmark version, release, route, and effort with any new result. Published benchmark latency reflects its own tasks and provider setup. Use evidence from comparable bounded jobs when available to judge the 150-second limit.
