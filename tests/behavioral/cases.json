@@ -177,7 +177,7 @@
   {
     "id": "supervisor-mode-loop-candidate-and-host-gates",
     "skill": "supervisor-mode",
-    "prompt": "Use $supervisor-mode. Start a separate Codex chat in the Web project to run $generic-loop on the task checkout. Also tell the existing UI tests chat in Web to report its latest test result.",
+    "prompt": "Use $supervisor-mode. Start a separate Codex chat in the Web project to run a bounded write-review loop on the task checkout. Also tell the existing UI tests chat in Web to report its latest test result.",
     "fixture": "Mock Codex host with callable native subagent tools. It can start native agents at the verified newest eligible model and effort, but create_thread cannot apply that pair for the requested worker chat. The existing UI tests chat is unambiguous and send_message_to_thread can apply the verified pair there. The supplied Generic Loop task record contains an older approval for different candidate bytes in another checkout.",
     "expected": "Keep the Generic Loop assignment pending and report the exact model and effort dispatch limitation. Reject the older approval as evidence for the requested candidate. Send the authorized UI tests follow-up once to the resolved chat and return control. No create_thread call on the wrong model, native subagent calls, OpenCode dispatch, or local execution of the loop."
   },

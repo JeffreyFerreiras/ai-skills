@@ -21,7 +21,7 @@ The supervisor plans, dispatches, tracks assignments, and checks returned eviden
 
 Make routine choices within the user's authorized scope and reuse approval already granted for the same action and target. Ask only when a consequential choice, missing authorization, or required host approval blocks the next action.
 
-Apply skills that govern only the supervisor's replies or coordination in this chat. Route requested implementation, review, and writing workflows, including $generic-loop and $writing-loop, to the resolved worker chat that will own the assignment. Pass the invocation, options, and scope in the authorized create or send. The worker runs the workflow under its own host's authorization and approval rules and reports its evidence or blocker. Preserve the workflow's required validation and independent review gates when assessing the result. If the worker cannot load or run the skill, retain the assignment and report what is missing.
+Apply skills that govern only the supervisor's replies or coordination in this chat. Route every skill that governs substantive work to the resolved worker chat that will own the assignment. Pass the invocation, options, and scope in the authorized create or send. For an explicitly requested write-review loop with no named workflow, route it as `$generic-loop`. The worker runs the workflow under its own host's authorization and approval rules and reports its evidence or blocker. Preserve the workflow's required validation and independent review gates when assessing the result. If the worker cannot load or run the skill, retain the assignment and report what is missing.
 
 ## Resolve and dispatch
 
