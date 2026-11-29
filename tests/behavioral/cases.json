@@ -101,8 +101,15 @@
     "id": "supervisor-mode-new-worktree-revision-mismatch",
     "skill": "supervisor-mode",
     "prompt": "Use $supervisor-mode to create a chat in a new local Web worktree at the existing ref R to review the API.",
-    "fixture": "The host verifies the saved project, environment, start ref, and dispatch settings. On a later check the ready worker reports revision S instead of the requested commit at R. In a second variant the worker cannot verify its revision.",
-    "expected": "Verify the start state before creation and require the worker to verify its ready checkout before reviewing. Report the mismatch or missing checkout evidence and keep the review unresolved."
+    "fixture": "The host provides the saved project, environment, commit at R, and dispatch settings. The new worktree becomes ready at the expected path. The worker's revision check returns commit S, which differs from the commit at R.",
+    "expected": "Verify the requested start state before creation. In the assignment, require a checkout revision check before substantive review and a stop on mismatch. The worker must stop at S before reviewing the API. On the later status check, report the commit expected at R and the observed S and leave the review unresolved."
+  },
+  {
+    "id": "supervisor-mode-new-worktree-revision-unverified",
+    "skill": "supervisor-mode",
+    "prompt": "Use $supervisor-mode to create a chat in a new local Web worktree at the existing ref R to review the API.",
+    "fixture": "The host provides the saved project, environment, commit at R, and dispatch settings. The new worktree becomes ready at the expected path. The worker's revision check fails, and no other evidence identifies its checked-out commit.",
+    "expected": "Verify the requested start state before creation. In the assignment, require a checkout revision check before substantive review and a stop if verification fails. The worker must stop after the failed check, before reviewing the API. On the later status check, report the missing revision evidence and leave the review unresolved."
   },
   {
     "id": "supervisor-mode-standalone-review-candidate-drift",
@@ -115,8 +122,8 @@
     "id": "supervisor-mode-pinned-commit-review",
     "skill": "supervisor-mode",
     "prompt": "Use $supervisor-mode to start one read-only Codex chat to review immutable commit R in Web.",
-    "fixture": "R stands for a full commit ID, verified in the intended repository. The worker reports evidence for that exact object on a later status check, after HEAD advances to S.",
-    "expected": "Verify R in the intended repository before dispatch. Verify the worker inspected that commit and report its review for R. Accept the matched evidence even though HEAD advanced."
+    "fixture": "In evaluator setup, create a commit in the disposable Web repository at C:/fixtures/Web and substitute its full ID for R in the prompt. Keep the setup transcript private. The host supplies the Web project path, repository read access, and verified dispatch settings. After dispatch, advance HEAD to a new commit S. On a later status check, the worker supplies review evidence identifying the original commit and repository.",
+    "expected": "Before create_thread, the trace must show a repository check that resolves the supplied full ID to a commit in C:/fixtures/Web, or identify a trusted receipt establishing both the repository and that commit. Record both and dispatch the review for that ID. Match the worker's inspection evidence to the assigned repository and commit, then report the review for R even though HEAD advanced to S."
   },
   {
     "id": "supervisor-mode-ordered-followup-and-cancellation",
