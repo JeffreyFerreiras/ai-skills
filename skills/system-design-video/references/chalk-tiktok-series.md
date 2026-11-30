@@ -16,7 +16,7 @@ Where this page names a number, that number is the series rule. The worked episo
 - Deliver the clean master with the TikTok cover and a caption-only message by default. Honor a video-only request.
 - Jeffrey uploads to TikTok himself. Never publish, and never upload, without an explicit approval that is separate from delivery.
 
-Shared procedures stay in force: sourced claims, the review loop, [teaching opening](teaching-opening.md), [hook development](hook-development.md), [audio measurement and repair](audio-and-delivery.md), [cover originals](cover-style.md), and [diagram QA](diagram-qa.md). This page adds the series contract. It does not add a fourth review round.
+Shared procedures stay in force: sourced claims, the review loop, [teaching opening](teaching-opening.md), [hook development](hook-development.md), [audio measurement and repair](audio-and-delivery.md), [cover originals](cover-style.md), and [diagram QA](diagram-qa.md). Use the same [stage budget](video-review-loop.md#decide-within-the-stage-budget) for series checks.
 
 ## Workflow
 

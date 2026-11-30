@@ -49,8 +49,9 @@ window is advertising advice, not a hard timing contract for technical narration
 test of hook quality. [Creative Codes](https://ads.tiktok.com/business/en-US/creative-codes)
 describes hook/body/close, suspense, surprise, emotion, motion, text, and sound.
 Sources checked on 2026-10-13. Mandatory speech, supporting-only covers, preserved
-voice, the contextual roadmap, sample-first review, and the shared three-round
-cap are this production workflow's requirements, not universal TikTok mandates.
+voice, the contextual roadmap, sample-first review, and the shared
+[stage budgets](video-review-loop.md#decide-within-the-stage-budget) are this
+production workflow's requirements.
 
 ## Picture and actual sample review
 
@@ -73,9 +74,9 @@ Verify the opening audio of the actual encoded file against the canonical script
 not only its cover, source WAV, or subtitles. Record audio time range, content
 checks, actual listening coverage, and the transition into the explanation.
 ASR can support content checks but cannot certify natural emphasis or clean joins;
-leave those perceptual judgments pending if listening is unavailable. Share the
-existing maximum of three rounds per asset, stop at the first clear round, and
-report unresolved material issues at the cap. A prediction that a hook is compelling is not measured
+leave those perceptual judgments pending if listening is unavailable. Use the
+applicable [stage budget](video-review-loop.md#decide-within-the-stage-budget)
+and report unresolved material issues at the cap. A prediction that a hook is compelling is not measured
 retention or proof that viewers stop scrolling.
 Review the actual representative voiced animation before full production,
 including its hook, opening motion, and explanation join. Continue already

@@ -32,6 +32,11 @@ local finding ID. Freeze the actual obligations from the existing deliverable ga
 the utility does not invent or waive roles. Optional `bounds` can lower
 `packet_bytes` (65536), `evidence_refs` (128), `readers` (4), and `writers` (1).
 Lower actual host limits still control dispatch.
+The Representative sample gate requires both
+`stage_kind: system-design-video-representative-sample` in the context and
+`round_policy: local_visual_polish` in the frozen gate. This includes an
+authorized standalone visual preview routed through that gate. The Supervisor
+verifies the scope before freezing it. Other contexts default to `standard`.
 
 The budget checkpoint is the trusted prior cumulative state, frozen before the
 current candidate. The current reservation is separate, avoiding a hash cycle.
@@ -57,7 +62,7 @@ hashes and unknown schemas fail closed.
 ## Prepare one frozen review round
 
 Settle the one Writer, verify the live candidate and current prerequisite approvals
-before packet creation. Script approval precedes any TTS/render; voice review
+before packet creation. For a lesson, script approval precedes TTS or rendering. Voice review
 precedes final timing. A plan is not a completed prerequisite. Reserve the round
 durably in existing Supervisor state. All roles share candidate/context/generation
 and reservation. Use at most four read-only roles and one Writer, obey lower
@@ -152,22 +157,58 @@ existing snapshot workflow. Cover narration/captions/visual timing, encode and
 delivery path as applicable. Structural proof cannot establish semantics,
 dependency completeness, actual independence or truthful reviewer assertions.
 
+For `local_visual_polish`, use fresh role results in every round. The aggregate
+returns `POLISH` for an otherwise approving round while more rounds remain.
+Individual role verdicts still use `APPROVE`, `REVISE`, or `BLOCK`. Aggregate
+approval requires completion of the applicable schedule and current evidence.
+
 ## Retain cumulative bounds and honest status
 
 Budget schema 1 contains production/stage identity, stable `lineage_id`, increasing
 `sequence`, cumulative `spent_rounds`, `policy_limit`, `allowance_limit`, immutable
 `allowance_refs`, ordered `reservations` and `attempts`. Reservations have unique
 `id`, consecutive `round`, `candidateDigest` and `contextDigest`. Current state
-extends trusted prior state without dropping/changing reservations or raising
-limits. Effective cap is the smaller limit, at most three rounds. Initial review
-is round one; all roles share it. Explicit allowance never erases spent work.
+extends trusted prior state and preserves existing reservations. The effective
+cap is the smaller of the policy limit and the allowance.
+The standard policy permits at most three total rounds. Local visual polish sets
+the policy limit to seven for the initial review and six polish rounds and
+reserves one round at a time. All roles share each reservation. Explicit
+allowance never erases spent work.
+For a shorter preview schedule, record the user's allowance reference in the
+trusted checkpoint and preserve its cap and evidence. The Supervisor verifies
+that the reference authorizes the stated limit. Without a narrower allowance,
+use seven. Keep the preview policy throughout the lineage. When adopting it
+from a trusted standard checkpoint, preserve every reservation and attempt.
+Expand an unreferenced legacy allowance of three to seven, independently of
+the old policy ceiling. When the legacy checkpoint has allowance references,
+the Supervisor checks the underlying authorization and records
+`preview_allowance_limit` in the trusted migration checkpoint. Use seven when
+the references leave the schedule at its default. Otherwise use the explicit
+limit, up to seven, and preserve the original references. Complete pending
+standard reviews under their original context and reservation before migration.
+If an explicitly limited schedule already ended with approval of the current
+candidate and complete evidence, record that approval without another round.
+An old `BLOCK` remains terminal. Its receipt cannot distinguish a former cap
+from a hard blocker.
+
+For preview rounds, `prior_round_reviews` lists hash-checked aggregate receipts
+for all earlier reservations in chronological order. After each review, add its
+receipt to the trusted completed-round checkpoint before the next reservation.
+Carry that sealed list into the next round's budget unchanged.
+Each receipt must bind its reservation, round, stage, gate and candidate and
+context digests. Use the original receipt when adopting the schedule from a
+previously reviewed sample. Preserve the original checkpoint and record any
+recovered documentary allowance evidence in the verified migration checkpoint.
+Track unresolved finding IDs across those receipts,
+and include the remaining IDs in the current gate's `prior_findings`. A reserved
+round with no completed review stays pending in its original reservation.
 Equivalent work cannot reset by renaming stage/output. Reconcile unknown/pending/
 active attempts in their original reservation before new dependent dispatch.
 Attempts have unique `id`, `reservation_id` and reconciled `status` (`settled` or
 `not-started`); a previously uncertain attempt retains its identity and a checked
 `reconciliation` artifact ref. Never erase an uncertain dispatch from the lineage.
-Supervisor selects latest trustworthy state and checks origin authority. At spent
-round three, unresolved IDs block dependent production; never start round four.
+The Supervisor selects the latest trustworthy state and checks origin authority. At the
+effective limit, unresolved IDs block dependent production.
 
 Progress states active action, next action and whether input is required. Keep
 planned, active, validated, reviewed, delivered and accepted states distinct.
@@ -182,15 +223,18 @@ Resolve the script from the installed skill; Python 3.10+ and stdlib suffice:
 ```text
 python -B SKILL_DIR/scripts/production_context.py check context.json --project PROJECT
 python -B SKILL_DIR/scripts/production_context.py packet context.json --project PROJECT --gate GATE --role ROLE --phase technical --evidence index.json --output new-packet.json
-python -B SKILL_DIR/scripts/production_context.py aggregate context.json --project PROJECT --gate GATE --evidence index.json --output new-repair.json
+python -B SKILL_DIR/scripts/production_context.py aggregate context.json --project PROJECT --gate GATE --evidence index.json --output new-review-receipt.json
 ```
 
 Evidence index schema 1 contains runtime `gate`; aggregation also names exact
 `packets`, `results`, current `budget` and `previous_budget` artifact refs. No
 globs, media jobs, network, models or provider calls occur. Outputs use exclusive
 new paths and cannot overwrite history. Partial/uncertain writes remain unknown
-until reconciled. Errors have `code`, `locator`, `message`; invalid/pending evidence
-exits nonzero. No automatic migration: absent records leave existing manual duties.
+until reconciled. Aggregation exits zero only for `APPROVE`. A valid `POLISH`
+result exits nonzero and writes the completed round receipt. Preserve that
+receipt in the trusted checkpoint and continue polishing. Errors have `code`,
+`locator`, and `message`. Without migration records, retain the existing manual
+recovery duties.
 
 Apply [focused preflight](production-preflight.md) and the existing
 [teaching-opening criterion](teaching-opening.md). NotebookLM uses these boundaries

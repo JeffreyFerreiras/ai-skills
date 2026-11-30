@@ -110,8 +110,8 @@ load. Existing episode-specific review overrides remain controlling.
   and return.
   Run the encoded contract check. Matching a weak plan is not sufficient.
 
-Carry SD findings in the existing shared maximum of three total review rounds
-per deliverable, including the initial review. No extra director counter,
+Carry SD findings in the shared budget for the current stage, including the
+initial review. No extra director counter,
 renaming reset, bypass of failed prerequisites or replacement of other reviews.
 Material scene/timing revisions invalidate affected approvals on the current
 hashes. Stop dependent acceptance at the cap with unresolved IDs and evidence
