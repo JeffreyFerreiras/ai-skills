@@ -9,18 +9,18 @@ Assess the task without performing it unless the user also asks for execution. L
 
 ## Workflow
 
-1. Check the current host for model availability and effort options. Infer whether the user prioritizes latency or cost, balance, or quality. Default to balanced.
-2. Use the requested model when verified. Otherwise, prefer the active model if it fits the task and priority, or choose one verified option. Use the model's actual name or ID. Consult current official documentation when exact effort mapping matters. Verify host availability separately.
-3. Evaluate the work by its hardest reasoning demand, not by prompt length:
+1. Determine the intended execution surface, then verify model and effort availability there. A helper catalog does not verify availability in the main chat. Infer whether the user prioritizes latency or cost, balance, or quality. Default to balanced.
+2. Evaluate the work by its hardest reasoning demand, not by prompt length:
    - depth of dependent reasoning
    - ambiguity, novelty, or competing hypotheses
    - breadth of interacting components and constraints
    - difficulty of verifying the result
    - consequence of a plausible error
    - duration and autonomy required
-4. Choose the lowest tier that reliably covers those demands using the ladder below.
+3. Choose the model after assessing those demands and the priority. Use the requested model when verified. Otherwise, choose a verified model that suits the priority: for cost-first, prefer the cheaper of equally reliable choices, and use the active model as a tie-breaker. Use the model's actual name or ID. Consult current official documentation when exact effort mapping matters.
+4. Map the chosen model's supported effort to the demands using the ladder below. Choose the lowest tier that reliably covers them.
 5. Raise one tier when errors are costly, feedback is weak, constraints conflict, or adversarial edge cases matter. Lower one tier when the work is mechanical, tightly bounded, familiar, and cheaply verified. Do not count the same factor twice.
-6. If the ideal tier is unavailable, use the nearest supported tier. Round up for quality-first or high-consequence work; round down for explicitly latency- or cost-sensitive work.
+6. If the ideal tier is unavailable, use the nearest supported tier. For balanced work, choose the lowest supported tier that meets this task’s assessed reasoning needs. Round up for quality-first or high-consequence work; round down for explicitly latency- or cost-sensitive work.
 
 ## Effort Ladder
 
