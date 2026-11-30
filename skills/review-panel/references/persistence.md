@@ -4,6 +4,9 @@ Small JSON findings record for one panel run. The Supervisor owns and writes it.
 Reviewers never write it. Keep the record and worker logs outside the installed
 skill and unrelated source, for example a disposable run directory.
 
+New full runs register eight roles, including `regression`. Existing runs keep
+their recorded role roster when loaded.
+
 ## What the record holds
 
 - Frozen review identity: workspace, base, head or PR head, review revision,
@@ -58,6 +61,15 @@ value and exits nonzero on mismatch, so a host script cannot mistake a stale
 target for success. Use `--input-file NAME=PATH` to hash evidence files here
 instead of pasting digests.
 
+When the scope includes a separate integration reference, store the reference
+and its resolved commit in a named, hashed evidence file such as
+`integration-target`, pass it with `--input-file integration-target=PATH` to
+`init`, and re-resolve the same live reference and regenerate that evidence
+before `check-source`. Preserve and compare all other declared inputs. If the
+reference cannot be resolved, report a blocker and withhold decisions. A
+different refreshed hash is stale under the mismatch and `mark-stale` rules
+below.
+
 Any difference invalidates live decisions on the old target: `mark-stale`
 marks every finding stale, including `rejected` and `out-of-scope`, and resets
 `fixed` or `verified` fixes to `open`, while evidence, stable ids, and history
@@ -80,7 +92,7 @@ writes, not power loss or concurrent writers: run one Supervisor per file.
 ```powershell
 # Synthetic sequence on a disposable record. Collect an initial outcome
 # (report or explicit unknown) for every required role before lock.
-python skills/review-panel/scripts/review_state.py --state C:\tmp\panel-run.json init --run-id run-1 --workspace C:\repo --base abc --head def --input diff=<sha256> --scope src/
+python skills/review-panel/scripts/review_state.py --state C:\tmp\panel-run.json init --run-id run-1 --workspace C:\repo --base abc --head def --input diff=<sha256> --input-file integration-target=C:\tmp\integration-target.json --scope src/
 python skills/review-panel/scripts/review_state.py --state C:\tmp\panel-run.json add-report --role logic --text "..."
 python skills/review-panel/scripts/review_state.py --state C:\tmp\panel-run.json first-packet --role logic
 python skills/review-panel/scripts/review_state.py --state C:\tmp\panel-run.json lock
@@ -88,7 +100,7 @@ python skills/review-panel/scripts/review_state.py --state C:\tmp\panel-run.json
 python skills/review-panel/scripts/review_state.py --state C:\tmp\panel-run.json request-followup --role logic --id F1 --reason "second look"
 python skills/review-panel/scripts/review_state.py --state C:\tmp\panel-run.json followup-packet --request Q1
 python skills/review-panel/scripts/review_state.py --state C:\tmp\panel-run.json add-reply --id F1 --role logic --stance dispute --text "..." --request Q1
-python skills/review-panel/scripts/review_state.py --state C:\tmp\panel-run.json check-source --head def --input diff=<sha256> --scope src/
+python skills/review-panel/scripts/review_state.py --state C:\tmp\panel-run.json check-source --head def --input diff=<sha256> --input-file integration-target=C:\tmp\integration-target.json --scope src/
 # Alternative for a request that is STILL PENDING (no reply arrived):
 python skills/review-panel/scripts/review_state.py --state C:\tmp\panel-run.json resolve-request --request Q1 --outcome unresolved --reason "reviewer silent"
 ```

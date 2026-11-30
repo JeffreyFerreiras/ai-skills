@@ -41,7 +41,7 @@ needs them. A missing required dependency or independent reviewer is a blocker.
   `clean-code` for production code and architecture guidance when boundaries
   change. Run the smallest set of relevant tests, lint, type checks, and builds,
   then use `review-panel` on the stable scoped diff, untracked task files, and
-  validation evidence. Keep all seven roles unless the user narrows the panel.
+  validation evidence. Keep all roles defined by the panel unless the user narrows it.
   Reviewers remain read-only;
   only the implementation writer makes repairs.
 - **Requested prose writing or editing:** use `writing-loop`. It owns the Writer
@@ -61,7 +61,7 @@ When `software-engineering-graph` is requested or repository-required, it owns t
 approved plan, implementation, review and test gates, repair budgets, and
 publication through its Pull Request Engineer. Use that approved review route
 instead of adding a second delivery engine or changing assignments silently.
-Its existing gates do not establish full seven-role panel coverage. If that panel
+Its existing gates do not establish full review-panel coverage. If that panel
 is separately required, account for it in the approved plan. Never start
 `generic-loop` alongside it for the same edits.
 

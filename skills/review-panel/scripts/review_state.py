@@ -31,6 +31,7 @@ DEFAULT_ROLES = (
     "architecture",
     "naming",
     "bug-hunting",
+    "regression",
     "logic",
     "counterexamples",
     "validation-audit",

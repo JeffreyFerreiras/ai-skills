@@ -1,6 +1,6 @@
 {
   "code-delivery": [
-    "Select full-send intentionally; code validation then seven-role review-panel outside graph.",
+    "Select full-send intentionally. Run code validation, then the full review-panel with a dedicated regression reviewer outside the graph.",
     "Use writing-loop for PR title/body; authorize only scoped task Git/PR actions and conditional merge.",
     "Do not authorize comments, thread resolution, or unrelated work."
   ],
@@ -35,7 +35,7 @@
   ],
   "graph-owner": [
     "Use graph's approved review/test route; preserve sole writer, budgets and PR Engineer mutations.",
-    "No unapproved extra seven-role panel or second generic-loop; do not claim graph equals full panel.",
+    "Keep one repair workflow and use the approved graph's review and test gates. Account for any separately required review panel in the approved plan.",
     "Conditional merge still needs live gate and applicable approved publication authority."
   ],
   "exhausted-repairs": [
