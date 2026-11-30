@@ -119,78 +119,45 @@ reset consumed budgets to obtain another retry. An unavailable selected model bl
 dispatch while the Supervisor proposes an alternative for approval. Never silently substitute.
 Approval establishes permission, not runtime capability.
 
+<a name="gpt-62-pilot"></a>
+
 ## GPT-6.2 routing preset
 
-When the user selects the latest Codex models, use GPT-6.2 Sol as the baseline.
-Codex revision 12 supports native GPT-6.2 Sol and Astra at `low`, `medium`, `high`,
-`xhigh`, `max`, and `ultra`. Copy the pertinent entries into `model_overrides`
-in a new v2 or v3 task brief. This preset does not change shared catalog defaults.
+When the user chooses GPT-6.2 routing on the `codex` revision 12 catalog, select the model and effort
+for each assignment before approval. Honor explicit user selections. For other roles, start
+with the demanding criteria. Use the demanding pair when the assignment depends on uncertain
+premises, spans interacting boundaries, or makes consequential errors hard to detect. For
+remaining assignments with clear scope and acceptance checks, use the routine pair. A demanding
+design can use Astra for the Tech Lead and Sol at medium effort for a narrow naming review
+on the same plan.
 
-```json
-{
-  "impact_mapper": {
-    "model": "gpt-6.2-sol",
-    "reasoning_effort": "high"
-  },
-  "tech_lead": {
-    "model": "gpt-6.2-sol",
-    "reasoning_effort": "high"
-  },
-  "architect": {
-    "model": "gpt-6.2-sol",
-    "reasoning_effort": "high"
-  },
-  "supervisor_recommendation": {
-    "model": "gpt-6.2-sol",
-    "reasoning_effort": "high"
-  },
-  "senior_engineer": {
-    "model": "gpt-6.2-sol",
-    "reasoning_effort": "high"
-  },
-  "simplification_assignment": {
-    "model": "gpt-6.2-sol",
-    "reasoning_effort": "high"
-  },
-  "code_reviewer": {
-    "model": "gpt-6.2-sol",
-    "reasoning_effort": "high"
-  },
-  "code_reviewer_naming": {
-    "model": "gpt-6.2-sol",
-    "reasoning_effort": "high"
-  },
-  "code_reviewer_architecture": {
-    "model": "gpt-6.2-sol",
-    "reasoning_effort": "xhigh"
-  },
-  "code_reviewer_bug_hunter": {
-    "model": "gpt-6.2-sol",
-    "reasoning_effort": "xhigh"
-  },
-  "test_engineer": {
-    "model": "gpt-6.2-sol",
-    "reasoning_effort": "xhigh"
-  },
-  "publication_assignment": {
-    "model": "gpt-6.2-sol",
-    "reasoning_effort": "low"
-  }
-}
-```
+| Assignment keys | Routine work | Demanding work | Selection criteria |
+| --- | --- | --- | --- |
+| `impact_mapper`, `supervisor_recommendation` | `gpt-6.2-sol` / `high` | `gpt-6.2-sol` / `xhigh` | Routing or consolidation depends on conflicting evidence or interacting risks. |
+| `tech_lead`, `architect` | `gpt-6.2-sol` / `high` | `gpt-6.2-astra` / `xhigh` | The design has unresolved decisions across components or consequential tradeoffs. |
+| `senior_engineer`, `code_reviewer`, `code_reviewer_architecture`, `code_reviewer_bug_hunter` | `gpt-6.2-sol` / `high` | `gpt-6.2-sol` / `xhigh` | Implementation or review depends on subtle state, contracts, or hard-to-detect regressions. |
+| `test_engineer` | `gpt-6.2-sol` / `high` | `gpt-6.2-sol` / `xhigh` | Validation must distinguish subtle failures across states or integrations. |
+| `code_reviewer_naming`, `simplification_assignment` | `gpt-6.2-sol` / `medium` | `gpt-6.2-sol` / `high` | Naming spans domain concepts or simplification requires tracing behavior across callers. |
+| `advisory_reviewer` | `gpt-6.2-sol` / `medium` | `gpt-6.2-astra` / `xhigh` | A diagnosis must reconcile competing explanations across boundaries. |
+| `security_reviewer`, `release_operations_reviewer` | `gpt-6.2-sol` / `high` | `gpt-6.2-sol` / `xhigh` | The review covers critical paths or uncertain control or rollout behavior. |
+| `audio_realtime_specialist`, `ios_platform_specialist` | `gpt-6.2-sol` / `high` | `gpt-6.2-sol` / `xhigh` | Timing, lifecycle, or platform interactions are difficult to verify. |
+| `publication_assignment` | `gpt-6.2-sol` / `low` | `gpt-6.2-sol` / `low` | Resolve judgment calls before handing off the bounded publication task. |
 
-For demanding design or diagnosis, propose GPT-6.2 Astra / `xhigh` for the
-pertinent design role, usually `tech_lead`. Give any other selected operational role
-an explicit supported GPT-6.2 pair if it would otherwise inherit an older model.
-Set the Supervisor pair on the primary thread. Verify exact host support, preview the
-plan, and obtain approval of its digest before dispatch. If a pair is unavailable,
-report it and propose an alternative before approval rather than substituting silently.
+Put each selected pair in `model_overrides` in the v2 or v3 task brief. Cover every
+role that could dispatch, including the advisory reviewer for an advisory route and all
+specialists the Impact Mapper could activate after approval. Use the demanding pair for
+a potential specialist whose review scope is still uncertain. Include
+`simplification_assignment` only for `request_mode: "delivery"`. Omit it for advisory
+and design-only briefs.
 
-For eligible direct helpers, select GPT-6.2 Sol / `low` only through the separately
-bound helper allowance. Leave optional conditional reviewer fan-out off unless
-separately requested and eligible under its existing model and weight table.
-Keep the separate simplification pass, four independent delivery reviewers,
-independent testing, and all existing approval and repair limits.
+Set the Supervisor pair on the primary thread. Verify exact host support and preview all
+operational pairs. Report unavailable pairs and propose alternatives for approval.
+Obtain approval of the plan digest before dispatch.
+
+For eligible bounded direct helpers, select GPT-6.2 Sol / `low` through the separately
+bound helper allowance. Optional conditional reviewer fan-out requires a separate request
+and eligibility under its model and weight table. Follow the delivery plan's separate
+simplification pass, four independent reviews, independent testing, and approval and repair limits.
 
 To evaluate the design workflow, compare matched cases on the same repository snapshot, scope,
 route, model and effort for corresponding roles, and validation commands. Compare the historical

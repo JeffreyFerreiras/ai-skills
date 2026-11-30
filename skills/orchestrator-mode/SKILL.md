@@ -29,11 +29,12 @@ Use `$little-helper` for runtime, provider and data checks, effort floors, dispa
 
 For an authorized native recommendation, prefer GPT-6.2 Sol at `high` when it
 meets the job's capability floor. Propose GPT-6.2 Astra at `xhigh` when a bounded
-design or diagnosis needs deeper reasoning and the evidence favors it. A supported
-explicit native pin such as `model=gpt-6.2-sol` selects that exact route for all
-helpers and follow-ups instead of automatic routing. Verify the Pro session, exact
-pair, and included-usage eligibility before dispatch. Do not silently substitute an
-older model or enable paid usage.
+design or diagnosis needs deeper reasoning and the evidence favors it. For automatic
+native routing, verify the Pro session and its included-usage eligibility before dispatch.
+
+A supported explicit native pin such as `model=gpt-6.2-sol` selects that exact model for
+all helpers and follow-ups. Verify the model and effort, and confirm that the selected
+session and billing terms match the user's authorization before dispatch.
 
 Record the eligible approved pools and share confirmed availability failures and their scope with other jobs in the orchestration. For a confirmed model-specific failure, skip just that model until a confirmed reset or return to service and try the next eligible approved route in order. For a confirmed shared Go limit, mark the included Go pool unavailable until a confirmed reset and stop attempts against that pool. If a confirmed availability failure in the included Go pool leaves its scope unclear, use read-only evidence to resolve the scope before another attempt in that pool. While the scope stays unclear, the included Go pool is ineligible for retry and the native route is eligible only under the same retry and safety checks below.
 
