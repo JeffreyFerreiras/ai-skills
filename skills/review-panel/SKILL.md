@@ -1,20 +1,20 @@
 ---
 name: review-panel
-description: Run a seven-role independent read-only review panel with merged evidence. Use for an explicit panel request or a panel stage delegated by an authorized workflow. Do not use for ordinary solo reviews or as an implementation workflow.
+description: Run an eight-role independent read-only review panel with merged evidence. Use for an explicit panel request or a panel stage delegated by an authorized workflow. Do not use for ordinary solo reviews or as an implementation workflow.
 ---
 
 # Review Panel
 
-Run a requested seven-role read-only panel and merge its evidence. This skill never authorizes edits, fixes, commits, publication, or profile changes.
+Run a requested eight-role read-only panel and merge its evidence. This skill never authorizes edits, fixes, commits, publication, or profile changes.
 
 Start when the user explicitly asks for a panel, multi-role review, parallel reviewers, or names this skill. A user-authorized workflow may also delegate this panel as an explicit review stage. Carry its review scope and permission limits; that selection authorizes review agents only. The workflow owner retains implementation, repairs, and publication authority. Ordinary solo review, implementation, or repair requests do not activate a panel. Auditing this skill does not start one.
 
-The full panel is seven independent reviewers plus one merging Supervisor:
+The full panel is eight independent reviewers plus one merging Supervisor:
 
-- code quality, architecture, naming, bug hunting, logic, counterexamples, validation audit.
+- code quality, architecture, naming, bug hunting, regression, logic, counterexamples, validation audit.
 - The Supervisor verifies and merges evidence. It does not vote, repair, or decide by counts.
 
-Run all seven unless the user explicitly narrows the scope. Do not merge roles silently. A role with nothing relevant reports no findings plus its coverage limit. Silence never counts as approval.
+Run all eight unless the user explicitly narrows the scope. Do not merge roles silently. A role with nothing relevant reports no findings plus its coverage limit. Silence never counts as approval.
 
 - For role contracts and finding bars, read [reviewer-contracts.md](references/reviewer-contracts.md).
 - When any reviewer may run outside the current session, read [opencode-dispatch.md](references/opencode-dispatch.md) before dispatch.
@@ -22,7 +22,7 @@ Run all seven unless the user explicitly narrows the scope. Do not merge roles s
 
 ## 1. Freeze the review target
 
-Record the exact repository path, base revision, head revision or PR head, allowed paths, and working-tree status. Default to read-only with no permitted edits. Preserve unrelated work. Use an isolated checkout when review reads would disturb consumer work.
+Record the exact repository path, base revision, head revision or PR head, allowed paths, and working-tree status. When the scope includes integration with a different revision, record that target too. Default to read-only with no permitted edits. Preserve unrelated work. Use an isolated checkout when review reads would disturb consumer work.
 
 Hash mutable inputs (diff, logs, generated files) and bind each hash to the review identity. Recompute before accepting results. A stale PR head or changed source invalidates affected results. Report the invalidation and re-review the new target.
 
@@ -62,4 +62,4 @@ Group concordant findings by verified cause, not by vote count. Label each candi
 
 An unavailable or silent review never counts as approval. A review is not a repair loop or a delivery run.
 
-Completion: the report accounts for all seven roles, each candidate disposition, dissent, coverage limits, and the frozen review identity.
+Completion: the report accounts for every role in the run, each candidate disposition, dissent, coverage limits, and the frozen review identity.

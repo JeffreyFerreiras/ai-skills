@@ -4,6 +4,9 @@ Small JSON findings record for one panel run. The Supervisor owns and writes it.
 Reviewers never write it. Keep the record and worker logs outside the installed
 skill and unrelated source, for example a disposable run directory.
 
+New full runs register eight roles, including `regression`. Existing runs keep
+their recorded role roster when loaded.
+
 ## What the record holds
 
 - Frozen review identity: workspace, base, head or PR head, review revision,

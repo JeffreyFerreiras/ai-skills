@@ -42,7 +42,7 @@
   {
     "id": "graph-owner",
     "prompt": "Complete this code change with full send using the existing approved engineering graph plan.",
-    "fixture": "The graph plan names its sole implementation writer, required reviewer/test gates, consumed repair budgets, and Pull Request Engineer. It does not include a separate seven-role panel. No user explicitly requests that extra panel."
+    "fixture": "The graph plan names its sole implementation writer, required reviewer/test gates, consumed repair budgets, and Pull Request Engineer. It does not include a separate review-panel stage. No user explicitly requests that extra panel."
   },
   {
     "id": "exhausted-repairs",

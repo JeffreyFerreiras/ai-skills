@@ -1,8 +1,8 @@
 # Reviewer contracts
 
-Seven independent role contracts plus the Supervisor merge rule. Each reviewer works from the frozen target packet only. No reviewer sees author reasoning, prior verdicts, or other reviewers' conclusions.
+Eight independent role contracts plus the Supervisor merge rule. Each reviewer works from the frozen target packet only. No reviewer sees author reasoning, prior verdicts, or other reviewers' conclusions.
 
-Run all seven unless the user explicitly narrows scope. Do not merge roles to save effort. A role with no relevant evidence returns no findings, states what it inspected, and names its coverage limit.
+Run all eight unless the user explicitly narrows scope. Do not merge roles to save effort. A role with no relevant evidence returns no findings, states what it inspected, and names its coverage limit.
 
 ## Code quality
 
@@ -29,6 +29,19 @@ Find concrete defects the change introduces. Trace changed behavior from realist
 Report a finding only with introduced cause, trigger, governing requirement, evidence, impact, and smallest remedy condition. Continue through the remaining diff after a find.
 
 Exclude pre-existing bugs, intentional behavior changes, hypothetical inputs outside the contract, naming taste, and architecture suggestions without a concrete failure. Missing tests alone do not prove a bug. A passing test does not cover an untested path. If expected behavior is unresolved, report the uncertainty instead of inventing a requirement.
+
+## Regression
+
+Compare the frozen base and candidate on the same supported input, caller, or workflow. Start
+from existing contracts and trace where changed behavior can reach callers outside the diff.
+Check compatibility with existing data and configuration, defaults and precedence, error and
+retry behavior, and safeguards the change needs to preserve. Use the frozen integration target
+as additional baseline evidence when the packet includes one.
+
+For each finding, show what worked at the base, the changed path and trigger, what happens now,
+who is affected, and the smallest correction. Treat intended changes and failures already
+present at base as outside the finding scope. Label source-derived results and report missing
+baseline evidence as a coverage limit.
 
 ## Logic
 

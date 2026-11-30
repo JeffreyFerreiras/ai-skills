@@ -74,6 +74,22 @@ class PersistenceRoundtripTests(unittest.TestCase):
         self.assertEqual(loaded["followups"], [])
         self.assertEqual(loaded["next_finding"], 1)
 
+    def test_saved_seven_role_panel_keeps_its_roster(self) -> None:
+        legacy_roles = [
+            "code-quality", "architecture", "naming", "bug-hunting",
+            "logic", "counterexamples", "validation-audit",
+        ]
+        state = review_state.init_state("legacy-run", "repo", "base", "head", roles=legacy_roles)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "run.json"
+            review_state.save_state(path, state)
+            loaded = review_state.load_state(path)
+        self.assertEqual(set(loaded["roles"]), set(legacy_roles))
+        for role in legacy_roles:
+            review_state.add_initial_report(loaded, role, "Reviewed the base and candidate.")
+        review_state.lock_initial(loaded)
+        self.assertEqual(loaded["phase"], "reconciling")
+
     def test_malformed_record_fails_without_overwrite(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "run.json"
@@ -124,6 +140,19 @@ class BlindnessAndPhaseGateTests(unittest.TestCase):
         review_state.add_initial_report(state, ROLES[0], "report.")
         with self.assertRaises(review_state.StateError):
             review_state.lock_initial(state)
+
+    def test_default_panel_waits_for_regression_reviewer(self) -> None:
+        state = make_state()
+        self.assertEqual(len(state["roles"]), 8)
+        self.assertEqual(review_state.first_packet(state, "regression")["role"], "regression")
+        for role in state["roles"]:
+            if role != "regression":
+                review_state.add_initial_report(state, role, "Report received.")
+        with self.assertRaisesRegex(review_state.StateError, "regression"):
+            review_state.lock_initial(state)
+        review_state.add_initial_report(state, "regression", "Compared supported callers against base.")
+        review_state.lock_initial(state)
+        self.assertEqual(state["phase"], "reconciling")
 
     def test_followup_request_then_packet_carries_only_requested_findings(self) -> None:
         state = locked_state_with_findings()

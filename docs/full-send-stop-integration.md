@@ -13,7 +13,7 @@ unmerged PR. Prose-only work does not require a PR.
 | Requested prose writing or editing | `writing-loop`, including `unslop`, `writing-reducer`, and a fresh Editor. Check factual and contractual claims too. |
 | Mixed work | Both routes for their respective deliverables, with prose claims checked against the code. |
 
-The seven-role [review-panel](../skills/review-panel/SKILL.md) can be selected by
+The full [review-panel](../skills/review-panel/SKILL.md) can be selected by
 an intentionally invoked delivery mode. It remains read-only. Ordinary code
 implementation does not start a panel. The delivery owner consolidates findings
 and returns repairs to one implementation writer.
@@ -34,7 +34,7 @@ not file extension.
 When [software-engineering-graph](../skills/software-engineering-graph/SKILL.md)
 is requested or required, its approved plan owns implementation, reviews, tests,
 repair budgets, and publication. Do not add another engine or claim its gates
-cover all seven panel roles. Include any separately required panel in that plan.
+cover the full panel. Include any separately required panel in that plan.
 Outside the graph, the delivery owner allows at most three code repairs by default;
 the writing loop owns its own three-repair budget. Retries and CI feedback do not
 reset them. Changed inputs invalidate affected evidence.
