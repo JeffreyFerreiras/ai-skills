@@ -22,7 +22,6 @@ OpenCode's provider catalog maps the route IDs below to the benchmarked releases
 | --- | --- | --- | --- |
 | `opencode/deepseek-v4.1-flash-free` | Free | `high`, `max` | DeepSeek V4.1 Flash **1017**, 29 at `high` and 32 at `max`. Use the 1017 release mapping for this alias. [Benchmark](https://artificialanalysis.ai/models/deepseek-v4-1-flash-1017) |
 | `opencode/inkling-2-small-free` | Free | Route absent from the checked runtime | Inkling 2 Small, 31 at unspecified effort. [Benchmark](https://artificialanalysis.ai/models/inkling-2-small) |
-| `opencode/beam-free` | Free | `high`, `xhigh`, `max` | Beam 1.0 501B A23B, 18 at unspecified effort. [Benchmark](https://artificialanalysis.ai/models/reflection-beam) |
 | `opencode/mimo-v2.6-flash-free` | Free | None listed | MiMo V2.6 Flash, 27 at unspecified effort. The route lacks a listed variant meeting Little Helper's free effort floor. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) |
 | `opencode-go/glm-5.3` | Go subscription | `high`, `max` | GLM-5.3, 32 at `max`. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) |
 | `opencode-go/muse-spark-1.3-contributor` | Go subscription | `xhigh` | Muse Spark 1.3 has no v5.0.2 `xhigh` score. The published 37 applies to `max`, which this route lacks. [Benchmark](https://artificialanalysis.ai/models/muse-spark-1-3) |
