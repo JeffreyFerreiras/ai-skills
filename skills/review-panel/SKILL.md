@@ -22,7 +22,7 @@ Run all eight unless the user explicitly narrows the scope. Do not merge roles s
 
 ## 1. Freeze the review target
 
-Record the exact repository path, base revision, head revision or PR head, allowed paths, and working-tree status. When the scope includes integration with a different revision, record that target too. Default to read-only with no permitted edits. Preserve unrelated work. Use an isolated checkout when review reads would disturb consumer work.
+Record the exact repository path, base revision, head revision or PR head, allowed paths, and working-tree status. When the scope includes integration with a different revision, the host must resolve that target to an exact commit and bind it as a named input (for example `integration-target`) in the frozen identity. Default to read-only with no permitted edits. Preserve unrelated work. Use an isolated checkout when review reads would disturb consumer work.
 
 Hash mutable inputs (diff, logs, generated files) and bind each hash to the review identity. Recompute before accepting results. A stale PR head or changed source invalidates affected results. Report the invalidation and re-review the new target.
 
@@ -58,7 +58,7 @@ Completion: every reviewer has a terminal known outcome, or is reported as unkno
 
 ## 5. Merge and report
 
-Group concordant findings by verified cause, not by vote count. Label each candidate as accepted, rejected, unresolved, or out of scope. Preserve dissent, incomplete gates, exact checks run, exact code state, and limitations. State what each role actually inspected. Recompute the declared mutable-input hashes and compare the current source, including scope, with the frozen identity before accepting or reusing results. A changed revision, input, or scope marks every finding stale, resets fixed or verified states to open, and refuses further live decisions on the old target; preserve the original evidence, stable ids, and history, start a new verified run, and re-review the new target. End with a clear recommendation and residual risks.
+Group concordant findings by verified cause, not by vote count. Label each candidate as accepted, rejected, unresolved, or out of scope. Preserve dissent, incomplete gates, exact checks run, exact code state, and limitations. State what each role actually inspected. Recompute the declared mutable-input hashes and compare the current source, including scope, with the frozen identity before accepting or reusing results. For a separate integration target, refresh its live resolution to an exact commit and compare it before accepting or reusing results. A changed revision, input, or scope marks every finding stale, resets fixed or verified states to open, and refuses further live decisions on the old target; preserve the original evidence, stable ids, and history, start a new verified run, and re-review the new target. End with a clear recommendation and residual risks.
 
 An unavailable or silent review never counts as approval. A review is not a repair loop or a delivery run.
 
