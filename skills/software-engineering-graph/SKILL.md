@@ -120,7 +120,8 @@ Both Codex catalogs also offer native `gpt-6.1-terra` at `low`, `medium`, `high`
 not evidence of account availability, API support, live worker success, quality, or savings.
 Terra has no conditional reviewer fan-out weight; prior catalog generations remain frozen.
 Codex revision 12 also offers native GPT-6.2 Sol and Astra as explicit selections. See
-[the GPT-6.2 pilot](references/model-catalogs.md#gpt-62-pilot) for the suggested roles and comparison.
+[the GPT-6.2 routing preset](references/model-catalogs.md#gpt-62-routing-preset) for role assignments
+when the user selects the latest Codex models.
 Claude revision 4 suggests Sonnet 5.5 `low` for helpers,
 Opus 5.5 `medium` for core work and `high` for review. Cursor suggests Gemini 3.8 Flash `low`
 for helpers, Grok 4.7 `medium` for core work and `high` for review in revision 5, with Claude 5.5 alternatives. These are human-selected

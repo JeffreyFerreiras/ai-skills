@@ -633,6 +633,21 @@ class PlannerUnitTests(TaskCase):
                     with self.assertRaisesRegex(ValueError, "MODEL_ASSIGNMENT_INVALID"):
                         reconstruct_execution_plan("RUN-1", task, {"host": "codex", "catalog_revision": 11})
 
+    def test_documented_gpt62_routing_preset_resolves_exactly(self):
+        catalog = Path(__file__).resolve().parents[1] / "references" / "model-catalogs.md"
+        section = catalog.read_text(encoding="utf-8").split("## GPT-6.2 routing preset", 1)[1]
+        preset = json.loads(section.split("```json\n", 1)[1].split("```", 1)[0])
+        for lead in (preset["tech_lead"], {"model": "gpt-6.2-astra", "reasoning_effort": "xhigh"}):
+            with self.subTest(lead=lead):
+                task = self.task_v2()
+                task["model_overrides"] = dict(preset, tech_lead=lead)
+                plan = build_execution_plan("RUN-1", task)
+                self.assertEqual(plan, reconstruct_execution_plan("RUN-1", task, plan))
+                rows = {row["node_key"]: row for row in plan["assignments"]}
+                for key, pair in task["model_overrides"].items():
+                    row = rows[key] if key in rows else plan[key]
+                    self.assertEqual({field: row[field] for field in pair}, pair, key)
+
     def test_design_workflow_marker_is_digest_bound_and_strict(self):
         task = self.task_v2()
         plan = build_execution_plan("RUN-1", task)

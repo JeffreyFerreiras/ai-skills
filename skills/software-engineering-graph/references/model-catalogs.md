@@ -119,25 +119,78 @@ reset consumed budgets to obtain another retry. An unavailable selected model bl
 dispatch while the Supervisor proposes an alternative for approval. Never silently substitute.
 Approval establishes permission, not runtime capability.
 
-## GPT-6.2 pilot
+## GPT-6.2 routing preset
 
-Codex catalog revision 12 offers native `gpt-6.2-sol` and `gpt-6.2-astra` with
-`low`, `medium`, `high`, `xhigh`, `max`, and `ultra`. Start with Sol for ordinary
-implementation and supervision and consider Astra for demanding design or diagnosis. The
-catalog keeps existing recommendations until the pilot supplies evidence. Use task-brief v2 or
-v3 overrides to preview exact native assignments before approval.
+When the user selects the latest Codex models, use GPT-6.2 Sol as the baseline.
+Codex revision 12 supports native GPT-6.2 Sol and Astra at `low`, `medium`, `high`,
+`xhigh`, `max`, and `ultra`. Copy the pertinent entries into `model_overrides`
+in a new v2 or v3 task brief. This preset does not change shared catalog defaults.
 
 ```json
 {
-  "supervisor_recommendation": {"model": "gpt-6.2-sol", "reasoning_effort": "high"},
-  "senior_engineer": {"model": "gpt-6.2-sol", "reasoning_effort": "high"},
-  "tech_lead": {"model": "gpt-6.2-astra", "reasoning_effort": "xhigh"}
+  "impact_mapper": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "high"
+  },
+  "tech_lead": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "high"
+  },
+  "architect": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "high"
+  },
+  "supervisor_recommendation": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "high"
+  },
+  "senior_engineer": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "high"
+  },
+  "simplification_assignment": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "high"
+  },
+  "code_reviewer": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "high"
+  },
+  "code_reviewer_naming": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "high"
+  },
+  "code_reviewer_architecture": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "xhigh"
+  },
+  "code_reviewer_bug_hunter": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "xhigh"
+  },
+  "test_engineer": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "xhigh"
+  },
+  "publication_assignment": {
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "low"
+  }
 }
 ```
 
-Use these entries inside `model_overrides`. Select the model on the primary thread for the
-Supervisor and verify the exact native model and effort at every worker dispatch. Conditional
-reviewer fan-out keeps its separately approved model and weight table.
+For demanding design or diagnosis, propose GPT-6.2 Astra / `xhigh` for the
+pertinent design role, usually `tech_lead`. Give any other selected operational role
+an explicit supported GPT-6.2 pair if it would otherwise inherit an older model.
+Set the Supervisor pair on the primary thread. Verify exact host support, preview the
+plan, and obtain approval of its digest before dispatch. If a pair is unavailable,
+report it and propose an alternative before approval rather than substituting silently.
+
+For eligible direct helpers, select GPT-6.2 Sol / `low` only through the separately
+bound helper allowance. Leave optional conditional reviewer fan-out off unless
+separately requested and eligible under its existing model and weight table.
+Keep the separate simplification pass, four independent delivery reviewers,
+independent testing, and all existing approval and repair limits.
 
 To evaluate the design workflow, compare matched cases on the same repository snapshot, scope,
 route, model and effort for corresponding roles, and validation commands. Compare the historical
