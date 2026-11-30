@@ -139,15 +139,15 @@ findings block dependent acceptance and must be reported at the cap.
 
 ## Bounded repairs
 
-Use at most three review rounds per identified deliverable stage. Stop at the
-first clear round; the initial review counts as round one, with at most two
-repair/review cycles. Run the loop's validation and current-digest checks before
-each independent review. A missing or malformed decision blocks the pass.
+Follow the [shared stage budget](video-review-loop.md#decide-within-the-stage-budget).
+Local visual previews receive the initial review and six polish rounds even
+when the review clears early. Other stages stop when clear within three total
+rounds. Validate the current digest before each independent review. A missing
+or malformed decision blocks the pass.
 Technical, editorial, beginner-comprehension, director-acceptance, logical, visual, and voice scopes share that stage's
 counter; reviewer changes, revised files, and renamed exports do not reset it.
-Scene findings remain within that asset/stage budget; the dedicated visual role
-does not add three extra rounds. Use focused frames/excerpts and targeted renders,
-not three obligatory full encodes.
+Scene findings and the dedicated visual role use that same stage budget. Use
+focused frames, excerpts, and targeted renders for each round.
 The sample, full timeline, and final encode are distinct stages, each with its
 own counter. Carry unresolved findings forward; advancing stages cannot evade a
 failed prerequisite. An optional requested copy has a separate encoded review.
@@ -162,7 +162,7 @@ Fix routine defects within authorization, then recheck changed intervals and
 neighboring transitions within the remaining rounds. Preserve accepted voice,
 timing, layout, and style unless the defect requires changing them.
 
-After round three, stop that loop. Surface unresolved material findings and
+At the stage limit, stop that loop. Surface unresolved material findings and
 unmet requirements and keep dependent acceptance pending.
 The cap does not imply approval. Minor limitations need an explicit disposition.
 A narrow new request may limit the review scope, but retains prior unresolved

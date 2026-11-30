@@ -110,7 +110,7 @@ built-in review loop at each deliverable gate. The Producer is the Supervisor.
 The stage table is authoritative for script/storyboard,
 narration/cues, representative sample, rough full timeline, encoded final, and
 TikTok cover/copy, including roles, evidence, advance conditions, and the
-shared three-round budget per stage. Freeze scope and criteria, use one bound Writer, settle
+shared round budget per stage. Freeze scope and criteria, use one bound Writer, settle
 its writes, validate the exact artifact revision, then use fresh independent
 reviewers to approve, request a bounded repair, or block. Keep durable round and
 finding records, bind results to actual artifact hashes, and invalidate stale
@@ -119,20 +119,24 @@ approvals after material revisions. No separate loop skill installation is neede
 | Requested scope | Authoritative stages | Evidence that closes the gate |
 | --- | --- | --- |
 | Script or storyboard only | script/storyboard with the frozen plan | independent script, hook, claim and storyboard verdicts; no render |
-| Representative sample | representative sample | reviewed sample revision and hash covering the opening and its handoff, with a second excerpt in the same round when needed to test the riskiest transition |
+| Representative sample, including a standalone visual preview | representative sample | completed polish schedule and current-digest review against the frozen criteria. For a lesson sample, cover the opening and its handoff and add a second excerpt in the same round when needed |
 | Full video, narrated or silent | rough full timeline, then encoded final | fresh narrative review of each cut at normal speed with sound for narrated work, plus current technical media evidence and the verified encoded opening for the final |
-| Narrow revision or resume | only the stages the change affects | fresh review of the changed revision; reuse unchanged hash-bound approvals and state why a stage is skipped |
+| Narrow revision or resume | only the stages the change affects | fresh review of the changed revision and every pending sample polish round. Reuse unchanged hash-bound approvals for completed work and record why a stage is skipped |
 
 These rows set the order and evidence only. Each stage keeps its existing scope,
-shared three-round budget, independent-review cap, and pending status when
+shared round budget, independent-review requirements, and pending status when
 independent review is unavailable.
 
-Obtain independent technical and narrative/beginner-comprehension approval of the script, spoken hook,
-source claims, and storyboard before TTS or rendering, including sample production.
+For lesson production, obtain independent technical and narrative or beginner-comprehension
+approval of the script, spoken hook, source claims, and storyboard before TTS or rendering.
+For a standalone visual study with no lesson content, independently review the frozen
+visual plan and applicable criteria before rendering.
 Keep voice-consistency review before final visual retiming, dedicated visual-diva
 and fresh-context logical review for every scene, and encoded-final review before
-delivery. All reviewers share at most three total rounds per deliverable, stopping
-early when clear. Missing independent review leaves the gate pending; self-checks
+delivery. Run the initial review and all six
+[local visual preview polish rounds](references/video-review-loop.md#local-visual-previews)
+even when an earlier review approves. Other stages use at most three shared
+rounds and stop when clear. Missing independent review leaves the gate pending; self-checks
 cannot approve the author's own work. Report unresolved findings and actual
 inspection limits rather than silently clearing a gate.
 

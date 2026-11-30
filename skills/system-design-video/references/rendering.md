@@ -4,8 +4,10 @@ Choose a backend from the existing project and the lesson's visual needs. Resolv
 tools and versions from its package files and command help. Keep one rendering
 engine for a simple lesson; use an independently rendered Manim insert only when
 its mathematics or algorithm choreography justifies stitching.
-Require current independent technical/narrative script and storyboard approval
-before rendering even the representative sample. Use the
+For lesson production, require current independent technical and narrative
+approval of the script and storyboard before rendering. For a standalone
+visual study with no lesson content, obtain independent approval of the frozen
+visual plan and applicable criteria. Use the
 [built-in loop](video-review-loop.md) for scene, sample and encoded-output gates;
 material scene/timing/encode changes invalidate affected evidence and need fresh
 review before dependent delivery approval.
@@ -84,8 +86,10 @@ when the user has reserved that decision. Record each sample's requested scope, 
 render/review status, temporal evidence, feedback, and integration decision.
 Authorized or in-progress samples remain unapproved until feedback exists; do
 not treat generation as validation. Preserve accepted audio, explanations, and
-source checkpoints while the experiment remains separate. Use the existing
-three-round asset budget for internal fixes, without inventing a passed review.
+source checkpoints while the experiment remains separate. A standalone motion
+preview uses the [local visual preview budget](video-review-loop.md#local-visual-previews).
+An excerpt used to inspect another stage shares that stage's budget. Record
+actual review results.
 
 ## Visual assets and caption layout
 

@@ -156,7 +156,7 @@ is recovery data, not permission
 to rerun an uncertain worker.
 
 These helpers automate artifact identity and receipt persistence. The Supervisor
-still reserves the shared three-round budget, validates reviewer identities,
+still reserves rounds from the shared stage budget, validates reviewer identities,
 reconciles dispatch, checks criteria and authorizes transitions under the
 [review loop](video-review-loop.md). An arbitrary recorded `APPROVE` is not a gate
 pass. Do not claim full orchestration or host isolation from these local helpers.

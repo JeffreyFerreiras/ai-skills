@@ -29,7 +29,7 @@ project, not to the installed skill. Its `schema_version` is 1. Required fields:
 Use the bundled `scripts/scene_bridge.py` in every new episode. Run the following
 commands from the episode project, resolving `VIDEO_SKILL_DIR` from the installed
 skill. No new approval checkpoint is added; the existing stage gates own these
-receipts and their shared maximum of three total review rounds.
+receipts and their shared round budgets.
 
 ```bash
 python "$VIDEO_SKILL_DIR/scripts/scene_bridge.py" check scene-bridge.json --stage plan

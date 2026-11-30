@@ -2,9 +2,10 @@
 
 Run `Plan -> Write -> Validate -> Review -> repair or stop` inside this skill.
 This adapts the canonical generic-loop protocol recorded in
-[provenance](sources-and-evaluation.md#video-loop-provenance), with the stricter
-video limit of three total review rounds per deliverable. It is self-contained;
-do not require installation of another skill or silently replace review with a
+[provenance](sources-and-evaluation.md#video-loop-provenance). Most stages use up
+to three total review rounds. Local visual previews use an initial review followed
+by six polish rounds. The workflow is self-contained. Do not require
+installation of another skill or silently replace review with a
 checklist, self-approval, or a validator exit code.
 
 ## Plan the deliverable and freeze its gate
@@ -54,15 +55,15 @@ Record [dispatch, playback and listening](production-tools.md#reviewer-dispatch-
 as separate preflight evidence.
 
 Use these gates, with separate role verdicts where one reviewer covers more than
-one discipline. Each row is one deliverable stage with its own shared maximum
-of three total rounds, counting the initial review as round one. The table is
+one discipline. Each row is one deliverable stage with its own shared
+[round budget](video-review-loop.md#decide-within-the-stage-budget). The table is
 authoritative. Later prose details evidence but adds no gate, role, or round.
 
 | Deliverable stage | Required independent evidence and roles | Advance condition |
 | --- | --- | --- |
-| Script, spoken hook, sources and storyboard | The independent Senior Engineer checks sourced claims, scoped causal visuals, and normal-path and relevant failure fixtures. Obtain independent technical APPROVE and narrative/beginner-comprehension APPROVE on the current digest. Require TEACH-OPEN-01, the Visual Director's timed shot plan with SD1/SD2 acceptance, and STORY-01 with script and storyboard evidence. | Advance only after all required verdicts approve the current revision and before any TTS or rendering. Script review always applies, including when later stages reuse it. |
+| Script, spoken hook, sources and storyboard | The independent Senior Engineer checks sourced claims, scoped causal visuals, and normal-path and relevant failure fixtures. Obtain independent technical APPROVE and narrative/beginner-comprehension APPROVE on the current digest. Require TEACH-OPEN-01, the Visual Director's timed shot plan with SD1/SD2 acceptance, and STORY-01 with script and storyboard evidence. | Advance only after all required verdicts approve the current revision and before any TTS or rendering. For lesson production, require script review even when later stages reuse the script. |
 | Narration and cues | Dedicated voice-consistency review on the current clips and measured cues. An independent reviewer qualified in the episode's selected narration language checks changed narration for phrasing and pronunciation. Independent Sound/Playback review supplies listening evidence for identity, pauses and joins. Record listening gaps as pending evidence. | Advance only after voice approval of the current clips and before final visual timing. |
-| Representative sample | Require separate independent technical and editorial verdicts on the current sample itself. Check its spoken and visible claims against sources and judge the opening, its handoff and pacing. Keep dedicated Visual QC (visual-diva) and a distinct fresh-context logical verdict with scene IDs and temporal evidence. The Playback Reviewer records normal-speed playback and listening when narrated. Test the opening and its handoff with TEACH-OPEN timestamps and include the riskiest transition identified at storyboard review when needed. Use a second short excerpt in the same sample and round if needed. Provide the reviewed sample before full production. | Advance only after all required verdicts approve the current sample digest with all required coverage. Honor any user-reserved sample decision before full production. |
+| Representative sample | Require separate independent technical and editorial verdicts on the current sample itself. Check its spoken and visible claims against sources where present and judge pacing. For a lesson sample, judge the opening and its handoff. Keep dedicated Visual QC (visual-diva) and a distinct fresh-context logical verdict with scene IDs and temporal evidence. The Playback Reviewer records normal-speed playback and listening when narrated. For a lesson sample, require TEACH-OPEN timestamps for the opening and its handoff and include the riskiest storyboard transition when needed. A standalone motion or style preview uses the review criteria in its frozen brief, with scope-specific temporal evidence. Use a second short excerpt in the same sample and round if needed. Provide the reviewed sample before full production. | Complete the local visual preview polish schedule below. Advance only when all required verdicts approve the current sample digest with all required coverage. Honor any user-reserved sample decision before full production. |
 | Rough full timeline | Separate technical, narrative, voice, visual and logical verdicts on the actual timeline revision, including its most crowded scene and transitions. The Senior Engineer checks the implementation against the sourced behavior and fixtures. The Playback Reviewer records normal-speed playback of the playable editor preview or low-cost rough cut, with listening when narrated. Require STORY-01 from the fresh narrative reviewer. | Advance to the full-quality render and delivery encode only after all required verdicts approve the current timeline. |
 | Encoded final | Separate technical/media, narrative, voice, visual and logical verdicts on the actual encode. The Senior Engineer checks the implemented behavior against sources and fixtures. The Playback Reviewer records normal-speed playback and listens to the exact final mix when narrated, including the encoded opening audio and hook. Require STORY-01, TEACH-OPEN timestamps, and delivery-size inspection. When a bridge is selected, also require current bridge mapping, reviews and blind reading through media-check. Otherwise require the media probe and normal independent encoded final review. | Deliver an approved final only after all required verdicts approve the current encode with no pending required coverage. |
 | TikTok posting assets in scope | When a cover is in scope, independent Visual QC reviews the exact cover at full size and thumbnail size, including the required center crop for the chalk series. When a caption is in scope, a non-author reviews the exact caption. | Deliver each in-scope artifact after its current independent approval. When both are in scope, the reviews share this stage's counter. |
@@ -85,7 +86,8 @@ fresh transition directions and SD3/SD4 acceptance in scene/sample and encoded
 reviews. Director acceptance and beginner comprehension use the existing stage
 reservation; neither adds rounds or replaces another role. Honor explicit
 episode review overrides without treating them as global policy.
-Use the [teaching opening check](teaching-opening.md) in those same gates.
+Use the [teaching opening check](teaching-opening.md) in those gates when
+the deliverable includes the lesson opening.
 At script/storyboard review, cite lines for the baseline and planned cues for
 the stakes and first meaningful action. At sample and final review, cite actual
 timestamps for the current opening.
@@ -99,7 +101,9 @@ independent encoded final review. Neither plan approval nor conformity to a
 diagram-only plan can satisfy an encoded gate. These checks share the current stage reservation, including on a
 correction requested after delivery; never reset consumed rounds or backdate QA.
 
-An explicitly silent brief skips voice/TTS checks, not script or scene review.
+A silent lesson retains script and scene review and skips voice and TTS checks.
+A standalone visual or motion study with no lesson content requires independent
+review of its frozen visual plan and applicable criteria before rendering.
 A plan-only request ends at its reviewed plan. Sharing a clearly labelled sample
 for user audition or a blocked-work handoff is allowed within the brief; it does
 not establish final QA approval or permission to publish.
@@ -221,13 +225,13 @@ and evidence. Every prior ID needs an explicit current-digest disposition:
 `resolved`, `still-open`, `reopened`, or `blocked`. Omission is still outstanding;
 an empty new-finding list does not close old findings.
 
-## Decide within three total rounds
+## Decide within the stage budget
 
-Reserve each review round durably before dispatch. The video budget counts the
-initial review as round one, leaving at most two repair/review cycles. This is
-stricter than generic-loop's initial candidate plus three repair attempts.
+Reserve each review round durably before dispatch. The initial review counts
+as round one. Outside the local visual preview, use at most three total rounds
+and stop at the first clear round.
 Technical, narrative, voice, visual and logical roles share the deliverable's
-round; reviewer count does not multiply it. Stop at the first clear round.
+round; reviewer count does not multiply it.
 All role dispatches in that round use the same reservation, not a new round each.
 Renaming an output, changing reviewers, interruptions, and equivalent retries do
 not reset the counter. Reconcile uncertain dispatches within the same reservation.
@@ -236,19 +240,65 @@ Record the Supervisor's stage decision and its current digest, supporting role
 verdicts, outstanding evidence and next permitted action in the episode record.
 
 - `APPROVE`: all required role verdicts and criteria have current-digest evidence,
-  frozen checks passed, the live snapshot matches, and every finding ID is resolved.
-- `REVISE`: reserve the next round only when fewer than three are consumed; return
-  bounded findings to the same Writer, then repeat validation and fresh review.
+  frozen checks passed, the live snapshot matches, every finding ID is resolved,
+  and the applicable polish schedule is complete.
+- `POLISH`: the local visual preview cleared this review and its polish schedule
+  has more rounds. Run the next polish round.
+- `REVISE`: reserve the next round while the budget allows; return bounded findings
+  to the same Writer, then repeat validation and fresh review.
 - `BLOCK`: stop dependent production/delivery approval on failed validation,
   malformed/unknown/mismatched decisions, missing required evidence, stale state,
-  Reviewer mutation, unresolved identity, scope escape, or findings at round three.
+  Reviewer mutation, unresolved identity, scope escape, or findings at the stage limit.
 
 Material script, narration, timing, transition, scene, or encode revisions invalidate affected
 approvals and downstream gates. Revalidate and re-review the current hashes within
 the remaining budget, explicitly resolving the old findings again. Preserve prior
-passes only for provably unchanged inputs and scope. At the cap report outstanding
+passes only for provably unchanged inputs and scope. Obtain fresh verdicts
+for every pending sample polish round, even when the preview bytes are unchanged.
+At the cap report outstanding
 IDs, consequences, inspection gaps and last trusted checkpoint; do not silently
 approve, restart the budget or call instrumented checks perceptual listening.
+
+### Local visual previews
+
+Apply this schedule at the Representative sample gate. Route an authorized
+standalone visual or motion preview through that gate within its own brief.
+Diagnostic frames, rough timeline previews and full-length delivery review
+copies follow the budget of the stage they serve. In production context, set
+`stage_kind: system-design-video-representative-sample` and the gate's
+`round_policy: local_visual_polish`. Reserve
+one shared initial review and six successive polish rounds. Continue even
+when every required reviewer returns `APPROVE` early. An earlier passing
+review establishes a candidate worth preserving while the remaining rounds look
+for improvements. Honor any narrower review allowance the user explicitly sets.
+
+An active sample can move from the former policy to the new schedule in its
+next reservation. Finish any pending round under its original frozen policy
+and reservation first. Preserve its stage and gate identity, attempts,
+reservations, completed review receipts and unresolved findings. Pin completed
+receipts in the trusted checkpoint before reserving the next round. Count the
+completed earlier reviews and keep any documented narrower user allowance.
+When the verified allowance is already spent and its final review approved the
+current candidate with all required evidence, record the schedule as complete.
+Leave advancement pending if evidence is missing. A legacy `BLOCK` remains
+terminal because its aggregate receipt cannot distinguish the former cap from
+a hard blocker.
+
+In each review, ask for concrete polish opportunities separately from acceptance
+defects. Use observations from the current preview to improve style fidelity,
+phone readability, causal clarity, pacing, or scene continuity. In each polish
+round, the bound Writer applies worthwhile improvements or records why the
+candidate is kept as is. Settle edits, validate the current digest, and obtain
+fresh independent review. When no edit is justified, use the round to look
+for improvements from another relevant angle on the same candidate. Record what
+was inspected, what changed, and what was deferred. Keep playable work within
+the approved preview scope.
+
+Finish after the scheduled polish rounds when the current candidate meets the
+stage's existing approval conditions. Keep dependent work pending if required
+evidence is missing or a hard blocker stops the loop. At the stage limit record
+remaining defects and any optional improvements for later. Stage clearance does
+not replace a user-reserved decision or any later gate.
 
 ## Close out the episode
 
