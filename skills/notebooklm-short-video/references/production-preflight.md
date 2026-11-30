@@ -1,6 +1,6 @@
 # Focused production preflight
 
-Apply these checks in existing gates and three-round budgets. They add no user
+Apply these checks within the existing gates and their shared round budgets. They add no user
 checkpoint or permission to regenerate media. Keep
 [production context and review bindings](production-context.md) with existing
 records. For NotebookLM, use observed controls and accessible outputs; local

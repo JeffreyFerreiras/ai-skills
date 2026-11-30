@@ -65,7 +65,7 @@ what the delivered audio contains. A script pass cannot approve an unseen encode
 Record actual listening/viewing coverage and evidence limits; unavailable required
 encoded evidence leaves that gate pending, without fabricating timestamps.
 
-Keep this criterion in the existing shared maximum of three total review rounds
-per deliverable, including consumed attempts. No new counter, reset, automatic
+Keep this criterion within the shared round budget for the deliverable,
+including consumed attempts. No new counter, reset, automatic
 media regeneration or optional user checkpoint is added. Retain prior evidence
 and unresolved findings; material opening edits invalidate affected approvals.

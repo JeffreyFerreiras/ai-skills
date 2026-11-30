@@ -326,6 +326,8 @@ class ProductionContextTests(unittest.TestCase):
     def test_cover_only_change_allows_explicit_scoped_carry(self):
         _, old_results = self.reviews()
         new = self.changed("cover")
+        new["record"]["gates"][0]["round_policy"] = "standard"
+        new = context.validate_context(new["record"], self.root)
         gate, _ = self.runtime(new, "b" * 64)
         receipt = self.carry(self.current, new, gate, old_results[0])
         self.assertTrue(context.validate_carry_forward(self.current, new, receipt))
@@ -429,6 +431,139 @@ class ProductionContextTests(unittest.TestCase):
         self.error("BUDGET_LINEAGE", context.check_budget, self.current, self.gate, self.budget, second)
         second["reservations"][0]["candidateDigest"] = "b" * 64
         self.error("BUDGET_LINEAGE", context.check_budget, self.current, gate, second, self.budget)
+
+    def test_local_visual_preview_completes_six_polish_rounds_after_first_approval(self):
+        prior = {**self.previous_budget, "policy_limit": 7, "allowance_limit": 7}
+        prior_reviews = []
+        record = copy.deepcopy(self.record)
+        record["stage_kind"] = context.PREVIEW_STAGE_KIND
+        self.error("ROUND_POLICY", context.validate_context, record, self.root)
+        record["gates"][0]["round_policy"] = "standard"
+        self.error("ROUND_POLICY", context.validate_context, record, self.root)
+        record["gates"][0]["round_policy"] = "local_visual_polish"
+        record.pop("stage_kind")
+        self.error("ROUND_POLICY", context.validate_context, record, self.root)
+        record["stage_kind"] = "notebooklm-rough-cut"
+        self.error("ROUND_POLICY", context.validate_context, record, self.root)
+        record["stage_kind"] = context.PREVIEW_STAGE_KIND
+
+        for round_number in range(1, 9):
+            with self.subTest(round_number=round_number):
+                record["gates"][0]["budget_checkpoint"] = self.save(prior)
+                for requirement in record["gates"][0]["required"]:
+                    requirement["reviewer_id"] = f"{requirement['role']}-{round_number}"
+                current = context.validate_context(record, self.root)
+                gate, _ = self.runtime(current, reservation=f"round{round_number}")
+                reservation = {"id": gate["reservation_id"], "round": round_number,
+                               "candidateDigest": gate["candidateDigest"],
+                               "contextDigest": current["contextDigest"]}
+                budget = {**prior, "sequence": round_number, "spent_rounds": round_number,
+                          "reservations": [*prior["reservations"], reservation], "prior_round_reviews": prior_reviews}
+                packets, results = self.reviews(current, gate)
+                if round_number == 1:
+                    results[0]["status"] = "carried_forward"
+                    self.error("CARRY_PROOF", context.aggregate_reviews,
+                               current, gate, packets, results, budget, prior)
+                    results[0]["status"] = "reviewed"
+                    self.error("ROUND_POLICY", context.check_budget,
+                               current, gate, {**budget, "allowance_limit": 1}, prior)
+                    self.error("ROUND_POLICY", context.check_budget, current, gate,
+                               {**budget, "allowance_limit": 1}, {**prior, "allowance_limit": 1})
+                if round_number == 2:
+                    self.error("ROUND_REVIEW", context.check_budget,
+                               current, gate, {**budget, "prior_round_reviews": []}, prior)
+                    wrong_review = {**context.load_json(self.root / prior_reviews[0]["path"]),
+                                    "candidateDigest": "b" * 64}
+                    wrong_refs = [self.save(wrong_review)]
+                    self.error("ROUND_REVIEW", context.check_budget, current, gate,
+                               {**budget, "prior_round_reviews": wrong_refs}, prior)
+                    self.error("CROSS_VERSION", context.check_budget, current, gate,
+                               {**budget, "prior_round_reviews": wrong_refs},
+                               {**prior, "prior_round_reviews": wrong_refs})
+                    standard = copy.deepcopy(record)
+                    del standard["gates"][0]["round_policy"]
+                    del standard["stage_kind"]
+                    standard_context = context.validate_context(standard, self.root)
+                    downgraded = {**budget, "policy_limit": 3, "allowance_limit": 3,
+                                  "reservations": [*prior["reservations"],
+                                                   {**reservation, "contextDigest": standard_context["contextDigest"]}]}
+                    self.error("BUDGET_LINEAGE", context.check_budget, standard_context, gate, downgraded, prior)
+                if round_number == 8:
+                    self.error("BUDGET_EXHAUSTED", context.aggregate_reviews,
+                               current, gate, packets, results, budget, prior)
+                    break
+                if round_number == 6:
+                    results[0]["decision"] = "REVISE"
+                    results[0]["findings"] = [{"id": "F1", "criterion_id": "C1", "scope_id": "speech",
+                        "locator": "1.0s", "issue": "Ambiguous label", "effect": "Unclear step", "repair": "Clarify label"}]
+                if round_number == 7:
+                    self.error("ROUND_REVIEW", context.aggregate_reviews,
+                               current, gate, packets, results, budget, prior)
+                    gate["prior_findings"] = ["technical:F1"]
+                    packets, results = self.reviews(current, gate)
+                    blocked = context.aggregate_reviews(current, gate, packets, results, budget, prior)
+                    self.assertEqual("BLOCK", blocked["decision"])
+                    results[0]["dispositions"] = {"technical:F1": "resolved"}
+                result = context.aggregate_reviews(current, gate, packets, results, budget, prior)
+                expected = {6: "REVISE", 7: "APPROVE"}.get(round_number, "POLISH")
+                self.assertEqual(expected, result["decision"])
+                self.assertEqual(round_number, result["spent_rounds"])
+                if round_number in (1, 7):
+                    status, cli_result, output = self.run_aggregate_cli(current, gate, packets, results, budget, prior)
+                    self.assertEqual(1 if round_number == 1 else 0, status)
+                    self.assertEqual(result, cli_result)
+                    self.assertEqual(result, context.load_json(output))
+                prior_reviews = [*prior_reviews, self.save(result)]
+                prior = {**budget, "prior_round_reviews": prior_reviews}
+
+    def test_resumed_local_visual_preview_keeps_legacy_review_and_explicit_allowance(self):
+        cases = ((3, 3, None), (3, 2, 2), (2, 2, 2), (2, 3, None), (2, 3, 3), (3, 3, 7))
+        for policy_limit, legacy_allowance, preview_allowance in cases:
+            with self.subTest(policy=policy_limit, allowance=legacy_allowance, verified=preview_allowance):
+                refs = []
+                if preview_allowance is not None:
+                    refs = [self.source("allowance.txt", f"Frozen user authority for {preview_allowance} reviews")]
+                initial = {**self.previous_budget, "policy_limit": policy_limit,
+                           "allowance_limit": legacy_allowance, "allowance_refs": refs}
+                record = copy.deepcopy(self.record)
+                record["gates"][0]["budget_checkpoint"] = self.save(initial)
+                old_context = context.validate_context(record, self.root)
+                old_gate, reserved = self.runtime(old_context)
+                prior = {**reserved, "policy_limit": policy_limit,
+                         "allowance_limit": initial["allowance_limit"], "allowance_refs": refs,
+                         "attempts": [{"id": "worked", "reservation_id": "round1", "status": "settled"}]}
+                old_packets, old_results = self.reviews(old_context, old_gate)
+                initial_review = context.aggregate_reviews(old_context, old_gate, old_packets, old_results, prior, initial)
+                self.assertEqual("APPROVE", initial_review["decision"])
+
+                prior["prior_round_reviews"] = [self.save(initial_review)]
+                unresolved_allowance = prior.copy()
+                if preview_allowance is not None:
+                    prior["preview_allowance_limit"] = preview_allowance
+                next_allowance = preview_allowance or 7
+                record["stage_kind"] = context.PREVIEW_STAGE_KIND
+                record["gates"][0].update(round_policy="local_visual_polish", budget_checkpoint=self.save(prior))
+                current = context.validate_context(record, self.root)
+                self.error("BUDGET_BINDING", context.check_budget, current, old_gate,
+                           {**prior, "sequence": 2, "policy_limit": 7, "allowance_limit": next_allowance}, prior)
+                gate, reserved = self.runtime(current, reservation="round2")
+                round_two = {**reserved["reservations"][0], "round": 2}
+                budget = {**prior, "sequence": 2, "spent_rounds": 2, "policy_limit": 7,
+                          "allowance_limit": next_allowance, "reservations": [*prior["reservations"], round_two]}
+                packets, results = self.reviews(current, gate)
+                if refs:
+                    self.error("ROUND_POLICY", context.check_budget, current, gate, budget, unresolved_allowance)
+                if next_allowance < 7:
+                    self.error("ROUND_POLICY", context.check_budget,
+                               current, gate, {**budget, "allowance_limit": 7}, prior)
+                terminal_review = self.save({**initial_review, "decision": "BLOCK"})
+                self.error("ROUND_REVIEW", context.check_budget, current, gate,
+                           {**budget, "prior_round_reviews": [terminal_review]}, prior)
+                self.error("ROUND_REVIEW", context.check_budget, current, gate,
+                           {**budget, "prior_round_reviews": [terminal_review]},
+                           {**prior, "prior_round_reviews": [terminal_review]})
+                resumed = context.aggregate_reviews(current, gate, packets, results, budget, prior)
+                self.assertEqual("APPROVE" if next_allowance == 2 else "POLISH", resumed["decision"])
 
     def test_no_round_four_after_unresolved_third_round(self):
         prior = copy.deepcopy(self.previous_budget)

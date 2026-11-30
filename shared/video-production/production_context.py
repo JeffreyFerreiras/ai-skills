@@ -19,6 +19,8 @@ MAX_DEPENDENCIES = 32
 MAX_ARTIFACTS = 64
 MAX_PACKET_BYTES = 64 * 1024
 MAX_EVIDENCE = 128
+REVIEW_ROUND_LIMITS = {"standard": 3, "local_visual_polish": 7}
+PREVIEW_STAGE_KIND = "system-design-video-representative-sample"
 FINAL_ROLES = {"final-consistency", "delivery", "final-encode"}
 SCOPE = "Declared structure and artifact provenance; not semantic approval or host isolation"
 
@@ -148,11 +150,14 @@ def references(project, values, maximum=MAX_EVIDENCE):
 def validate_context(record, project):
     """Check live declared bytes and return a detached, JSON-compatible validated context."""
     schema(record)
-    require(set(record) == {"schema_version", "production_id", "stage_id", "generation", "nodes", "gates"},
+    fields = {"schema_version", "production_id", "stage_id", "generation", "nodes", "gates"}
+    require(fields <= set(record) <= fields | {"stage_kind"},
             "TYPE", "context", "Only declared context fields are accepted")
     require(len(canonical(record)) <= MAX_MANIFEST_BYTES, "MANIFEST_LIMIT", "context", "Context exceeds byte limit")
     for key in ("production_id", "stage_id"):
         text(record.get(key), key)
+    if "stage_kind" in record:
+        text(record["stage_kind"], "stage_kind")
     integer(record.get("generation"), "generation")
     nodes = record.get("nodes")
     require(isinstance(nodes, list) and 0 < len(nodes) <= MAX_NODES,
@@ -195,9 +200,13 @@ def validate_context(record, project):
     gate_ids = set()
     for gate in gates:
         require(isinstance(gate, dict) and set(gate) <= {"id", "prerequisite_nodes", "required", "check_ids",
-                "consistency_coverage", "budget_checkpoint", "bounds"}, "TYPE", "gate", "Unknown gate fields")
+                "consistency_coverage", "budget_checkpoint", "bounds", "round_policy"}, "TYPE", "gate", "Unknown gate fields")
         identifier = text(gate.get("id"), "gate.id")
         require(identifier not in gate_ids, "DUPLICATE", identifier, "Repeated gate ID")
+        policy = text(gate.get("round_policy", "standard"), identifier + ".round_policy")
+        require(policy in REVIEW_ROUND_LIMITS, "ROUND_POLICY", identifier, "Unknown review-round policy")
+        require((policy == "local_visual_polish") == (record.get("stage_kind") == PREVIEW_STAGE_KIND),
+                "ROUND_POLICY", identifier, "The System Design Video representative sample stage requires visual polish")
         gate_ids.add(identifier)
         prerequisites = strings(gate.get("prerequisite_nodes"), identifier, nonempty=False)
         require(set(prerequisites) <= set(by_id), "UNKNOWN_NODE", identifier, "Unknown prerequisite")
@@ -228,8 +237,11 @@ def validate_context(record, project):
             integer(bounds.get(key, default), "bounds." + key, 1, default)
         artifact(project, gate.get("budget_checkpoint"))
     normalized_gates = sorted(gates, key=lambda gate: gate["id"])
-    context_digest = digest({"production_id": record["production_id"], "stage_id": record["stage_id"],
-                             "generation": record["generation"], "nodes": fingerprints, "gates": normalized_gates})
+    identity = {"production_id": record["production_id"], "stage_id": record["stage_id"],
+                "generation": record["generation"], "nodes": fingerprints, "gates": normalized_gates}
+    if "stage_kind" in record:
+        identity["stage_kind"] = record["stage_kind"]
+    context_digest = digest(identity)
     return {"record": copy.deepcopy(record), "fingerprints": fingerprints,
             "contextDigest": context_digest, "project": str(Path(project).resolve())}
 
@@ -301,6 +313,58 @@ def bound(record, expected, locator):
             "CROSS_VERSION", locator, "Evidence binding differs from frozen candidate/context/reservation")
 
 
+def check_preview_budget(context, gate, budget, previous):
+    """Keep the preview schedule and completed review evidence in the same lineage."""
+    limit = REVIEW_ROUND_LIMITS["local_visual_polish"]
+    standard_limit = REVIEW_ROUND_LIMITS["standard"]
+    allowance_refs = budget.get("allowance_refs", [])
+    expected_allowance = previous["allowance_limit"]
+    if 1 <= previous["policy_limit"] <= standard_limit:
+        integer(expected_allowance, "previous_budget.allowance_limit", 1, standard_limit)
+        if allowance_refs:
+            # Old references may authorize the default or an explicit limit. Use the verified
+            # interpretation from the frozen migration checkpoint, independent of the old ceiling.
+            require("preview_allowance_limit" in previous, "ROUND_POLICY", "preview_allowance_limit",
+                    "Verify the legacy allowance references before migrating to the preview policy")
+            expected_allowance = integer(previous["preview_allowance_limit"], "preview_allowance_limit", 1, limit)
+        elif expected_allowance == standard_limit:
+            expected_allowance = limit
+    else:
+        require(previous["policy_limit"] == limit, "ROUND_POLICY", "previous_budget.policy_limit",
+                "Preview requires a standard or preview policy checkpoint")
+    require(budget["allowance_limit"] == expected_allowance
+            and (expected_allowance == limit or bool(allowance_refs)),
+            "ROUND_POLICY", "allowance_limit", "Keep the trusted allowance and evidence for a shorter preview schedule")
+    spent = budget["spent_rounds"]
+    require(spent <= previous["spent_rounds"] + 1, "BUDGET_LINEAGE", "spent_rounds",
+            "Local visual polish reserves one review round at a time")
+    receipts = budget.get("prior_round_reviews", [])
+    project = context["project"]
+    references(project, receipts, limit - 1)
+    previous_receipts = previous.get("prior_round_reviews", [])
+    require(len(receipts) == spent - 1 and receipts == previous_receipts,
+            "ROUND_REVIEW", "prior_round_reviews", "Keep each completed review sealed in the prior checkpoint")
+    open_findings = set()
+    for reservation, reference in zip(budget["reservations"], receipts):
+        receipt = load_json(artifact(project, reference))
+        expected = {"production_id": budget["production_id"], "stage_id": budget["stage_id"],
+                    "gate_id": gate["id"], "reservation_id": reservation["id"],
+                    "candidateDigest": reservation["candidateDigest"], "contextDigest": reservation["contextDigest"],
+                    "spent_rounds": reservation["round"]}
+        bound(receipt, expected, "prior_round_reviews")
+        require(receipt.get("decision") in ("APPROVE", "POLISH", "REVISE"),
+                "ROUND_REVIEW", reservation["id"], "A completed review must permit the preview loop to continue")
+        unresolved = set(strings(receipt.get("unresolved_findings"), "unresolved_findings", nonempty=False))
+        dispositions = receipt.get("dispositions")
+        require(isinstance(dispositions, dict) and all(
+            finding in unresolved or dispositions.get(finding) == "resolved" for finding in open_findings),
+            "ROUND_REVIEW", reservation["id"], "Prior findings need a recorded disposition")
+        open_findings = unresolved
+    current_findings = strings(gate.get("prior_findings", []), "prior_findings", nonempty=False)
+    require(open_findings.issubset(current_findings), "ROUND_REVIEW", "prior_findings",
+            "Carry open findings from the last completed preview review")
+
+
 def check_budget(context, gate, budget, previous):
     """Compare supplied lineage; Supervisor alone selects the trusted latest checkpoint."""
     schema(budget)
@@ -310,8 +374,14 @@ def check_budget(context, gate, budget, previous):
     text(budget.get("lineage_id"), "lineage_id")
     sequence = integer(budget.get("sequence"), "sequence")
     spent = integer(budget.get("spent_rounds"), "spent_rounds", 1)
-    policy_limit = integer(budget.get("policy_limit"), "policy_limit", 1, 3)
-    allowance_limit = integer(budget.get("allowance_limit"), "allowance_limit", 1, 3)
+    definition = gate_definition(context, gate["id"])
+    policy = definition.get("round_policy", "standard")
+    round_limit = REVIEW_ROUND_LIMITS[policy]
+    policy_limit = integer(budget.get("policy_limit"), "policy_limit", 1, round_limit)
+    allowance_limit = integer(budget.get("allowance_limit"), "allowance_limit", 1, round_limit)
+    if policy == "local_visual_polish":
+        require(policy_limit == round_limit, "ROUND_POLICY", "policy_limit",
+                "Local visual polish requires the initial review and six polish rounds")
     references(context["project"], budget.get("allowance_refs", []))
     require(spent <= min(policy_limit, allowance_limit), "BUDGET_EXHAUSTED", "spent_rounds", "Cumulative round cap exceeded")
     reservations = budget.get("reservations")
@@ -351,9 +421,14 @@ def check_budget(context, gate, budget, previous):
         require(all(budget.get(key) == previous.get(key) for key in ("production_id", "stage_id", "lineage_id"))
                 and sequence > previous["sequence"] and spent >= previous["spent_rounds"]
                 and reservations[:len(previous["reservations"])] == previous["reservations"]
-                and policy_limit <= previous["policy_limit"] and allowance_limit <= previous["allowance_limit"]
                 and budget.get("allowance_refs", []) == previous.get("allowance_refs", []),
-                "BUDGET_LINEAGE", "previous_budget", "Checkpoint rollback, missing reservation or increased limit")
+                "BUDGET_LINEAGE", "previous_budget", "Checkpoint rollback, missing reservation or changed allowance evidence")
+        if policy == "local_visual_polish":
+            check_preview_budget(context, gate, budget, previous)
+        else:
+            require(policy_limit <= previous["policy_limit"] <= round_limit
+                    and allowance_limit <= previous["allowance_limit"],
+                    "BUDGET_LINEAGE", "previous_budget", "Increased limit or changed round policy")
         for prior in previous.get("attempts", []):
             present = attempts_by_id.get(prior.get("id"))
             require(present is not None and present.get("reservation_id") == prior.get("reservation_id"),
@@ -515,6 +590,7 @@ def validate_carry_forward(previous, current, receipt):
 
     def carry_semantics(gate):
         semantics = {key: value for key, value in gate.items() if key != "budget_checkpoint"}
+        semantics.setdefault("round_policy", "standard")
         semantics["required"] = [{key: value for key, value in item.items() if key != "reviewer_id"}
                                  for item in gate["required"]]
         return semantics
@@ -566,6 +642,7 @@ def validate_carry_forward(previous, current, receipt):
 def aggregate_reviews(context, gate, packets, results, budget, previous_budget=None):
     refresh(context)
     definition = gate_definition(context, gate["id"])
+    local_visual_polish = definition.get("round_policy") == "local_visual_polish"
     expected = binding(context, gate)
     checkpoint = load_json(artifact(context["project"], definition["budget_checkpoint"]))
     require(checkpoint == previous_budget, "BUDGET_BINDING", "budget", "Frozen checkpoint must be the trusted prior state")
@@ -597,6 +674,8 @@ def aggregate_reviews(context, gate, packets, results, budget, previous_budget=N
         require(result.get("decision") in ("APPROVE", "REVISE", "BLOCK")
                 and result.get("status") in ("reviewed", "carried_forward"), "DECISION", role, "Terminal result required")
         if result["status"] == "carried_forward":
+            require(not local_visual_polish, "CARRY_PROOF", role,
+                    "Local visual polish needs a fresh review in each round")
             previous = gate.get("previous_context")
             require(isinstance(previous, dict), "CARRY_PROOF", role, "Prior validated context required")
             validate_carry_forward(previous, context, result)
@@ -647,8 +726,11 @@ def aggregate_reviews(context, gate, packets, results, budget, previous_budget=N
             "Fresh final cross-scope/live candidate checks required before approval")
     if consistency is not None and consistency.get("decision") == "BLOCK":
         decision = "BLOCK"
-    if decision == "REVISE" and budget["spent_rounds"] >= min(budget["policy_limit"], budget["allowance_limit"]):
+    effective_limit = min(budget["policy_limit"], budget["allowance_limit"])
+    if decision == "REVISE" and budget["spent_rounds"] >= effective_limit:
         decision = "BLOCK"
+    elif decision == "APPROVE" and local_visual_polish and budget["spent_rounds"] < effective_limit:
+        decision = "POLISH"
     findings.sort(key=lambda item: (item["criterion_id"], item["scope_id"], item["role"], item["id"], item["locator"]))
     return {"schema_version": 1, **expected, "decision": decision, "findings": findings,
             "dispositions": dict(sorted(dispositions.items())), "unresolved_findings": unresolved,
@@ -701,7 +783,9 @@ def main():
     except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError) as error:
         result = {"valid": False, "errors": [{"code": "INPUT", "locator": "input", "message": str(error)}], "scope": SCOPE}
     print(json.dumps(result, sort_keys=True, ensure_ascii=False, allow_nan=False))
-    return 1 if result.get("valid") is False or result.get("decision") in ("BLOCK", "REVISE") else 0
+    if result.get("valid") is False or (args.command == "aggregate" and result["decision"] != "APPROVE"):
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

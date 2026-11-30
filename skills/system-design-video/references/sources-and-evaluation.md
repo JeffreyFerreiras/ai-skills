@@ -96,9 +96,9 @@ ordered validation, fresh Reviewers, explicit decisions/finding lifecycles, and
 durable recovery/dispatch reconciliation. The reference is provenance, not a
 runtime dependency or permission to modify another skill.
 
-Video production keeps its stricter existing limit of three total review rounds
-per deliverable, including the initial review, rather than the general protocol's
-three repair slots after an initial candidate. Independent technical/narrative
+The [video loop](video-review-loop.md#decide-within-the-stage-budget) sets a
+shared limit of three total rounds for most stages. Local visual previews
+receive an initial review and six polish rounds. Independent technical/narrative
 script approval precedes TTS/rendering. Voice, every-scene visual-diva/logical,
 sample and encoded-final gates retain scoped evidence and exact artifact binding.
 This documentation does not itself run a production loop or validate a real video.

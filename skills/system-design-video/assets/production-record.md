@@ -112,8 +112,14 @@ Repeat per deliverable stage, retaining previous rounds and finding IDs.
   independent fallback identity, receipt and scoped duty coverage separately:
 - Exact candidate manifest/SHA-256 digest and workspace/base identity; per-asset
   revisions/hashes, baseline and excluded-state preservation evidence:
-- Reserved total review rounds (maximum 3 including initial), remaining budget,
-  explicit decision token per role, and every old finding's current disposition:
+- Frozen round policy, reserved total review rounds and remaining budget.
+  Record the initial review plus six polish rounds for a local visual preview.
+  Other stages use up to three total rounds:
+- Completed preview review receipts by reservation and candidate digest.
+  Preserve old receipts and any explicit user allowance on resumption:
+- Preview polish round, improvement opportunities, applied changes or reason for
+  keeping the candidate, and reviewed digest:
+- Explicit decision token per role and every old finding's current disposition:
 - Supervisor's stage decision on the current digest, supporting verdicts,
   outstanding evidence and next permitted action:
 
@@ -200,7 +206,7 @@ is not publishing permission.
 | State | Evidence or pending requirement |
 | --- | --- |
 | Current script independently approved technically and narratively before TTS/render | |
-| Representative sample provided and reviewed | |
+| Representative sample provided, polish schedule completed, and current digest reviewed | |
 | Voice and every-scene visual/logical gates reviewed on current artifact hashes | |
 | Full continuous video rendered | |
 | Brief-authorized full-length 1080p review copy provided | |
