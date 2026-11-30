@@ -105,8 +105,9 @@ to already-authorized local work.
 
 ## Run the built-in review loop
 
-Use the self-contained [video review loop](references/video-review-loop.md) at
-each deliverable gate. Its stage table is authoritative for script/storyboard,
+Run the [System Design Video Crew](references/video-review-loop.md) through the
+built-in review loop at each deliverable gate. The Producer is the Supervisor.
+The stage table is authoritative for script/storyboard,
 narration/cues, representative sample, rough full timeline, encoded final, and
 TikTok cover/copy, including roles, evidence, advance conditions, and the
 shared three-round budget per stage. Freeze scope and criteria, use one bound Writer, settle
@@ -160,9 +161,10 @@ as a source of measured audio timings or a claim about a real deployment.
 Before drafting a new episode, use an independent example-fit advisor to compare
 3-4 scenarios for realism, clear causal visualization, audience fit, low concept
 overhead and novelty against recent episodes. Do not default to checkout/payment.
-Feed the justified recommendation into drafting, then use a non-author
-[scene director](references/scene-direction.md) before script/storyboard lock.
-For every episode it evaluates scene types, justifies choices against the learning
+Feed the justified recommendation into drafting, then assign the crew's Visual
+Director as the non-author [scene director](references/scene-direction.md)
+before script/storyboard lock. Use one dispatch identity for that handoff.
+The Visual Director evaluates scene types, justifies choices against the learning
 objective, and supplies a purposeful fresh transition scene plus actionable
 production directions. The Writer integrates the handoff into the existing
 document; independent reviewers accept it through the existing shared gates and
@@ -278,10 +280,11 @@ Test the riskiest transition when the storyboard review calls for it. Use a
 second short excerpt within the same sample and round if needed. For explicitly
 silent work, review the same visual mechanism without requiring voice.
 
-Use [production review](references/production-review.md) for separate technical,
-editorial, and visual verdicts, evidence coverage, and the three-round limit.
-Run the sample through the built-in loop and provide it before the full render;
-an instrumented review with listening unavailable must retain that evidence gap.
+Use the sample row of the [crew stage table](references/video-review-loop.md)
+for separate technical and editorial verdicts on the current sample, dedicated
+Visual QC, distinct fresh-context logical review, and playback evidence.
+Provide the reviewed sample before full production. Record any required playback
+or listening gap as pending.
 Continue already-authorized full production after applicable internal checks;
 honor a user-reserved sample decision. Do not require an external upload for a
 local-only request or regenerate an unchanged, reviewed sample on resumption.
@@ -369,13 +372,16 @@ For other Jeffrit episodes, use the approved project ending or adapt the
 [bundled brand assets](assets/brand/jeffrit/README.md). Include the outro in the
 runtime and check the join, last frame, and audio in the final encode.
 
-Deliver a reviewed 1080x1920 cover and a ready-to-paste TikTok caption with
-hashtags with each finished episode. Honor video-only or non-TikTok briefs.
-For plans and previews, include posting assets only when requested. Use
-`tiktok-copy-cover` when available. Otherwise, write the caption from the
-verified episode and check hashtag relevance. Apply the
-[cover style and thumbnail gate](references/cover-style.md) whenever a cover is
-included. The cover and caption share one independent review stage. Publishing
+For a finished episode, include a reviewed 1080x1920 cover and a ready-to-paste
+TikTok caption with hashtags by default, even when the platform is unspecified.
+Honor cover-only, caption-only, video-only, and non-TikTok briefs. For plans and
+previews, posting assets are in scope only when explicitly requested.
+
+Use `tiktok-copy-cover` for in-scope TikTok posting assets when available.
+Otherwise, if a caption is in scope, write it from the verified episode and
+check hashtag relevance. Apply the [cover style and thumbnail gate](references/cover-style.md)
+whenever a cover is in scope. Each in-scope artifact needs current independent
+approval. When both are in scope, they share one review stage. Publishing
 requires separate authorization.
 
 Provide the requested video or preview, subtitles when narrated, editable scene

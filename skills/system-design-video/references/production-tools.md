@@ -56,13 +56,39 @@ test. Supply `--capabilities capabilities.json` for host-dependent evidence:
 }
 ```
 
-Replace a status with `available` only with concrete evidence: permitted reviewer
-dispatch and selected assignments, actual playback/listening support, measured
-GPU/RAM headroom and disk needs, a working selected voice, and the chosen alignment
-precision. A present executable, ASR transcript or model self-report does not prove
-perceptual listening. Silent work omits voice/alignment/listening checks. Preflight
-returns exit 1 for unresolved items and reports disk space; it never clears a
-production gate or prevents independent plan work.
+Replace a status with `available` only with concrete evidence. Record measured
+GPU/RAM headroom and disk needs, a working selected voice, and the chosen
+alignment precision. Use `evidence` to cite the episode record.
+Silent work omits voice, alignment, and listening checks. The helper reports
+supplied evidence and disk space, and returns exit 1 for unresolved items. It
+does not verify the declared observations, clear a production gate, or prevent
+independent plan work.
+
+### Reviewer dispatch and media coverage
+
+Apply these fields during [focused preflight](production-preflight.md). Record
+each status for the capability actually observed on the current host and surface.
+
+- For `independent_review`, record the crew duty, concrete worker identity,
+  exact native agent type attempted if known and whether it was verified,
+  selected model and reasoning effort, dispatch handle or receipt, and observed
+  outcome. Use trusted host metadata for actual runtime values. An authorized
+  read-only fixture can confirm exact named dispatch for that host and fixture.
+  Record a current unknown-type response as reported by the host. A historical
+  success cannot clear it. Record evidence that the selected worker is eligible
+  for the duty and its verdict contract, and record any verified independent
+  fallback's dispatch and scoped duty coverage separately from the native type's
+  status. A verified fallback can establish `independent_review` within its
+  scope while the native type remains unresolved. A dispatch receipt alone cannot
+  establish eligibility or coverage.
+- For `playback` and applicable `listening`, record the reviewer, media identity
+  and hash, playback surface and speed, actual played and heard intervals, and
+  any gaps. Stage evidence must cover the current revision and the intervals
+  that stage requires. List a probe, decode, sampled frames and ASR as their
+  own diagnostics. They and named dispatch provide no perceptual coverage.
+
+Use the evidence in the existing stage reservation. Missing required coverage
+leaves the applicable verdict pending.
 
 ## Previews and encoded checks
 
@@ -115,8 +141,10 @@ identity. Treat renames as explicit old-path deletion plus new-path addition and
 record the relationship in the plan.
 
 `record` requires an entry `kind` (`dispatch`, `validation`, `review`, `checkpoint`),
-`stage`, and `identity`. Include the loop's attempt/round, selected model/effort,
-command/exit, findings, decision and actual inspection coverage as applicable.
+`stage`, and `identity`. Use dispatch entries for the loop's attempt/round,
+verified native type when available, selected model/effort and dispatch outcome.
+Use review entries for findings, decisions and actual inspection coverage on
+the exact media. Include command and exit status for validation entries.
 It checks the manifest against live artifacts, binds the entry to that digest,
 then writes an integrity-checked sequence through atomic file replacement while
 retaining `.previous`. A `.lock` rejects concurrent writers. After interruption,
