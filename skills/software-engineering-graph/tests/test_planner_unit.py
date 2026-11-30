@@ -633,6 +633,82 @@ class PlannerUnitTests(TaskCase):
                     with self.assertRaisesRegex(ValueError, "MODEL_ASSIGNMENT_INVALID"):
                         reconstruct_execution_plan("RUN-1", task, {"host": "codex", "catalog_revision": 11})
 
+    def test_documented_gpt62_routing_binds_pairs_by_role_difficulty(self):
+        catalog = Path(__file__).resolve().parents[1] / "references" / "model-catalogs.md"
+        section = catalog.read_text(encoding="utf-8").split("## GPT-6.2 routing preset\n", 1)[1]
+        section = section.split("\n## ", 1)[0]
+        documented_pairs = {}
+        for line in section.splitlines():
+            columns = line.strip().strip("|").split("|")
+            if len(columns) != 4 or not columns[0].lstrip().startswith("`"):
+                continue
+            keys, routine, demanding = (column.replace("`", "") for column in columns[:3])
+            routine_pair = tuple(part.strip() for part in routine.split("/"))
+            demanding_pair = tuple(part.strip() for part in demanding.split("/"))
+            for key in map(str.strip, keys.split(",")):
+                self.assertNotIn(key, documented_pairs)
+                documented_pairs[key] = routine_pair, demanding_pair
+
+        default_delivery = build_execution_plan("RUN-1", self.task_v2())
+        operational_keys = {
+            row["node_key"] for row in default_delivery["assignments"]
+            if row["role"] != "supervisor" and row["dispatch_when"] != "legacy research workflow only"
+        }
+        operational_keys.update({
+            "supervisor_recommendation", "simplification_assignment", "publication_assignment",
+        })
+        self.assertEqual(set(documented_pairs), operational_keys)
+
+        sol, astra = "gpt-6.2-sol", "gpt-6.2-astra"
+        specialists = {
+            "security_reviewer", "release_operations_reviewer",
+            "audio_realtime_specialist", "ios_platform_specialist",
+        }
+        expected_pairs = {
+            **dict.fromkeys((
+                "impact_mapper", "supervisor_recommendation", "senior_engineer", "code_reviewer",
+                "code_reviewer_architecture", "code_reviewer_bug_hunter", "test_engineer", *specialists,
+            ), ((sol, "high"), (sol, "xhigh"))),
+            **dict.fromkeys(("tech_lead", "architect"), ((sol, "high"), (astra, "xhigh"))),
+            **dict.fromkeys(("code_reviewer_naming", "simplification_assignment"),
+                            ((sol, "medium"), (sol, "high"))),
+            "advisory_reviewer": ((sol, "medium"), (astra, "xhigh")),
+            "publication_assignment": ((sol, "low"), (sol, "low")),
+        }
+        self.assertEqual(documented_pairs, expected_pairs)
+
+        planning_roles = {"impact_mapper", "supervisor_recommendation"}
+        delivery_roles = set(expected_pairs) - {"advisory_reviewer"}
+        design_roles = planning_roles | {"tech_lead", "architect"} | specialists
+        demanding_delivery_roles = design_roles | {
+            "senior_engineer", "code_reviewer_bug_hunter", "test_engineer",
+        }
+        cases = (
+            (self.task_v2(), "small", delivery_roles, set()),
+            (self.task_v2(risk="high", uncertainty="high"), "large", delivery_roles, demanding_delivery_roles),
+            (self.task_v2(mode="advisory", route="advisory"), "small",
+             planning_roles | {"advisory_reviewer"}, set()),
+            (self.task_v2(mode="design_only", route="design_only", uncertainty="high"), "large",
+             design_roles, design_roles),
+        )
+        for task, size, roles, demanding_roles in cases:
+            with self.subTest(mode=task["request_mode"], size=size):
+                task["model_overrides"] = {}
+                for key in sorted(roles):
+                    routine, demanding = documented_pairs[key]
+                    model, effort = demanding if key in demanding_roles else routine
+                    task["model_overrides"][key] = {"model": model, "reasoning_effort": effort}
+                plan = build_execution_plan("RUN-1", task)
+                self.assertEqual(plan["size"], size)
+                self.assertEqual("simplification_assignment" in plan, task["request_mode"] == "delivery")
+                self.assertEqual(plan, reconstruct_execution_plan("RUN-1", task, plan))
+                rows = {row["node_key"]: row for row in plan["assignments"]}
+                for key, pair in task["model_overrides"].items():
+                    row = rows[key] if key in rows else plan[key]
+                    self.assertEqual({field: row[field] for field in pair}, pair, key)
+                    self.assertEqual(row["dispatch_model"], pair["model"], key)
+                    self.assertNotIn("dispatch_runtime", row, key)
+
     def test_design_workflow_marker_is_digest_bound_and_strict(self):
         task = self.task_v2()
         plan = build_execution_plan("RUN-1", task)
