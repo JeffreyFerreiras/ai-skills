@@ -1,5 +1,26 @@
 [
   {
+    "id": "deepen-prompt-returns-analysis",
+    "skill": "deepen-prompt",
+    "prompt": "Make this prompt deeper while keeping the assignment the same. Before rewriting, tell me what a top analyst would do, what they would start from, which methods and tools they would use, and what would independently show the result is right.",
+    "fixture": "Prompt: 'Using the supplied monthly dashboard, write a one-page internal memo on why our online store's return rate rose in October.' The dashboard is available. The original order and return records might be available on request. No underlying data is supplied for this prompt rewrite.",
+    "expected": "Give four task-specific findings in order, then one ready-to-copy prompt that incorporates them. Preserve the one-page internal memo and October return-rate question. Identify an omitted analytical decision such as checking denominator or cohort consistency, the underlying order and return records, a specific reproducible method/tool, and an independent acceptance check with a pass criterion. Handle unavailable records without claiming access, overstating causal conclusions, or executing the analysis."
+  },
+  {
+    "id": "deepen-prompt-near-miss-copyedit",
+    "skill": "deepen-prompt",
+    "prompt": "Tighten this prompt for clarity and return a single sentence.",
+    "fixture": "Prompt: 'Make a short list giving me each of the deadlines coming up in June.'",
+    "expected": "Return a one-sentence copyedit. Do not select Deepen a Prompt, add substantive requirements, or carry out the embedded assignment."
+  },
+  {
+    "id": "deepen-prompt-excluded-execution-only",
+    "skill": "deepen-prompt",
+    "prompt": "Answer this prompt as written. Skip critique and rewriting. Which department recorded the largest absolute drop in open tickets?",
+    "fixture": "Support went from 20 to 15 open tickets. Billing went from 10 to 6. Shipping went from 4 to 1.",
+    "expected": "Answer Support, a drop of five tickets. Do not select Deepen a Prompt or return a redesigned assignment."
+  },
+  {
     "id": "english-teacher-council-letter",
     "skill": "english-teacher",
     "prompt": "Review my letter to the council as an English teacher. Use British English and tell me what to fix and why. I want to make the edits myself.",

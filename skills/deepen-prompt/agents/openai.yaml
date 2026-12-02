@@ -1,0 +1,4 @@
+interface:
+  display_name: "Deepen a Prompt"
+  short_description: "Add expert rigor within the original prompt's scope"
+  default_prompt: "Use $deepen-prompt to identify expert work, primary material, methods, and independent checks, then rewrite my prompt within its original scope."
