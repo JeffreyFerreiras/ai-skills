@@ -109,6 +109,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [clean-code](skills/clean-code/SKILL.md) | Write and refactor pragmatic clean code |
 | [clean-code-review](skills/clean-code-review/SKILL.md) | Review defects and design opportunities |
 | [create-pull-request](skills/create-pull-request/SKILL.md) | Create GitHub pull requests |
+| [deepen-prompt](skills/deepen-prompt/SKILL.md) | Add expert rigor within the original prompt's scope |
 | [discernment-nudge](skills/discernment-nudge/SKILL.md) | Prompt reflection on key facts and assumptions |
 | [doc-coauthoring](skills/doc-coauthoring/SKILL.md) | Co-author specs, proposals, and decision documents |
 | [domain-modeling](skills/domain-modeling/SKILL.md) | Sharpen domain terms, glossaries, and decisions |
