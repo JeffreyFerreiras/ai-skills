@@ -59,6 +59,8 @@ existing series ending rules.
 ## Record and validate
 
 Save `cut-plan.json` in the snapshot scope with its hashed production document.
+Keep that document at one regular project-local path with no linked components.
+The plan, sample, rough and encoded checks all read the same frozen copy.
 Use `schema_version: 1`, `format` (`lesson`, `jeffrit-chalk`, or `visual-study`),
 `scope` (`full`, or `sample` for a standalone sample), `audio` (`narrated`,
 `sound`, or `silent`), `writer_id`, `director_id`, and `production_document`
@@ -89,7 +91,10 @@ still requires listening to the full assembly and answering the frozen questions
 - List external captions or phone overlays actually used at review under
   `phone_review_files`, keyed by `sample` (first excerpt), `secondary`,
   `rough` or `encoded`. Each value lists its project-relative file paths.
-  The checker hashes those files alongside the current playable candidate.
+  The plan check validates logical path names. Each media check resolves and
+  hashes the files assigned to its stage or sample excerpt. Use regular local
+  files for overlays on rendered candidates. A native rough receipt can bind a
+  linked rough-only overlay.
   Baked captions and platform overlays shown directly on a device need no
   separate file. For those, record the inspected treatment, device or viewport
   and timecodes in the phone review.
@@ -202,6 +207,10 @@ each logical path and compares its target and bytes with the receipt. A
 changed file, a retargeted link (even with identical bytes), or an incomplete
 inventory blocks review. A revision needs a fresh receipt and review of the
 affected evidence.
+
+Both editor routes retain the evidence key `editor_snapshot_digest`. It holds
+the ordinary snapshot's digest or the canonical JSON digest of the native
+receipt, depending on the input used. The candidate digest includes that value.
 
 ```bash
 python scripts/video_project.py cut-check "$PROJECT/cut-plan.json" --stage rough \

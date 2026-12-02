@@ -156,7 +156,9 @@ record the relationship in the plan.
 
 For a playable rough sequence with linked dependencies, use the separate
 `cut-check --native-editor-receipt` route. It verifies each logical input
-against its declared target and file hash. See the [receipt fields and command](cut-review.md#native-editor-receipts-for-linked-rough-inputs).
+against its declared target and file hash. Keep the shared production document
+at its frozen, unlinked project path. Declare rough-only linked overlays under
+`phone_review_files.rough`. See the [receipt fields and command](cut-review.md#native-editor-receipts-for-linked-rough-inputs).
 
 `record` requires an entry `kind` (`dispatch`, `validation`, `review`, `checkpoint`),
 `stage`, and `identity`. Use dispatch entries for the loop's attempt/round,

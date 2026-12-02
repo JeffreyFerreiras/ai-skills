@@ -41,7 +41,7 @@ def logical_input_name(name):
     return path.as_posix()
 
 
-def check_plan(plan, project, *, native_document=None):
+def check_plan(plan, project):
     require(isinstance(plan, dict) and type(plan.get("schema_version")) is int
             and plan["schema_version"] == 1, "Expected cut plan schema_version 1")
     fields(plan, ("writer_id", "director_id"), "plan")
@@ -55,11 +55,7 @@ def check_plan(plan, project, *, native_document=None):
                 "A silent brief cannot require sound effects")
     reference = plan.get("production_document")
     fields(reference, ("path",), "production document")
-    if native_document is None:
-        document = artifact(project, {**reference, "path": reference["path"].replace("\\", "/")})
-    else:
-        require(hashlib.sha256(native_document).hexdigest() == reference.get("sha256"),
-                "Stale native production document")
+    document = artifact(project, {**reference, "path": reference["path"].replace("\\", "/")})
     scenes = plan.get("scenes")
     require(isinstance(scenes, list) and bool(scenes), "Plan the visible shots and actions")
     identifiers = set()
@@ -104,15 +100,11 @@ def check_plan(plan, project, *, native_document=None):
     for paths in phone_files.values():
         require(isinstance(paths, list), "List the separate files used for phone review")
         for path in paths:
-            if native_document is None:
-                cut_path(project, path)
-            else:
-                logical_input_name(path)
+            logical_input_name(path)
     if plan["format"] != "visual-study":
         opening = plan.get("opening")
         fields(opening, ("mechanism", "action"), "opening")
-        content = document.read_text(encoding="utf-8") if native_document is None else native_document.decode("utf-8")
-        lines = content.splitlines()
+        lines = document.read_text(encoding="utf-8").splitlines()
         positions = {}
         for key in OPENING_FIELDS:
             citation = opening.get(key)
@@ -354,13 +346,15 @@ def build_editor_evidence(plan, timing, manifest, required_documents, *, native_
     if native_files is None:
         missing = [name for name in sorted(required) if cut_path(project, name) not in files]
         require(not missing, f"Active editor files missing from snapshot: {missing}")
+        timeline = cut_path(project, editor["timeline"]).relative_to(project).as_posix()
     else:
         names = {logical_input_name(name) for name in required}
         require(names == files, "Native editor receipt must cover exactly the active inputs and cut documents")
+        timeline = logical_input_name(editor["timeline"])
     metadata = {"fps": fps, "frame_count": count, "has_audio": bool(editor["audio_files"])}
     intervals, indexes, _ = cut_intervals(plan, timing, "rough", metadata)
     return bind_evidence(plan, {**intervals, "editor_snapshot_digest": manifest["digest"], "phone_review_files": overlays,
-                                "editor_timeline": logical_input_name(editor["timeline"]),
+                                "editor_timeline": timeline,
                                 "editor_sequence": editor["sequence"],
                                 "editor_frame_seconds": {i: i / fps for i in indexes},
                                 "holds_over_20_seconds": long_holds(intervals, lambda i: i / fps)})

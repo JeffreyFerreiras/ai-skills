@@ -115,9 +115,14 @@ script/storyboard approval for that media, run `cut-check --stage plan` on the
 frozen plan. Script/storyboard-only work ends at the independent script and
 storyboard verdicts and requires no media cut plan. The beginner reviewer checks the brief's core mechanism against
 the cited opening, and the independent storyboard reviewers check planned
-composition and action. At the media stages, the verifier binds each sample
-excerpt, rough editor snapshot or rough export, and exact final export with
-`cut-check`. Before advancement, require the current independent verdicts and
+composition and action. Keep the cited production document at the same
+unlinked project-local path across stages. At the media stages, the verifier
+binds each sample excerpt, playable rough timeline or rough export, and exact
+final export with `cut-check`. Use `--editor-snapshot` for an ordinary editor
+timeline. For linked rough inputs, use the [native editor receipt](cut-review.md#native-editor-receipts-for-linked-rough-inputs)
+with `--native-editor-receipt`. Both routes report their evidence identity in
+`editor_snapshot_digest`. Check overlay files for the current stage or sample
+excerpt. Before advancement, require the current independent verdicts and
 validate their records with `cut-check --reviews`. The Playback Reviewer
 supplies actual viewing and applicable listening, including effects when the
 brief or chalk series requires them. Visual QC verifies the Jeffrit laptop opening where

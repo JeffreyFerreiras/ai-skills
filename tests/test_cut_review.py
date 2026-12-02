@@ -486,6 +486,8 @@ class CutReviewTests(unittest.TestCase):
                   "audio_files": [r"active\mix.wav"], "other_inputs": [], "fps": 10, "frame_count": 60}
         for name in ("timeline.json", "scene.py", "mix.wav", "captions.srt"):
             (self.project / "active" / name).write_bytes(b"simulated editor input")
+        if os.name == "nt" and (self.project / "ACTIVE/TIMELINE.JSON").exists():
+            editor["timeline"] = r".\ACTIVE\TIMELINE.JSON"
         scope = ["cut-plan.json", "timing.json", "active/script.txt", "active/timeline.json", "active/scene.py",
                  "active/mix.wav", "active/captions.srt"]
         def freeze(paths):
@@ -503,6 +505,7 @@ class CutReviewTests(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         evidence = json.loads(result.stdout)["evidence"]
         self.assertEqual(digest, evidence["editor_snapshot_digest"])
+        self.assertEqual("active/timeline.json", evidence["editor_timeline"])
         self.assertNotIn("samples", evidence)
         self.assertEqual(0.7, evidence["editor_frame_seconds"]["7"])
         verdicts = self.reviews(evidence)
@@ -562,8 +565,7 @@ class CutReviewTests(unittest.TestCase):
 
         link_to(target)
         self.addCleanup(unlink)
-        self.script.rename(target / "script.txt")
-        self.plan["production_document"]["path"] = "active/script.txt"
+        self.script.rename(self.project / "script.txt")
         self.plan["phone_review_files"] = {"rough": ["active/captions.srt"]}
         editor = {"timeline": "active/timeline.json", "sequence": "Lesson", "fps": 10, "frame_count": 60,
                   "source_files": ["active/scene.py"], "audio_files": ["active/mix.wav"], "other_inputs": ["active/cue.txt"]}
@@ -572,15 +574,43 @@ class CutReviewTests(unittest.TestCase):
         self.timing["rough_editor"] = editor
         plan = self.write("cut-plan.json", self.plan)
         timing = self.write("timing.json", self.timing)
-        names = ["cut-plan.json", "timing.json", *[f"active/{p.name}" for p in target.iterdir()]]
+        names = ["cut-plan.json", "timing.json", "script.txt", *[f"active/{p.name}" for p in target.iterdir()]]
         files = {name: {"resolved": str((self.project / name).resolve()), "sha256": file_hash(self.project / name)}
                  for name in names}
         receipt = {"project": str(self.project), "files": files}
+        frozen_plan_sha256 = file_hash(Path(plan))
+        planned = self.cli(plan, "--stage", "plan")
+        self.assertEqual(0, planned.returncode, planned.stderr)
+
+        def review_rendered(stage, tone):
+            # Media checks use actual files; reviewer observations are simulated.
+            with self.subTest(stage=stage):
+                ffmpeg, ffprobe = self.media_tools()
+                video = self.project / f"{stage}.mp4"
+                subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=96x96:rate=10:duration=6",
+                                "-f", "lavfi", "-i", f"sine=frequency={tone}:duration=6",
+                                "-c:v", "mpeg4", str(video)], check=True, timeout=30)
+                rendered = (plan, "--stage", stage, "--video", str(video), "--timing", timing,
+                            "--ffmpeg", ffmpeg, "--ffprobe", ffprobe)
+                capture = self.cli(*rendered)
+                self.assertEqual(0, capture.returncode, capture.stderr)
+                clip = json.loads(capture.stdout)["evidence"]
+                self.assertEqual(file_hash(video), clip["video_sha256"])
+                self.assertEqual({}, clip["phone_review_files"])
+                approved = self.cli(*rendered, "--reviews", self.write(f"{stage}-reviews.json", self.reviews(clip)))
+                self.assertEqual(0, approved.returncode, approved.stderr)
+                self.assertTrue(json.loads(approved.stdout)["cut_review_records_valid"])
+                if stage == "sample":
+                    rendered_rough = [("rough" if value == "sample" else value) for value in rendered]
+                    self.assertIn("Linked artifacts are unsupported", self.cli(*rendered_rough).stderr)
+
+        review_rendered("sample", 440)
         args = (plan, "--stage", "rough", "--timing", timing, "--native-editor-receipt", self.write("native.json", receipt))
         pending = self.cli(*args)
         self.assertEqual(0, pending.returncode, pending.stderr)
         evidence = json.loads(pending.stdout)["evidence"]
         self.assertEqual(video_project.digest(receipt), evidence["editor_snapshot_digest"])
+        self.assertEqual({"active/captions.srt": file_hash(target / "captions.srt")}, evidence["phone_review_files"])
         verdicts = self.reviews(evidence)
         verdicts["beginner"]["opening_source"] = "heard_editor_speech"
         verdicts["playback"]["editor_playback"] = {
@@ -591,10 +621,13 @@ class CutReviewTests(unittest.TestCase):
         approved = self.cli(*args, "--reviews", reviews)
         self.assertEqual(0, approved.returncode, approved.stderr)
         self.assertTrue(json.loads(approved.stdout)["cut_review_records_valid"])
+        review_rendered("encoded", 550)
+        self.assertEqual(frozen_plan_sha256, file_hash(Path(plan)))
         with self.assertRaisesRegex(ValueError, "Linked paths are unsupported"):
             video_project.snapshot(self.project, names, {"rough_editor": editor})
         encoded = ["encoded" if arg == "rough" else arg for arg in args]
         self.assertIn("requires rough review", self.cli(*encoded).stderr)
+        self.assertIn("playable --video is required", self.cli(plan, "--stage", "encoded", "--timing", timing).stderr)
         for omitted in names:
             with self.subTest(omitted=omitted):
                 incomplete = {name: entry for name, entry in files.items() if name != omitted}

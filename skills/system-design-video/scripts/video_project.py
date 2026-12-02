@@ -332,11 +332,11 @@ def native_editor_evidence(args, project):
     logical_project = (args.project or args.plan.parent).absolute()
     plan_name, timing_name = [logical_input_name(path.absolute().relative_to(logical_project).as_posix())
                               for path in (args.plan, args.timing)]
-    plan = json.loads(read_document(plan_name))
-    require(isinstance(plan, dict) and isinstance(plan.get("production_document"), dict),
-            "Expected a cut plan with a production document")
-    production_name = logical_input_name(plan["production_document"].get("path"))
-    check_plan(plan, project, native_document=read_document(production_name))
+    plan = check_plan(json.loads(read_document(plan_name)), project)
+    production = plan["production_document"]
+    production_name = logical_input_name(production["path"])
+    require(files.get(production_name, {}).get("sha256") == production["sha256"],
+            "Native editor receipt must bind the frozen production document")
     timing = json.loads(read_document(timing_name))
     require(isinstance(timing, dict), "Expected a native editor timing object")
     manifest = {"project": str(project), "plan": {"rough_editor": timing.get("rough_editor")}, "digest": digest(receipt)}
