@@ -38,6 +38,16 @@ from a prompt or self-report. Refuse dispatch if the concrete identity or either
 selected value is unavailable, unverifiable, unsupported, or mismatched. Record
 observed actual values separately when trusted host metadata exposes them.
 
+Match dispatch to the actual review task. Sol medium is suitable for bounded
+checks with an observable expected result, such as a named frame's caption
+margin, the angles of specific diagram edges, one request pin through a
+window of consecutive frames, or a claim tied to a source.
+Use dedicated reviewers with demonstrated coverage of the intended modality
+for composition and editorial judgment. A collection of narrow passes cannot
+close either verdict. Within the same stage, provide each reviewer the exact
+cut and the viewing evidence needed for their scope. Leave listening open if
+the assigned reviewer cannot hear the actual playback.
+
 Use an exact native agent type when its host assignment and compatibility with
 the crew duty are verified. Check trusted role instructions or host metadata
 for reviewer scope and the [video verdict contract](#write-validate-then-review).
@@ -57,7 +67,8 @@ as separate preflight evidence.
 Use these gates, with separate role verdicts where one reviewer covers more than
 one discipline. Each row is one deliverable stage with its own shared
 [round budget](video-review-loop.md#decide-within-the-stage-budget). The table is
-authoritative. Later prose details evidence but adds no gate, role, or round.
+authoritative. The [cut contract](cut-review.md) specifies required evidence for
+the existing stages. Later prose adds no stage, role, or round.
 
 | Deliverable stage | Required independent evidence and roles | Advance condition |
 | --- | --- | --- |
@@ -89,8 +100,27 @@ episode review overrides without treating them as global policy.
 Use the [teaching opening check](teaching-opening.md) in those gates when
 the deliverable includes the lesson opening.
 At script/storyboard review, cite lines for the baseline and planned cues for
-the stakes and first meaningful action. At sample and final review, cite actual
+the stakes and first meaningful action. At sample, rough and final review, cite actual
 timestamps for the current opening.
+At script review, the beginner reviewer checks the brief's core mechanism
+against the cited lesson opening. A script- or storyboard-only request ends at
+the applicable script/storyboard verdicts. For a playable deliverable, the
+[cut contract](cut-review.md) also applies. Before rendering, the verifier
+runs `cut-check --stage plan` on the frozen cut plan and independent reviewers
+check planned composition and action. At media stages, the verifier binds
+timing to the exact file or, at rough review, the playable editor snapshot.
+If the representative sample spans two files, freeze their opening and check
+assignments and verify both exact-file verdicts in the same sample round
+using the [split sample contract](cut-review.md#split-representative-samples).
+Before advancement, require
+`cut-check --reviews` with verified current cut verdicts. The Playback Reviewer
+supplies actual viewing and applicable listening, including the full-cut
+sound-effects pass. Visual QC verifies the Jeffrit laptop opening where
+applicable and the full cut's distinct compositions and meaningful action.
+The separate editorial verdict judges progression, pacing and the handoff or
+ending. These checks apply with or without a selected bridge and share the
+stage budget.
+
 The [story bridge contract](story-bridge-contract.md) governs a selected bridge:
 it binds that scene to implemented source, exact encoded frames and blind
 audience interpretation. When the brief or the director's learning-objective

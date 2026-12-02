@@ -174,6 +174,14 @@ production directions. The Writer integrates the handoff into the existing
 document; independent reviewers accept it through the existing shared gates and
 budgets. It complements technical, visual, logical and beginner-comprehension
 review without adding an optional user approval checkpoint.
+For a playable deliverable, freeze the [opening and cut plan](references/cut-review.md)
+before TTS or rendering. A script or storyboard alone can finish at script review.
+For every lesson, check that the opening explains the brief's core mechanism
+for a beginner before the walkthrough. A full cut needs
+at least six materially distinct compositions, with meaningful action across
+the cut. For Jeffrit chalk, plan the hands-free physical laptop opening and its
+handoff to the first teaching image.
+
 Carry the story through the full episode. A dedicated bridge is one scene in
 that story.
 The bridge must be an actual storytelling scene beyond architecture-diagram
@@ -353,6 +361,10 @@ quality, reference comparison, and safe captions, use the visual guidance in
    is selected, use the bridge-aware media check at release as well.
    Probe
    success alone does not establish readable visuals or intelligible narration.
+
+Run the [cut check](references/cut-review.md) on the lesson sample, rough cut,
+and final encode as applicable, with or without a selected story bridge. Before
+advancing each stage, verify its independent cut verdicts on the same evidence.
 
 Record the inspected revision, scene IDs/timecodes, findings, repairs, and actual
 inspection scope under [production review](references/production-review.md).

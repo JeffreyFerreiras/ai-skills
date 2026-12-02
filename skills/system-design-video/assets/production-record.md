@@ -99,6 +99,14 @@ conditions and show the result for the same outcome.
 
 ## Review ledger entries
 
+- For a playable deliverable, [cut contract](../references/cut-review.md) plan and production-document
+  digest, brief mechanism and script lines, composition map and meaningful
+  action, and Jeffrit laptop phases where required:
+- Current cut evidence and verdict file SHA-256 for sample, rough and encoded final.
+  Record separate composition and editorial reviewer identities and frame
+  locators, exact playback and listening coverage, the full-cut sound-effects
+  pass, missing evidence and findings in the existing stage round:
+
 Repeat per deliverable stage, retaining previous rounds and finding IDs.
 
 - Frozen task/stage ID, scope/allowed paths, exclusions, criterion IDs and checks
