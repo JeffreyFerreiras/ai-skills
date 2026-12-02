@@ -66,6 +66,10 @@ independent plan work.
 
 ### Reviewer dispatch and media coverage
 
+Use the [cut contract](cut-review.md) and `video_project.py cut-check` to bind
+the lesson opening, scene actions and applicable laptop opening to the exact
+playable candidate. Verify its independent cut verdicts before advancement.
+
 Apply these fields during [focused preflight](production-preflight.md). Record
 each status for the capability actually observed on the current host and surface.
 
@@ -104,9 +108,9 @@ reviews. It needs no bridge record. When a bridge is selected, run the combined
 bound, per the [story bridge contract](story-bridge-contract.md). It requires actual
 implementation, encoded samples and distinct independent story verdicts, including
 blind interpretation before intent. The media-check CLI rejects a missing record or
-mismatched story/timeline/video evidence. Without a selected bridge, the probe plus
-normal independent encoded final review covers release; a
-probe pass leaves visual quality, perceptual listening, and cue/content
+mismatched story/timeline/video evidence. With or without a selected bridge,
+verify `cut-check --reviews` alongside normal independent encoded final review.
+A probe pass leaves visual quality, perceptual listening, and cue/content
 alignment pending. It never approves production. Direct
 `check_media` calls used by technical fixtures remain technical checks only.
 
