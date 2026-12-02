@@ -32,7 +32,7 @@ Cover endpoint closeups for every connector, phone-size frames, the worst cleara
 
 Check composited pixels through fades, not only the declared alpha. Consecutive frames of a transition keep one copy of the scene text. If a crossfade of two text-bearing scenes double-exposes the type, use a fade through the background or a cut. Verify the canvas alpha you actually got.
 
-For the chalk series, also reject burned-in scene ids and track labels, reject limbs, and keep captions in the caption band. Those checks are specified in the series reference. Timestamps in review notes are how you point at a moment.
+For the chalk series, also reject burned-in scene ids and track labels, reject limbs, and keep captions and content inside the TikTok safe zone (the old caption band is retired). Those checks are specified in the series reference. Timestamps in review notes are how you point at a moment.
 
 ## Code cards and dashboards
 

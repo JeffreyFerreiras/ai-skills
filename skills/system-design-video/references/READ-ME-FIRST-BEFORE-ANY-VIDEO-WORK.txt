@@ -18,6 +18,7 @@ SCRIPT AND CODE
 [ ] Method names spoken as separate words ("To List", "I Queryable")
 [ ] All code reviewed and APPROVED by the crew's Senior Engineer
 [ ] Every code line on screen is 34 characters or fewer
+[ ] Code card is sized to its content (it can shrink as well as grow), centered, and keeps one constant size through its scene from the first visible character
 [ ] No em dashes anywhere (script, captions, cover, caption text)
 
 NARRATION
@@ -37,22 +38,31 @@ VISUALS (the regressions: check twice)
 [ ] Real transitions between scenes
 [ ] Laptop has no hands or arms
 [ ] Code is typed in, syntax-highlighted, readable on a phone (360x640)
+[ ] Typed-code renderer counts every newline when advancing the char index. Crop every fully typed multi-line card and confirm highlights sit on the keywords, not shifted along the line
+[ ] A type-on never starts while a scene fade is still clearing, so the first thing seen is not a partly faded line that reads as clipping
 [ ] Data flow is animated cause and effect
+[ ] Animation obeys narration causality: zero motion in hold or recap beats, and a result appears only after the code or action that causes it has finished
+[ ] Count chips (measured numbers): large (about 65 px text on a dark plate), held still at least 1.5 s, shown only after the code they measure has finished typing
+[ ] Overlay marks (X, arrows, badges) and tags never cover code glyphs or each other: place them beside or below the card with a gap, fade them out with their card, and measure the gap on encoded frames after any scale or ease
 [ ] No scene ID or track labels on ANY copy, drafts included
 [ ] Visual sample shown to Jeffrey before the full render
 [ ] Show the stakes or consequence early and resolve them on screen
 [ ] Watch the rough cut at normal speed with sound before the full-quality render, then again on the final encode
-[ ] Database demos use concrete, recognizable rows
+[ ] Database demos use concrete, recognizable rows (real log or table rows with a verb and a value, never bare placeholder strokes)
 [ ] Labels explain the current action and clear as the scene advances
 [ ] Style matches the chosen references; keep a consistent visual theme
 [ ] No sudden zooms or scale jumps; camera moves are smooth and motivated
-[ ] Every scene balanced: content group centered horizontally (margins within ~40 px), not shoved left by the bust slot
+[ ] Every scene balanced: content group centered horizontally within the safe zone (x 123-957 above y 941, x 123-833 below it), not shoved left by the bust slot
+[ ] TIKTOK SAFE ZONE, 'measured' profile (brand/tiktok-safe-zone/SAFE-ZONE.md, safe_zone.json, overlay.png): all text, code, captions, labels, key diagram parts and faces inside x 123-957, y 249-1404, and out of the right-side icon rail (x 833-1080, y 941-1404). Only background chalk texture and faint lighting (luminance 140 or lower, no saturated strokes) in the keep-out areas
+[ ] Narration captions sit at about y 1250-1390 and at most 710 px wide, left of the rail (x 123-833); nothing important at y 1404 or lower. The old caption band at y 1560-1770 and the old 'marks inside x < 912' rule are RETIRED
 
 SOUND (the regressions: check twice)
 [ ] SOUND EFFECTS PRESENT: chalk writes, code type-in ticks,
     transition whooshes, data/row hits, payoff hit, lid close,
     outro sting. Audible but ducked under narration.
 [ ] No rumble or buzz
+[ ] No SFX cue inside the tail of a whoosh: place short cues after the whoosh file has actually ended (or duck its last ~150 ms) and measure the cue's isolated rise on the encoded mix
+[ ] Last 80 ms of the audio is a fade to silence at the end of the file (not a hard zero), with no click at the old zero point
 [ ] -14 LUFS integrated, true peak at or below -2 dBTP
 [ ] Once Jeffrey picks opening sounds, keep them in later takes
 [ ] If the export misses loudness or speech targets, fail the check and keep the previous master
@@ -64,11 +74,15 @@ ENDING
 
 DELIVERY (all in one go, without being asked)
 [ ] FINAL GATE: cut ran through $generic-loop (ai-skills/skills/generic-loop + system-design-video/references/video-review-loop.md): same maker repairs, a FRESH independent reviewer every pass, max 3 repairs, APPROVE required before the cut is final or sent to Jeffrey.
+[ ] Reviewer findings are verified on the encoded frames BEFORE a repair is spent: decode the exact timestamp, then every frame in a tight window around it, and save crops. If every frame passes, dispute the finding with the crops and do not use a repair slot. A mid-type prefix or a scene crossfade is not an overflow or a jump
+[ ] Video · Senior Engineer frame-checks the encoded master (cards, highlights, overlay marks, chips), not only the code text
 [ ] Independent review by Video · Reviewer (fresh eyes, full playback) passed BEFORE sending to Jeffrey. Self-QA by the maker does not count.
+[ ] SAFE-ZONE GATE: run `python3 /workspace/brand/tiktok-safe-zone/check_safe_zone.py FINAL_MASTER.mp4 --profile measured --exempt END_START-END_END` on every final master. Zero violations outside the Jeffrit end card (exempt only that range, by timestamp). Attach the report to the QA report
 [ ] Clean master (never the review copy)
-[ ] TikTok cover: inside centered 1080x1440 band, clear of bottom 250 px
+[ ] TikTok cover: art inside y 240-1670 of the 1080x1920 file (centered 1080x1440 band, bottom 250 px clear); no right-rail clearance needed (the cover is a grid/search thumbnail); verify with check_safe_zone.py --cover
 [ ] Female-voice episode: wife bust on the cover too
 [ ] Caption as its own message, text only, lowercase hashtags
+[ ] Caption and cover are saved in each final-vN/publish/ folder so they travel with the master
 [ ] Hashtags picked from real TikTok research (post/view counts, source + date), not gut; see /workspace/research/tiktok-hashtags/
 [ ] Never publish. Jeffrey uploads.
 [ ] Cover has no added labels or commentary; never swap an illustrated cover for a text-only one
@@ -82,3 +96,4 @@ AFTER APPROVAL
 [ ] Lessons Keeper prepares supported lessons for authorized writes under the chalk series workflow
 [ ] Advance the voice and wife rotation for the next episode
 [ ] Verify final file hashes after cleanup, and before removing originals
+[ ] When Jeffrey sends a new TikTok screenshot, run calibrate_mapping.py against the matching source frame and re-run make_assets.py (brand/tiktok-safe-zone/)
