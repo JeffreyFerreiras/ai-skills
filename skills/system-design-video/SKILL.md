@@ -27,8 +27,14 @@ may continue while the choice is pending.
 
 When the request is a Jeffrit chalk technical explainer for TikTok, or a
 continuation of that series, follow
-[the chalk TikTok series](references/chalk-tiktok-series.md). That series
-already selects the chalk treatment, the Jeffrit bust, and a default end card. Do
+[the chalk TikTok series](references/chalk-tiktok-series.md)
+and use [the series checklist](references/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt)
+at each stage. Before showing a sample, complete every item applicable to that
+sample. Complete all applicable master and final-delivery items before showing
+the master. The same checklist lives at
+`/workspace/brand/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt`. Every master must
+also pass the TikTok safe-zone check (`final` profile, the documented default, `check_safe_zone.py`;
+see the series reference). That series already selects the chalk treatment, the Jeffrit bust, and a default end card. Do
 not ask for a style. Its length, loudness, narration, sample, cover, caption,
 and delivery rules override the general defaults where that reference says so.
 Other briefs keep the style picker and the defaults below.

@@ -399,20 +399,18 @@ def native_cut_evidence(args, project):
     reference = plan.get("production_document")
     require(isinstance(reference, dict), "Artifact needs path and sha256")
     check_plan(plan, project, native_document=read_document(reference.get("path")))
-    active_files = set()
+    review_files = set()
     if args.stage == "rough":
         require(args.timing, "Native rough review requires --timing")
         timing_name = args.timing.absolute().relative_to(logical_project).as_posix()
         timing = json.loads(read_document(timing_name))
         require(isinstance(timing, dict), "Expected a cut timing object")
-        active_files = editor_playback_inputs(timing, documents)
-        require(set(phone_files(plan, "rough")) <= active_files,
-                "Include every rough phone review file in the native editor's active inputs")
+        review_files = editor_playback_inputs(timing, documents) | set(phone_files(plan, "rough"))
     revision_bytes = read_document(receipt.get("revision_file"))
     require(revision_bytes.decode("utf-8").strip() == revision, "Live project-native revision differs from the receipt")
-    require(set(entries) == documents | active_files,
-            "Native editor receipt must cover the revision file, cut documents and every active playback input")
-    for name in sorted(active_files - documents):
+    require(set(entries) == documents | review_files,
+            "Native editor receipt must cover the revision file, cut documents, active playback inputs and rough phone files")
+    for name in sorted(review_files - documents):
         verify_bytes(name)
     receipt_digest = digest(receipt)
     if args.stage == "plan":

@@ -217,9 +217,11 @@ Use the exact project-relative names in the manifest for the plan and timing.
 The ordinary manifest uses regular files and link-free paths. Store the
 manifest outside this scope.
 Include the rough phone-review files in snapshot scope. For native rough
-review, include them in `editor_preview.active_inputs` and the verified
-receipt inventory, including any linked caption files. Other stages can use
-the same plan without the rough-only files. In a silent brief, explicitly
+review, list phone-preview captions and overlays under `phone_review_files.rough`
+and include them in the verified receipt inventory, including linked files.
+List an overlay in `editor_preview.active_inputs` only when the editor loads
+it during playback. Other stages can use the same plan without the rough-only files.
+In a silent brief, explicitly
 set `editor_preview.has_audio` to reflect the actual playback output and
 have Technical confirm that value in `technical.editor_preview`.
 
@@ -229,7 +231,9 @@ python scripts/video_project.py cut-check "$PROJECT/cut-plan.json" --stage rough
 ```
 
 The verifier reloads the frozen composition and provides that playable revision
-to reviewers. In `technical.editor_preview`, the independent technical reviewer
+to reviewers. Every editor preview needs a Technical verdict, including a
+single scene without geometry, transition or targeted checks. In
+`technical.editor_preview`, the independent technical reviewer
 records the live editor's `timeline`, `composition`, `fps` and `frame_count`.
 Independently inventory the actual playback inputs, record their paths under
 `active_inputs` and describe how the complete set was checked in `inputs_checked`.
@@ -265,8 +269,9 @@ outside the candidate. It has the following fields.
 
 - `project` is the absolute project root. `revision` is the native revision ID
   and `revision_file` is the project-relative path to the refreshed ID file.
-- `files` maps each declared active input, cut plan, timing file, production
-  document and revision file to its absolute `resolved` file path and byte
+- At rough review, `files` maps each declared active editor input, rough phone
+  file, cut plan, timing file, production document and revision file to its
+  absolute `resolved` file path and byte
   `sha256`. Record individual files under their logical project-relative paths.
   The CLI checks each target and its byte hash twice, including the active
   playback files, then checks that file identities and modification metadata
@@ -290,12 +295,13 @@ targets. Keep the same frozen plan for sample and encoded review.
    identifies the evidence sent to reviewers. Verify current resolved targets
    and hashes before copying. Use the rough receipt for editor timing. Keep
    the revision stable through transfer.
-2. Copy the original plan bytes, its cited production document, applicable
-   timing and any overlays used by the rendered review as regular files under
-   their original project-relative names. Read
-   from the verified absolute targets. Create new files and compare each
-   copy's SHA-256 with its frozen entry, including the plan itself. For
-   timing specific to the export, use the timing frozen with that exact file.
+2. For files carried from native review, copy from the verified absolute
+   targets into new regular files at the original project-relative paths.
+   Compare each copy's SHA-256 with its frozen entry, including the plan
+   and cited production document. Freeze export-specific timing and any
+   sample or final phone overlays with the exact render package. Stage
+   those files at their declared paths and verify their bytes against that
+   package. An export-only overlay first enters evidence at its media stage.
    Rerun the native check after copying to detect source changes during transfer.
 3. Run ordinary sample or encoded `cut-check` on the copied plan with
    `--project` set to the new root. Pass the exact playable file to `--video`
@@ -353,8 +359,9 @@ defect. Structural checks and scoped claim checks stay in their own evidence.
   or as an endpoint of the observed range. For a visual
   study, judge these against the study's brief. State the actual viewing and
   listening coverage in the stage ledger.
-- `technical` records the bounded checks when the evidence contains geometry
-  frames or transition windows. Use the existing verifier or technical or
+- `technical` verifies every editor preview and named sample excerpt.
+  It also records any targeted, geometry or transition checks on rendered
+  files. Use the existing verifier or technical or
   logical reviewer assignment. In `targeted_checks`, report `frames` and an
   `observation` for each applicable planned ID. The cited frames must match
   that ID's encoded timing. Judge each observation against the frozen expected
@@ -391,6 +398,13 @@ defect. Structural checks and scoped claim checks stay in their own evidence.
   `coverage: continuous_1x_picture_and_sound` when audio is delivered and
   `continuous_1x_picture` for trackless playback. On the final record the
   exact watched file's SHA-256 in `export_sha256`.
+- Rendered evidence records `media.picture_span_seconds` and per-stream
+  `media.audio_span_seconds` as exact start and exclusive end times in
+  rational seconds. Audio must fit within the picture playback interval.
+  A leading audio segment or a tail beyond the last displayed frame requires
+  an aligned export and a fresh review. The checker uses per-stream timestamp
+  ticks and durations, falling back to decoded frame times and lengths if
+  the container omits a stream duration. Unresolved timing leaves review pending.
 - For a silent brief with a delivered track, listen with sound enabled. Include
   `silence_check` with `confirmed_silent: true`, full-span `frames` and an
   actual listening `observation`. With multiple streams, play each separately

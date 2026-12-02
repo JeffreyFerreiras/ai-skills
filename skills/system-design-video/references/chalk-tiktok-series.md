@@ -25,6 +25,8 @@ Move one stage at a time. Update the episode tracker at every stage, including a
 1. **Topic.** Read the tracker. Propose 3 options that are not repeats of the episodes named above, unless Jeffrey asks to revisit one. Say which one you recommend and why it can be taught in one concrete example. Wait for the choice.
 2. **Sourced script.** Write the script from official sources. For a .NET topic, start with Microsoft Learn. Include compiling C# for the bad path, the fix, and the trade-off the narration states. On-screen cards may be short excerpts. The episode still needs a program that compiles and exercises those claims. Run the independent script gate, then get Jeffrey's script approval. Do not generate narration before both.
 3. **Short sample.** Render the hook through the first problem beat only. Use the chosen voice, the real gaps, the chalk laptop, and the first causal failure. Stop before the fix. For transactional outbox, that beat is the crash and the lost event. Provide the sample for review before any full render.
+Before the short sample and before the full render, tick every box in [READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt](READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt) (also at `/workspace/brand/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt`). That checklist is mandatory. Two boxes that have been missed: at least six distinct scenes with real transitions and no single set held longer than about 20 seconds, and a real SFX pass (chalk writes, type-in ticks, transition whooshes, data hits, payoff hit, lid close, outro sting), audible but ducked under narration.
+
 4. **Full render.** Start only after the sample review. Retime the picture to the measured audio. Run the QA gates below on the encoded master.
 5. **Deliver.** Hand over the clean master, `QA-REPORT.md`, and `SHA256SUMS` with any posting assets in scope. When included, deliver the 1080x1920 cover and give the caption in its own message.
 6. **Publish.** Stop. Jeffrey uploads to TikTok himself. Delivery is not approval to publish. Do not upload, schedule, or post.
@@ -54,6 +56,7 @@ Spoken words and on-screen code follow different spelling rules. Say the full na
 - Say "Entity Framework Core" the first time, then "Entity Framework". Do not say "EF Core".
 - Say "sequel" for SQL. The code keeps `SQL`.
 - Say "Save Changes" if that is the spoken form. The card keeps `SaveChangesAsync`.
+- Method and type names are spoken as their separate words, never blended into one word. Say "To List", "To List Async", "I Queryable", "I Enumerable", "To Query String". Do not feed the TTS a single-token spelling or a combined phoneme such as "tolist" or `[ToList](/tuːlˈɪst/)`. There must be a clear word boundary: speech-to-text writes two words, and the energy envelope has a visible dip between them. A short syllable break or glottal in the phonemes is fine. Do not over-separate the name into a robotic pause (a gap much past about 120 ms, or a hole of digital silence). This applies to every occurrence, including the JWT episode and the full narration.
 - Captions follow the spoken canonical narration, not the code identifiers.
 
 No em dashes and no en dashes in the script, captions, cover, on-screen text, or chat copy. Hyphens inside a word such as "at-least-once" are fine. The reference renderer rejects both dash characters in any string it draws.
@@ -72,9 +75,9 @@ Do not render past that beat until the sample has been reviewed. An authorizatio
 
 Rotate only these approved voices. Take the next one that the previous episode did not use, and record the choice in the tracker. Do not add a voice, a Chatterbox sample, or a speed without an explicit choice for this episode.
 
-- Kokoro `af_bella`, female, at native speed 1.0, on the full-precision model. The int8 weights sounded whispery on this series. Do not use the int8 OpenVINO IR for `af_bella` here. This does not change the tested int8 pin for other lessons.
-- Chatterbox, male, sample 1.
-- Kokoro `am_fenrir`, male, at speed 1.20. That setting is about 171 words per minute overall. The transactional outbox master, spoken by Fenrir at 1.20, measured 166.6 wpm over the file, 176.7 wpm over the speech span, and 214.3 wpm articulation, on 251 words. Do not time-stretch a take to force 171. Change the script, or regenerate a sentence, if the pace is wrong.
+- Kokoro `af_bella`, female, at native speed 1.0, on the full-precision model. The int8 weights sounded whispery on this series. Do not use the int8 OpenVINO IR for `af_bella` here. This does not change the tested int8 pin for other lessons. Female-voice episodes use the wife busts, not the gigachad. The on-screen developer rule is later in this page.
+- Chatterbox, male, sample 1. Male-voice episodes use the Jeffrit gigachad bust.
+- Kokoro `am_fenrir`, male, at speed 1.20. That setting is about 171 words per minute overall. The transactional outbox master, spoken by Fenrir at 1.20, measured 166.6 wpm over the file, 176.7 wpm over the speech span, and 214.3 wpm articulation, on 251 words. Do not time-stretch a take to force 171. Change the script, or regenerate a sentence, if the pace is wrong. Male-voice episodes use the Jeffrit gigachad bust.
 
 Record one TTS take per sentence. Keep the original WAVs. Assemble them with silence you insert, then measure the joins on the final MP4, music and SFX included. Stem gaps are the assembly target. The MP4 measurement is the one that passes or fails.
 
@@ -85,6 +88,8 @@ Record one TTS take per sentence. Keep the original WAVs. Assemble them with sil
 Do not put a whoosh, or any other SFX hit, inside a sentence gap or a paragraph gap. If a cut falls in a pause, the pause stays quiet.
 
 No spoken acronym the viewer has to decode. Spell the TTS line the way it should be said. On-screen code keeps the real name.
+
+Method and type names follow the same rule as in the script section: speak them as separate words with a clear boundary, never as one blended word like "tolist". Check every occurrence with speech-to-text word timestamps and the energy envelope before accepting a take.
 
 Run speech-to-text on every sentence of the final MP4, not on the dry stems. Use two Whisper sizes and more than one decode. The reference scripts use faster-whisper `small.en` and `base.en`, beam 5 and greedy, with `condition_on_previous_text` off, on the mixed audio. If the encode ends before an expected sentence ends, name that sentence as truncated or missing, keep the report, and fail the check. Do not drop the rest of its paragraph and exit clean. Regenerate any take whose mishear changes the meaning, then remeasure that sentence. Meaning-changing misses already seen: "polls" heard as "pulls", "isn't" heard as "is an", "at least once" heard as "at least one's", and a soft "The" dropped at the start of a sentence. Homophones that keep the meaning in context are acceptable, such as writes/rights, sent/scent, and/an, hear/here, or/are. The outbox QA left "polls"/"pulls" as a residual on some paragraph decodes. That residual is not a waiver. Regenerate it.
 
@@ -108,14 +113,36 @@ lead-in to an accepted cut, shift the body, narration, captions and timed
 effects by one measured offset. Keep the spoken hook intact and inspect the
 encoded join.
 
-Chalk people are detailed and front-on. The developer is the Jeffrit gigachad bust: the whole bust from [jeffrit-bust.png](../assets/brand/jeffrit/jeffrit-bust.png), about 340 px wide on the 1080 frame. Do not paste the face onto another body.
+Chalk people are detailed and front-on. The on-screen developer follows the episode's voice. Do not paste a face onto another body. Place the bust beside the laptop, about 340 px wide in desk scenes and larger (about 1.5 to 1.75x) in sparse scenes so it fills the empty space, with no limbs. Bust size stays constant within a scene and the whole composition is centered.
+
+- Female voice (`af_bella`): use Jeffrey's wife's approved chalk busts, one bust per episode, cycling wife-1 → wife-2 → wife-3 → wife-1. The approved sources and the rotation pointer are in `/workspace/brand/wife-character/approved/` (see `ROTATION.md`). Composite the transparent cut-out (`wife-N-cutout.png`), not the rectangular source JPG. For wife-1, clean the faint pink and green streaky glow on her cheeks first and keep the likeness otherwise identical; the cleaned still and cut-out are `wife-1-cleaned.png` and `wife-1-cutout.png` next to the source. Do not overwrite the source JPGs.
+- Male voice (Chatterbox sample 1, Kokoro `am_fenrir`): use the Jeffrit gigachad bust, the whole bust from [jeffrit-bust.png](../assets/brand/jeffrit/jeffrit-bust.png), about 340 px wide. Prefer the video cut-out (`jeffrit-bust-video.png`) that has transparent corners, not the official PNG whose bottom corners are opaque.
+
+The Jeffrit end card stays the gigachad and does not change with this rotation.
 
 Give one layer ownership of the burned-in spoken captions. In a repair, account
 for any captions already burned into the source before adding an overlay.
 Keep only numbers, code, identities and states the viewer needs. Remove
-headings and labels that repeat narration. Captions stay in the caption band.
-In the reference renderer, scene content ends above y 1560 and caption glyphs
-sit from y 1570 to y 1780, with side margins of 36 px.
+headings and labels that repeat narration. Captions follow the TikTok safe zone
+below, not the old caption band. The old band (caption glyphs at y 1570 to 1780,
+scene content above y 1560) and the old "marks inside x < 912" limit are retired:
+that area is under TikTok's username and caption block, and x < 912 is replaced
+by the safe-zone profile.
+
+TikTok safe zone (standing rule from Jeffrey, 2026-12-01; corrected 10:38 PM
+America/New_York the same day). Use the `final` profile, which is the documented
+default, in `/workspace/brand/tiktok-safe-zone/` (`SAFE-ZONE.md`, `safe_zone.json`,
+`overlay.png`, `check_safe_zone.py`). Text, code, captions, labels, key diagram
+parts and faces stay inside x 123 to 957 and y 249 to 1260, and out of the
+right-side icon rail (x 780 to 1080, y 840 to 1260). Captions sit at about y 1090
+to 1236, at most 657 px wide (x 123 to 780). Only background chalk texture and
+faint lighting may enter the keep-out areas. The earlier `measured` profile
+(y 249-1404, rail x 833-1080, y 941-1404, captions at about y 1250-1390 and 710 px)
+is superseded; Jeffrey said the ad template works fine. Run
+`python3 /workspace/brand/tiktok-safe-zone/check_safe_zone.py MASTER.mp4 --profile final --exempt END_START-END_END`
+on every final master; zero violations outside the end card. The checker's
+default profile is already `final`. The reference renderers' `y1<1560`
+caption-band asserts predate this rule and need updating before reuse.
 
 C# cards use a real lexer (the reference uses Pygments `CSharpLexer`), whole tokens, and monospace positions. Lines stay at or under 34 characters. Let the viewer read the code. Do not shrink the card to win back time. Type the code in as it is spoken.
 
@@ -144,7 +171,7 @@ When the series end card is used, music resolves on a final chord under it. In t
 
 ## End card
 
-By default, end with the Jeffrit chalk gigachad end card, crossfaded in after the laptop closes. Honor an explicit alternate ending or preserve the approved ending already in the cut. The laptop close in the outbox example is 1.55 s, then the card.
+By default, end with the Jeffrit chalk gigachad end card, crossfaded in after the laptop closes. The end card stays Jeffrit even when the lesson uses a wife bust. Honor an explicit alternate ending or preserve the approved ending already in the cut. The laptop close in the outbox example is 1.55 s, then the card.
 
 For the series end card, use [endcard.py](../assets/brand/jeffrit/endcard.py). `EndCard.LEN` is 2.9 s:
 
@@ -160,7 +187,7 @@ The only word on the card is "Jeffrit". Brand layout and the bust are described 
 
 ## Cover
 
-1080x1920 chalk. One headline, one diagram, and the gigachad bust. Also satisfy the shared [cover gate](cover-style.md): view both original covers, check a 240 px thumbnail, and get an independent cover review inside the existing three rounds.
+1080x1920 chalk. One headline, one diagram, and the episode's on-screen bust (the wife bust on a female-voice episode, the Jeffrit gigachad on a male-voice episode). Also satisfy the shared [cover gate](cover-style.md): view both original covers, check a 240 px thumbnail, and get an independent cover review inside the existing three rounds.
 
 Series geometry, which the original covers do not state:
 
@@ -182,7 +209,7 @@ Do not use em dashes. Do not invent metrics.
 
 Run these on the encoded master before delivery. Write `QA-REPORT.md` and `SHA256SUMS`. Record SHA-256 hashes of the delivered master, report, and any cover or caption included in the package.
 
-- Automatic frame checks from the renderer: no scene or track labels, no limbs, captions inside the caption band, content outside that band, and the causal state checks for that episode. Keep a known-bad fixture that the check must reject. [Diagram QA](diagram-qa.md) is the geometry and code-card procedure.
+- Automatic frame checks from the renderer: no scene or track labels, no limbs, captions and content inside the TikTok safe zone (final profile, the documented default), and the causal state checks for that episode. Keep a known-bad fixture that the check must reject. [Diagram QA](diagram-qa.md) is the geometry and code-card procedure.
 - Contact sheet of the encode.
 - Phone-size frames at 360x640 across the episode, including code, the laptop, a failure, the fix, and the actual ending.
 - A strip of every transition, including the laptop close and end-card crossfade when used.

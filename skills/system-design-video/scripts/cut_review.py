@@ -407,15 +407,69 @@ def decoded_samples(video, indexes, ffmpeg):
     return dict(zip(indexes, samples))
 
 
+def presentation_span(video, stream, ffprobe):
+    index = stream["index"]
+    message = f"Cannot establish the presentation interval of stream {index}; provide a timed review export"
+    try:
+        time_base = Fraction(stream["time_base"])
+    except (KeyError, ValueError, ZeroDivisionError) as error:
+        raise ValueError(message) from error
+    require(time_base > 0, message)
+    if type(stream.get("start_pts")) is int and type(stream.get("duration_ts")) is int and stream["duration_ts"] > 0:
+        start = stream["start_pts"] * time_base
+        return start, start + stream["duration_ts"] * time_base
+
+    # Some containers omit per-stream durations. Use decoded presentation times,
+    # not the container duration or a nominal rate that could hide an audio tail.
+    probe = subprocess.run([ffprobe, "-v", "error", "-select_streams", str(index), "-show_frames", "-show_entries",
+                            "frame=best_effort_timestamp,duration,pkt_duration,nb_samples", "-of", "json", str(video)],
+                           capture_output=True, timeout=120, check=True)
+    frames = json.loads(probe.stdout).get("frames", [])
+    require(frames and not probe.stderr.strip(), message)
+    spans = []
+    for frame in frames:
+        pts = frame.get("best_effort_timestamp")
+        require(type(pts) is int, message)
+        start = pts * time_base
+        if stream["codec_type"] == "audio":
+            rate = int(stream.get("sample_rate", 0))
+            count = frame.get("nb_samples")
+            require(rate > 0 and type(count) is int and count > 0, message)
+            duration = Fraction(count, rate)
+        else:
+            ticks = frame.get("duration") or frame.get("pkt_duration")
+            require(type(ticks) is int and ticks > 0, message)
+            duration = ticks * time_base
+        spans.append((start, start + duration))
+    return min(start for start, _ in spans), max(end for _, end in spans)
+
+
+def check_stream_coverage(video, ffprobe):
+    probe = subprocess.run([ffprobe, "-v", "error", "-show_entries",
+                            "stream=index,codec_type,start_pts,duration_ts,time_base,sample_rate", "-of", "json", str(video)],
+                           capture_output=True, timeout=60, check=True)
+    streams = json.loads(probe.stdout)["streams"]
+    picture = next((stream for stream in streams if stream["codec_type"] == "video"), None)
+    require(picture is not None, "The cut has no picture for playback")
+    first, end = presentation_span(video, picture, ffprobe)
+    audio = {}
+    for stream in streams:
+        if stream["codec_type"] == "audio":
+            start, stop = presentation_span(video, stream, ffprobe)
+            index = stream["index"]
+            require(first <= start and stop <= end,
+                    f"Audio stream {index} extends outside the picture presentation interval; align or trim the export before playback review")
+            audio[index] = [str(start), str(stop)]
+    return {"picture_span_seconds": [str(first), str(end)], "audio_span_seconds": audio,
+            "audio_streams": list(audio), "has_audio": bool(audio)}
+
+
 def build_evidence(plan, timing, video, stage, ffmpeg, ffprobe, excerpt=None, *, project=None):
     require(stage in ("sample", *FULL_STAGES), "Unknown cut review stage")
     require(stage == "sample" or plan["scope"] == "full", "Full cut review requires a full plan")
     video_sha256 = file_hash(video)
     metadata = probe_video(video, ffprobe)
-    audio = subprocess.run([ffprobe, "-v", "error", "-select_streams", "a", "-show_entries",
-                            "stream=index", "-of", "json", str(video)], capture_output=True, timeout=60, check=True)
-    metadata["audio_streams"] = [stream["index"] for stream in json.loads(audio.stdout)["streams"]]
-    metadata["has_audio"] = bool(metadata["audio_streams"])
+    metadata.update(check_stream_coverage(video, ffprobe))
     require(plan["audio"] == "silent" or metadata["has_audio"], "The cut has no audio stream for required listening")
     indexes, actions, geometry, transitions, targeted, editorial_frame = check_timing(plan, timing, stage, metadata["frame_count"], excerpt)
     samples = decoded_samples(video, indexes, ffmpeg)
@@ -616,7 +670,8 @@ def check_reviews(plan, evidence, reviews, *, video=None, project=None, ffmpeg="
     opening_required = includes_opening(plan, evidence.get("excerpt_id"))
     if opening_required:
         roles.add("beginner")
-    if evidence.get("excerpt_id") or evidence.get("targeted_checks") or evidence["geometry_frames"] or evidence["transition_windows"]:
+    if ("editor_manifest_digest" in evidence or evidence.get("excerpt_id") or evidence.get("targeted_checks")
+            or evidence["geometry_frames"] or evidence["transition_windows"]):
         roles.add("technical")
     require(isinstance(reviews, dict) and set(reviews) == roles, "Missing required cut review verdicts")
     frame_count = evidence["media"]["frame_count"]

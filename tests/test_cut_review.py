@@ -492,6 +492,17 @@ class CutReviewTests(unittest.TestCase):
         self.assertEqual(0, passed.returncode, passed.stderr)
         self.assertTrue(json.loads(passed.stdout)["cut_review_records_valid"])
 
+        # Both indexed reviews cover the picture, but the alternate now keeps playing
+        # a tone for two seconds beyond the frame range they can attest.
+        subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-y", "-i", picture, "-f", "lavfi", "-i", silence,
+                        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=2",
+                        "-filter_complex", "[1:a][2:a]concat=n=2:v=0:a=1[extra]", "-map", "0:v", "-map", "1:a",
+                        "-map", "[extra]", "-c:v", "copy", "-c:a", "aac", str(final)], check=True, timeout=30)
+        for extra_args in ((), ("--reviews", str(self.project / "reviews.json"))):
+            rejected = self.cli(*args, *extra_args)
+            self.assertEqual(1, rejected.returncode)
+            self.assertIn("Audio stream 2 extends outside the picture presentation interval", rejected.stderr)
+
     def test_rendered_opening_binds_reviewers_actual_frames_in_singles_and_named_bundle(self):
         ffmpeg, ffprobe = self.media_tools()
         self.plan["format"] = "lesson"
@@ -1332,6 +1343,35 @@ class CutReviewTests(unittest.TestCase):
                 blocked = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
                 self.assertIn("first through the last frame", blocked.stderr)
 
+    def test_one_scene_editor_study_requires_technical_without_targeted_or_join_checks(self):
+        shot = self.plan["scenes"][0]
+        self.plan.update(format="visual-study", audio="silent", scenes=[shot], resolution_scene=shot["id"])
+        timeline = self.project / "timeline.jsx"
+        timeline.write_text("export default 'study';")
+        self.timing = {"scenes": [{"id": shot["id"], "start": 0, "end": 60, "action": [0, 7]}],
+                       "resolution_frame": 55, "editor_preview": {"timeline": timeline.name, "composition": "Study",
+                       "active_inputs": [timeline.name], "fps": 10, "frame_count": 60, "has_audio": False}}
+        plan = self.write("plan.json", self.plan)
+        timing = self.write("timing.json", self.timing)
+        manifest = video_project.snapshot(self.project, ["plan.json", "timing.json", self.script.name, timeline.name],
+                                          self.plan)
+        args = (plan, "--stage", "rough", "--timing", timing, "--editor-manifest", self.write("manifest.json", manifest))
+        capture = self.cli(*args)
+        self.assertEqual(0, capture.returncode, capture.stderr)
+        evidence = json.loads(capture.stdout)["evidence"]
+        self.assertEqual([], evidence["geometry_frames"])
+        self.assertEqual([], evidence["transition_windows"])
+        self.assertEqual({}, evidence["targeted_checks"])
+        reviews = self.reviews(evidence)
+        del reviews["beginner"]
+        passed = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+        self.assertEqual(0, passed.returncode, passed.stderr)
+        self.assertTrue(json.loads(passed.stdout)["cut_review_records_valid"])
+        del reviews["technical"]
+        missed = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+        self.assertEqual(1, missed.returncode)
+        self.assertIn("Missing required cut review verdicts", missed.stderr)
+
     def test_native_rough_editor_receipt_checks_the_resolved_link_and_live_revision(self):
         with tempfile.TemporaryDirectory() as asset_directory:
             link = self.project / "shared"
@@ -1357,7 +1397,7 @@ class CutReviewTests(unittest.TestCase):
             caption = "shared/captions.srt"
             self.plan["phone_review_files"] = {"rough": [caption]}
             self.timing["editor_preview"] = {"composition": "Lesson", "timeline": timeline.name, "fps": 10, "frame_count": 60,
-                                             "active_inputs": [timeline.name, "shared/board.txt", caption]}
+                                             "active_inputs": [timeline.name, "shared/board.txt"]}
             plan = self.write("plan.json", self.plan)
             timing = self.write("timing.json", self.timing)
             names = ["plan.json", "timing.json", self.script.name, revision.name, timeline.name, "shared/board.txt", caption]
@@ -1390,6 +1430,17 @@ class CutReviewTests(unittest.TestCase):
             evidence = json.loads(result.stdout)["evidence"]
             self.assertEqual({caption: files[caption]["sha256"]}, evidence["phone_review_files"])
             verdicts = self.reviews(evidence)
+            self.assertNotIn(caption, verdicts["technical"]["editor_preview"]["active_inputs"])
+            for name in (caption, "unrequested.srt"):
+                bad = json.loads(Path(receipt).read_bytes())
+                if name == caption:
+                    del bad["files"][name]
+                else:
+                    bad["files"][name] = files[caption]
+                invalid = self.cli(plan, "--stage", "rough", "--timing", timing,
+                                   "--native-editor-receipt", self.write("bad-receipt.json", bad))
+                self.assertEqual(1, invalid.returncode)
+                self.assertIn("Native editor receipt must cover", invalid.stderr)
             verdicts["technical"]["editor_preview"]["native_revision"] = "r16"
             reviews = self.write("reviews.json", verdicts)
             result = self.cli(*args, "--stage", "rough", "--reviews", reviews)
