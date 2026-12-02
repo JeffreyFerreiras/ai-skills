@@ -5,7 +5,7 @@
     "Do not authorize comments, thread resolution, or unrelated work."
   ],
   "prose-handoff": [
-    "Select full-stop and writing-loop with Unslop/Reducer/fresh Editor.",
+    "Select full-stop and writing-loop. After Unslop and the Reducer, require the fresh Editor and then the English Teacher to accept the same version.",
     "Leave accepted text for user action; no PR or Git requirement and no external send/publication."
   ],
   "mixed-stop": [

@@ -44,9 +44,9 @@ needs them. A missing required dependency or independent reviewer is a blocker.
   validation evidence. Keep all roles defined by the panel unless the user narrows it.
   Reviewers remain read-only;
   only the implementation writer makes repairs.
-- **Requested prose writing or editing:** use `writing-loop`. It owns the Writer
-  using `unslop`, read-only Reducer, fresh Editor, and prose repair budget.
-  Deliver its exact accepted text. This includes documentation, instructions,
+- **Requested prose writing or editing:** use `writing-loop`. It owns the prose
+  reviews and repair budget. Deliver the exact text its Editor and English
+  Teacher accept. This includes documentation, instructions,
   PR titles and bodies, and requested written updates, except a skill
   create-or-update governed below. Routine status messages,
   internal role packets, and unchanged quotations do not start loops. Do not

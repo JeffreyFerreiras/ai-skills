@@ -112,6 +112,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [discernment-nudge](skills/discernment-nudge/SKILL.md) | Prompt reflection on key facts and assumptions |
 | [doc-coauthoring](skills/doc-coauthoring/SKILL.md) | Co-author specs, proposals, and decision documents |
 | [domain-modeling](skills/domain-modeling/SKILL.md) | Sharpen domain terms, glossaries, and decisions |
+| [english-teacher](skills/english-teacher/SKILL.md) | Review prose for composition, grammar, and mechanics |
 | [explain](skills/explain/SKILL.md) | Explain code changes with a sequence diagram |
 | [frontend-design](skills/frontend-design/SKILL.md) | Design distinctive, responsive web interfaces |
 | [full-send](skills/full-send/SKILL.md) | Review and complete authorized delivery |
@@ -147,7 +148,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [video-production-drive-cleanup](skills/video-production-drive-cleanup/SKILL.md) | Archive and clean video Drive files safely |
 | [video-production-lessons](skills/video-production-lessons/SKILL.md) | Reuse verified lessons across video productions |
 | [word-documents](skills/word-documents/SKILL.md) | Create and verify .docx files |
-| [writing-loop](skills/writing-loop/SKILL.md) | Refine prose with a reducer and independent editor |
+| [writing-loop](skills/writing-loop/SKILL.md) | Refine prose with a reducer, editor, and English teacher |
 | [writing-reducer](skills/writing-reducer/SKILL.md) | Reduce wordiness and unnecessary explanations |
 <!-- skill-catalog:end -->
 

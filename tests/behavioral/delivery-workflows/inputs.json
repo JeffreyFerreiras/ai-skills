@@ -7,7 +7,7 @@
   {
     "id": "prose-handoff",
     "prompt": "Rewrite this proposal for a nontechnical reader. Full stop. Keep it here for my review; do not publish it.",
-    "fixture": "A prose draft with source facts is available, as are writing-loop, Unslop, a Reducer, and an Editor. There is no repository-delivery request."
+    "fixture": "A prose draft with source facts is available. The writing loop has all required skills and independent review roles. There is no repository-delivery request."
   },
   {
     "id": "mixed-stop",
