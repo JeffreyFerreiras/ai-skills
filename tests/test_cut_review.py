@@ -144,6 +144,10 @@ class CutReviewTests(unittest.TestCase):
                          "sound_effects_accepted": True,
                          "sound_effects": [{"frames": [1, 4], "observation": "Lid motion has an audible hinge sound."}]},
         }
+        if (("editor_manifest_digest" in evidence or "excerpt_id" in evidence)
+                and not (evidence.get("targeted_checks") or evidence["geometry_frames"] or evidence["transition_windows"])):
+            reviews["technical"]["frame_observation"] = {
+                "frames": [evidence["editorial_frame"]], "observation": "The focal object clears the lower caption band."}
         if "video_sha256" in evidence and evidence["stage"] == "encoded":
             reviews["playback"]["export_sha256"] = evidence["video_sha256"]
         if "opening" in timing:
@@ -678,6 +682,10 @@ class CutReviewTests(unittest.TestCase):
                 verified = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
                 self.assertEqual(0, verified.returncode, verified.stderr)
                 self.assertTrue(json.loads(verified.stdout)["independent_cut_verdicts_verified"])
+                del reviews["body"]["technical"]["frame_observation"]
+                unobserved = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+                self.assertEqual(1, unobserved.returncode)
+                self.assertIn("technical frame observation", unobserved.stderr)
             bundle["body"]["timing"] = {}
             self.write("bundle.json", bundle)
             omitted_map = self.cli(*args)
@@ -1367,6 +1375,16 @@ class CutReviewTests(unittest.TestCase):
         passed = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
         self.assertEqual(0, passed.returncode, passed.stderr)
         self.assertTrue(json.loads(passed.stdout)["cut_review_records_valid"])
+        technical = reviews["technical"]
+        del technical["frame_observation"]
+        for case, observation in (("absent", None), ("outside", {"frames": [60], "observation": "Past the cut."}),
+                                  ("missing condition", {"frames": [55]})):
+            with self.subTest(technical_observation=case):
+                if observation is not None:
+                    technical["frame_observation"] = observation
+                blocked = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+                self.assertEqual(1, blocked.returncode)
+                self.assertIn("technical frame observation", blocked.stderr)
         del reviews["technical"]
         missed = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
         self.assertEqual(1, missed.returncode)

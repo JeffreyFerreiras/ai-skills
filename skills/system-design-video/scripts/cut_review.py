@@ -575,6 +575,9 @@ def check_targeted_reviews(review, evidence):
         if sorted(actual) != expected:
             missing = [frames for frames in expected if frames not in actual]
             raise ValueError(f"technical: {key} must cover every required frame or window; missing {missing}")
+    if not (planned or evidence["geometry_frames"] or evidence["transition_windows"]):
+        frames = review_frames(review.get("frame_observation"), frame_count, "technical frame observation")
+        require(len(frames) == 1, "Technical must cite one inspected frame for its artifact observation")
 
 
 def check_observed_opening(plan, evidence, beginner, video, ffmpeg):

@@ -39,7 +39,7 @@ NARRATION
 
 VISUALS (the regressions: check twice)
 [ ] MULTIPLE SCENES: at least 6 materially distinct compositions for a full
-    chalk cut. Choose shots by teaching purpose. Explain holds beyond ~20 s.
+    chalk cut. Choose shots by teaching purpose. No single set held longer than ~20 s.
 [ ] Real transitions between scenes
 [ ] Laptop has no hands or arms
 [ ] Code is typed in, syntax-highlighted, readable on a phone (360x640)

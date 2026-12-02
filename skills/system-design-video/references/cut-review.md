@@ -375,7 +375,11 @@ defect. Structural checks and scoped claim checks stay in their own evidence.
   Whole-scene snapshots cannot establish this coverage. Cite defect frames
   in `findings`, even when the defect lasts for a single frame. Both arrays
   carry an `observation` for each entry. Use an empty array for a check with no
-  required frames or windows. The checker binds the evidence and verifies
+  required frames or windows. When a required Technical verdict has no
+  targeted, geometry or transition checks, record `technical.frame_observation`
+  with `frames` containing one inspected frame index and an `observation`
+  describing the condition seen there on the current timeline or excerpt.
+  The checker binds the evidence and verifies
   coverage. The reviewer measures angles and judges the observed continuity.
 - `beginner` watches the rendered opening before full production, typically
   the first 10–15 seconds through its teaching handoff. Capture the unaided
