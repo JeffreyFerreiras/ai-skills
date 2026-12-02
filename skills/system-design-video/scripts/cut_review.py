@@ -33,7 +33,15 @@ def cut_path(project, name):
     return project_path(project, name.replace("\\", "/")).resolve()
 
 
-def check_plan(plan, project):
+def logical_input_name(name):
+    text(name, "project-relative editor input")
+    path = Path(name.replace("\\", "/"))
+    require(path.parts and not path.anchor and ".." not in path.parts
+            and all(part.casefold() != ".git" for part in path.parts), f"Expected project-relative input: {name}")
+    return path.as_posix()
+
+
+def check_plan(plan, project, *, native_document=None):
     require(isinstance(plan, dict) and type(plan.get("schema_version")) is int
             and plan["schema_version"] == 1, "Expected cut plan schema_version 1")
     fields(plan, ("writer_id", "director_id"), "plan")
@@ -47,7 +55,11 @@ def check_plan(plan, project):
                 "A silent brief cannot require sound effects")
     reference = plan.get("production_document")
     fields(reference, ("path",), "production document")
-    document = artifact(project, {**reference, "path": reference["path"].replace("\\", "/")})
+    if native_document is None:
+        document = artifact(project, {**reference, "path": reference["path"].replace("\\", "/")})
+    else:
+        require(hashlib.sha256(native_document).hexdigest() == reference.get("sha256"),
+                "Stale native production document")
     scenes = plan.get("scenes")
     require(isinstance(scenes, list) and bool(scenes), "Plan the visible shots and actions")
     identifiers = set()
@@ -92,11 +104,15 @@ def check_plan(plan, project):
     for paths in phone_files.values():
         require(isinstance(paths, list), "List the separate files used for phone review")
         for path in paths:
-            cut_path(project, path)
+            if native_document is None:
+                cut_path(project, path)
+            else:
+                logical_input_name(path)
     if plan["format"] != "visual-study":
         opening = plan.get("opening")
         fields(opening, ("mechanism", "action"), "opening")
-        lines = document.read_text(encoding="utf-8").splitlines()
+        content = document.read_text(encoding="utf-8") if native_document is None else native_document.decode("utf-8")
+        lines = content.splitlines()
         positions = {}
         for key in OPENING_FIELDS:
             citation = opening.get(key)
@@ -308,7 +324,7 @@ def build_evidence(plan, timing, video, stage, ffmpeg, ffprobe, project, excerpt
                                 "holds_over_20_seconds": long_holds(intervals, lambda i: samples[i]["seconds"])})
 
 
-def build_editor_evidence(plan, timing, manifest, required_documents):
+def build_editor_evidence(plan, timing, manifest, required_documents, *, native_files=None):
     """The caller verifies the live snapshot. Frame seconds here are editor coordinates, not decoded PTS."""
     require(plan["scope"] == "full", "Rough editor review requires a full plan")
     editor = manifest["plan"].get("rough_editor")
@@ -317,8 +333,16 @@ def build_editor_evidence(plan, timing, manifest, required_documents):
     require(type(fps) in (float, int) and 0 < fps < float("inf"), "Declare the playable timeline FPS")
     count = integer(editor.get("frame_count"), "rough_editor.frame_count", 1)
     project = Path(manifest["project"]).resolve()
-    files = {project / e["path"] for e in manifest["entries"] if e["kind"] == "file"}
-    overlays = phone_artifacts(plan, project, "rough")
+    if native_files is None:
+        files = {project / e["path"] for e in manifest["entries"] if e["kind"] == "file"}
+        overlays = phone_artifacts(plan, project, "rough")
+    else:
+        files = set(native_files)
+        overlays = {}
+        for path in plan.get("phone_review_files", {}).get("rough", []):
+            name = logical_input_name(path)
+            require(name in files, f"{name}: missing from native editor receipt")
+            overlays[name] = native_files[name]["sha256"]
     required = {editor["timeline"], *required_documents, *overlays}
     for key in ("source_files", "audio_files", "other_inputs"):
         paths = editor.get(key)
@@ -327,12 +351,16 @@ def build_editor_evidence(plan, timing, manifest, required_documents):
         if key == "source_files" or (key == "audio_files" and plan["audio"] != "silent"):
             require(paths, f"List the active editor {key}, including embedded inputs by their containing file")
         required.update(paths)
-    missing = [name for name in sorted(required) if cut_path(project, name) not in files]
-    require(not missing, f"Active editor files missing from snapshot: {missing}")
+    if native_files is None:
+        missing = [name for name in sorted(required) if cut_path(project, name) not in files]
+        require(not missing, f"Active editor files missing from snapshot: {missing}")
+    else:
+        names = {logical_input_name(name) for name in required}
+        require(names == files, "Native editor receipt must cover exactly the active inputs and cut documents")
     metadata = {"fps": fps, "frame_count": count, "has_audio": bool(editor["audio_files"])}
     intervals, indexes, _ = cut_intervals(plan, timing, "rough", metadata)
     return bind_evidence(plan, {**intervals, "editor_snapshot_digest": manifest["digest"], "phone_review_files": overlays,
-                                "editor_timeline": cut_path(project, editor["timeline"]).relative_to(project).as_posix(),
+                                "editor_timeline": logical_input_name(editor["timeline"]),
                                 "editor_sequence": editor["sequence"],
                                 "editor_frame_seconds": {i: i / fps for i in indexes},
                                 "holds_over_20_seconds": long_holds(intervals, lambda i: i / fps)})
@@ -378,10 +406,18 @@ def check_playback(plan, evidence, playback):
         review_frames(heard, frame_count, "audible content")
         require(heard.get("heard_expected_sound") is True, "Playback Reviewer must hear the sound called for by the brief")
     if plan["audio"] == "silent" and has_audio:
-        silence = playback.get("silence_check")
-        require(review_frames(silence, frame_count, "sound-enabled silence check") == played
-                and silence.get("confirmed_silent") is True,
-                "Confirm silence over the complete sound-enabled playback")
+        streams = evidence["media"].get("audio_streams", [])
+        if len(streams) > 1 or "silence_checks" in playback:
+            checks = playback.get("silence_checks")
+            require(isinstance(checks, dict) and streams and set(checks) == {str(i) for i in streams},
+                    "Supply a sound-enabled silence check for each probed audio stream index")
+            observations = checks.values()
+        else:
+            observations = [playback.get("silence_check")]
+        for silence in observations:
+            require(review_frames(silence, frame_count, "sound-enabled silence check") == played
+                    and silence.get("confirmed_silent") is True,
+                    "Confirm silence over the complete sound-enabled playback")
     if "editor_snapshot_digest" in evidence:
         editor = playback.get("editor_playback")
         fields(editor, ("timeline",), "editor playback")
@@ -434,7 +470,7 @@ def check_targeted_reviews(review, evidence):
         require(sorted(actual) == expected, f"technical: {key} must cover every required frame or window")
 
 
-def check_reviews(plan, evidence, reviews):
+def check_reviews(plan, evidence, reviews, *, video=None, ffmpeg="ffmpeg"):
     roles = {"visual", "editorial", "playback"}
     opening_excerpt = evidence.get("excerpt") != "secondary"
     if plan["format"] != "visual-study" and opening_excerpt:
@@ -511,3 +547,14 @@ def check_reviews(plan, evidence, reviews):
     if "beginner" in roles:
         check_observed_opening(plan, evidence, reviews["beginner"])
     check_playback(plan, evidence, reviews["playback"])
+    if "beginner" in roles and "video_sha256" in evidence:
+        frames = reviews["beginner"]["first_action"]["frames"]
+        samples = {int(index): sample for index, sample in evidence["samples"].items()}
+        missing = [index for index in frames if index not in samples]
+        if missing:
+            require(video is not None and file_hash(video) == evidence["video_sha256"],
+                    "Supply the exact rendered candidate for the reviewer's opening frames")
+            samples.update(decoded_samples(video, missing, ffmpeg))
+            require(file_hash(video) == evidence["video_sha256"], "Video changed during opening review")
+        require(samples[frames[0]]["sha256"] != samples[frames[1]]["sha256"],
+                "The reviewer's opening action frames show identical pictures")

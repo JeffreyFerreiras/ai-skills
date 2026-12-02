@@ -76,8 +76,9 @@ independent plan work.
 Use the [cut contract](cut-review.md) and `video_project.py cut-check` to bind
 the lesson opening, scene actions and applicable laptop opening to the exact
 playable candidate. Obtain its independent verdicts and validate their
-records before advancement. The rough stage accepts a frozen playable editor
-snapshot or an export. The final stage requires the exact export.
+records before advancement. The rough stage accepts an export, a frozen playable
+editor snapshot, or a [native editor receipt for linked inputs](cut-review.md#native-editor-receipts-for-linked-rough-inputs).
+The final stage requires the exact export.
 
 Apply these fields during [focused preflight](production-preflight.md). Record
 each status for the capability actually observed on the current host and surface.
@@ -152,6 +153,10 @@ It does not infer scope, follow symlinks, or implement submodule snapshots. For 
 candidate, `--baseline candidate.json` represents removed files with their prior
 identity. Treat renames as explicit old-path deletion plus new-path addition and
 record the relationship in the plan.
+
+For a playable rough sequence with linked dependencies, use the separate
+`cut-check --native-editor-receipt` route. It verifies each logical input
+against its declared target and file hash. See the [receipt fields and command](cut-review.md#native-editor-receipts-for-linked-rough-inputs).
 
 `record` requires an entry `kind` (`dispatch`, `validation`, `review`, `checkpoint`),
 `stage`, and `identity`. Use dispatch entries for the loop's attempt/round,

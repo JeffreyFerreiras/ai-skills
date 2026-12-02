@@ -539,6 +539,76 @@ class CutReviewTests(unittest.TestCase):
         self.write("reviews.json", verdicts)
         self.assertTrue(json.loads(self.cli(*args, "--reviews", reviews).stdout)["cut_review_records_valid"])
 
+    def test_native_rough_review_binds_the_live_link_and_declared_inputs(self):
+        fixture = self.project
+        self.project = fixture / "project"
+        self.project.mkdir()
+        target = fixture / "editor-assets"
+        target.mkdir()
+        link = self.project / "active"
+
+        def link_to(directory):
+            if os.name == "nt":
+                subprocess.run(["cmd.exe", "/d", "/c", "mklink", "/J", str(link), str(directory)],
+                               check=True, capture_output=True, timeout=10)
+            else:
+                link.symlink_to(directory, target_is_directory=True)
+
+        def unlink():
+            if os.name == "nt":
+                link.rmdir()
+            else:
+                link.unlink()
+
+        link_to(target)
+        self.addCleanup(unlink)
+        self.script.rename(target / "script.txt")
+        self.plan["production_document"]["path"] = "active/script.txt"
+        self.plan["phone_review_files"] = {"rough": ["active/captions.srt"]}
+        editor = {"timeline": "active/timeline.json", "sequence": "Lesson", "fps": 10, "frame_count": 60,
+                  "source_files": ["active/scene.py"], "audio_files": ["active/mix.wav"], "other_inputs": ["active/cue.txt"]}
+        for name in ("timeline.json", "captions.srt", "scene.py", "mix.wav", "cue.txt"):
+            (target / name).write_bytes(name.encode())
+        self.timing["rough_editor"] = editor
+        plan = self.write("cut-plan.json", self.plan)
+        timing = self.write("timing.json", self.timing)
+        names = ["cut-plan.json", "timing.json", *[f"active/{p.name}" for p in target.iterdir()]]
+        files = {name: {"resolved": str((self.project / name).resolve()), "sha256": file_hash(self.project / name)}
+                 for name in names}
+        receipt = {"project": str(self.project), "files": files}
+        args = (plan, "--stage", "rough", "--timing", timing, "--native-editor-receipt", self.write("native.json", receipt))
+        pending = self.cli(*args)
+        self.assertEqual(0, pending.returncode, pending.stderr)
+        evidence = json.loads(pending.stdout)["evidence"]
+        self.assertEqual(video_project.digest(receipt), evidence["editor_snapshot_digest"])
+        verdicts = self.reviews(evidence)
+        verdicts["beginner"]["opening_source"] = "heard_editor_speech"
+        verdicts["playback"]["editor_playback"] = {
+            "timeline": editor["timeline"], "sequence": "Lesson", "fps": 10, "frame_count": 60,
+            "observations": [{"frames": [0, 7], "observation": "Simulated editor review of the opening."},
+                             {"frames": [50, 59], "observation": "Simulated editor review of the ending."}]}
+        reviews = self.write("reviews.json", verdicts)
+        approved = self.cli(*args, "--reviews", reviews)
+        self.assertEqual(0, approved.returncode, approved.stderr)
+        self.assertTrue(json.loads(approved.stdout)["cut_review_records_valid"])
+        with self.assertRaisesRegex(ValueError, "Linked paths are unsupported"):
+            video_project.snapshot(self.project, names, {"rough_editor": editor})
+        encoded = ["encoded" if arg == "rough" else arg for arg in args]
+        self.assertIn("requires rough review", self.cli(*encoded).stderr)
+        for omitted in names:
+            with self.subTest(omitted=omitted):
+                incomplete = {name: entry for name, entry in files.items() if name != omitted}
+                self.write("native.json", {**receipt, "files": incomplete})
+                self.assertNotEqual(0, self.cli(*args, "--reviews", reviews).returncode)
+        self.write("native.json", receipt)
+        other_target = fixture / "other-assets"
+        shutil.copytree(target, other_target)
+        (target / "mix.wav").write_bytes(b"changed mix")
+        self.assertIn("stale native editor input", self.cli(*args, "--reviews", reviews).stderr)
+        unlink()
+        link_to(other_target)
+        self.assertIn("native editor input resolution changed", self.cli(*args, "--reviews", reviews).stderr)
+
     def media_tools(self):
         ffmpeg = os.environ.get("CUT_TEST_FFMPEG") or shutil.which("ffmpeg")
         ffprobe = os.environ.get("CUT_TEST_FFPROBE") or shutil.which("ffprobe")
@@ -598,6 +668,7 @@ class CutReviewTests(unittest.TestCase):
             for receipt in verdicts.values():
                 receipt["candidate_digest"] = current["candidate_digest"]
             self.write("reviews.json", verdicts)
+            return current
 
         bind_current_file()
         self.assertIn("listening is pending", self.cli(*args, "--reviews", reviews).stderr)
@@ -624,6 +695,26 @@ class CutReviewTests(unittest.TestCase):
         diagnostics = json.loads(explicit.stdout)
         self.assertEqual("-inf", diagnostics["loudness"][0]["input"]["input_i"])
         self.assertIn("perceptual listening", diagnostics["pending"])
+        silent_source = "anullsrc=r=48000:cl=mono:d=6"
+        for alternate in ("sine=frequency=440:duration=6", silent_source):
+            subprocess.run([*encode, "-f", "lavfi", "-i", silent_source, "-f", "lavfi", "-i", alternate,
+                            "-map", "0:v", "-map", "1:a", "-map", "2:a",
+                            "-c:v", "libx264", "-qp", "0", str(file)], check=True, timeout=30)
+            current = bind_current_file()
+            self.assertEqual([1, 2], current["media"]["audio_streams"])
+            self.assertIn("each probed audio stream index", self.cli(*args, "--reviews", reviews).stderr)
+        silence = verdicts["playback"].pop("silence_check")
+        for indexes in (("1",), ("0", "1"), ("1", "2", "3")):
+            verdicts["playback"]["silence_checks"] = dict.fromkeys(indexes, silence)
+            self.write("reviews.json", verdicts)
+            self.assertIn("each probed audio stream index", self.cli(*args, "--reviews", reviews).stderr)
+        alternate_check = dict(silence, frames=[1, 59], observation="Simulated listening to the alternate track.")
+        verdicts["playback"]["silence_checks"] = {"1": silence, "2": alternate_check}
+        self.write("reviews.json", verdicts)
+        self.assertIn("complete sound-enabled playback", self.cli(*args, "--reviews", reviews).stderr)
+        alternate_check["frames"] = [0, 59]
+        self.write("reviews.json", verdicts)
+        self.assertTrue(json.loads(self.cli(*args, "--reviews", reviews).stdout)["cut_review_records_valid"])
         self.plan["format"] = "lesson"
         self.write("plan.json", self.plan)
         self.assertIn("repeats identical frames", self.cli(*args).stderr)
@@ -687,6 +778,38 @@ class CutReviewTests(unittest.TestCase):
         self.assertEqual(sample["excerpts"]["opening"], changed["excerpts"]["opening"])
         self.assertNotEqual(sample["candidate_digest"], changed["candidate_digest"])
         self.assertIn("stale", self.cli(*args, "--reviews", current).stderr)
+
+    def test_rendered_opening_compares_the_reviewers_own_frame_pair(self):
+        ffmpeg, ffprobe = self.media_tools()
+        self.plan["format"] = "lesson"
+        video = self.project / "opening-hold.mp4"
+        source = ("color=black:size=96x96:rate=10:duration=0.4[a];"
+                  "testsrc2=size=96x96:rate=10:duration=5.6[b];[a][b]concat=n=2:v=1:a=0")
+        subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi", "-i", source, "-f", "lavfi", "-i",
+                        "sine=frequency=440:duration=6", "-c:v", "libx264", "-qp", "0", str(video)],
+                       check=True, timeout=30)
+        plan = self.write("plan.json", self.plan)
+        timing = self.write("timing.json", self.timing)
+        for stage in ("sample", "rough", "encoded"):
+            with self.subTest(stage=stage):
+                args = (plan, "--stage", stage, "--video", str(video), "--timing", timing,
+                        "--ffmpeg", ffmpeg, "--ffprobe", ffprobe)
+                pending = self.cli(*args)
+                self.assertEqual(0, pending.returncode, pending.stderr)
+                evidence = json.loads(pending.stdout)["evidence"]
+                self.assertNotEqual(evidence["samples"]["0"]["sha256"], evidence["samples"]["7"]["sha256"])
+                verdicts = self.reviews(evidence)
+                action = verdicts["beginner"]["first_action"]
+                action["frames"] = [1, 2]
+                blocked = self.cli(*args, "--reviews", self.write("reviews.json", verdicts))
+                self.assertEqual(1, blocked.returncode)
+                self.assertIn("opening action frames show identical pictures", blocked.stderr)
+                action.update(frames=[2, 5], observation="The black field gives way to the test pattern.")
+                approved = self.cli(*args, "--reviews", self.write("reviews.json", verdicts))
+                self.assertEqual(0, approved.returncode, approved.stderr)
+                output = json.loads(approved.stdout)
+                self.assertTrue(output["cut_review_records_valid"])
+                self.assertEqual(evidence["candidate_digest"], output["evidence"]["candidate_digest"])
 
     def test_cli_binds_real_decoded_timestamps_and_keeps_unreviewed_evidence_pending(self):
         ffmpeg, ffprobe = self.media_tools()

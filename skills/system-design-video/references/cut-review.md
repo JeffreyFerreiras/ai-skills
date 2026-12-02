@@ -169,6 +169,47 @@ frozen revision for review. The checker verifies snapshot identity and supplies
 frame-to-seconds locators. Editor timing uses the declared FPS. Only a rendered
 file supplies decoded frame hashes. Final review always takes the exact export.
 
+### Native editor receipts for linked rough inputs
+
+When a rough sequence uses project-relative links or Windows junctions, use
+`--native-editor-receipt native.json`. Put the same `rough_editor` declaration
+described above in the timing JSON. Check its timeline, active sequence, FPS,
+frame count and input lists against the editor before freezing the receipt.
+
+Set `project` to the resolved absolute project root. In `files`, include
+exactly the cut plan, timing, cited production document, timeline, active
+source/audio/other inputs, and rough-stage phone review files. Key each entry
+by its project-relative path using forward slashes, including the link name
+the editor uses. Resolve that logical path on the review host, store its
+absolute target in `resolved`, and compute `sha256` from the live file bytes.
+For example, one inventory entry on Windows looks like this (substitute the
+actual SHA-256 and include every required file).
+
+```json
+{
+  "project": "C:\\video\\lesson",
+  "files": {
+    "active/mix.wav": {
+      "resolved": "D:\\editor-assets\\mix.wav",
+      "sha256": "<64 lowercase hexadecimal characters>"
+    }
+  }
+}
+```
+
+Pass the receipt for both capture and verdict validation. The checker follows
+each logical path and compares its target and bytes with the receipt. A
+changed file, a retargeted link (even with identical bytes), or an incomplete
+inventory blocks review. A revision needs a fresh receipt and review of the
+affected evidence.
+
+```bash
+python scripts/video_project.py cut-check "$PROJECT/cut-plan.json" --stage rough \
+  --native-editor-receipt native.json --timing "$PROJECT/cut-timing.json"
+```
+
+### Plan and rendered cut commands
+
 ```bash
 python scripts/video_project.py cut-check "$PROJECT/cut-plan.json" --stage plan
 python scripts/video_project.py cut-check "$PROJECT/cut-plan.json" --stage rough \
@@ -255,6 +296,9 @@ defect. Structural checks and scoped claim checks stay in their own evidence.
   reviewer's own words. In `objective`, name what the viewer expects to learn.
   In `first_action`, describe the before and after states seen in the cut and
   cite two distinct frames from the action window, one for each state.
+  For rendered playback, the validator compares the decoded pictures at
+  those exact frames. The reviewer judges whether the change shows the
+  brief's intended action.
   Record `answered_before_brief: true` only when the first response was
   captured before disclosing the intended answer. Use `opening_source` of
   `heard_rendered_speech` for spoken openings in a rendered sample, rough cut
@@ -263,9 +307,13 @@ defect. Structural checks and scoped claim checks stay in their own evidence.
   or `read_editor_picture`.
 - `playback` records `coverage` of `continuous_1x_picture_and_sound`, or
   `continuous_1x_picture` only for trackless playback. If a silent brief has
-  audio, monitor the delivered sound throughout at 1x. Record a `silence_check`
-  with `confirmed_silent: true`, the actual listening `observation` and
-  `frames` from first to last. Audible content requires revision. Missing
+  audio, monitor the delivered sound throughout at 1x. For a rendered file
+  with multiple audio streams, select each stream separately for a full
+  sound-enabled playback. Record `silence_checks` keyed by the exact FFprobe
+  indexes in `media.audio_streams` (for example, `"1"` and `"3"`). Each
+  entry includes `confirmed_silent: true`, the actual listening `observation`
+  and `frames` from first to last. A single audio stream or editor output
+  can use one `silence_check` with the same fields. Audible content requires revision. Missing
   listening leaves the verdict pending, even with silent loudness readings.
   In `sound` mode, record `audible_content` with the `frames` where the
   reviewer heard the brief's intended sound, an `observation` describing

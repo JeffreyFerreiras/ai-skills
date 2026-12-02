@@ -17,8 +17,9 @@ from fractions import Fraction
 from pathlib import Path
 
 from check_video_spec import frame_at, validate_spec
-from cut_review import bind_evidence, build_editor_evidence, build_evidence, check_plan, check_reviews, cut_path
-from scene_bridge import check_record, check_spec_mapping
+from cut_review import (bind_evidence, build_editor_evidence, build_evidence, check_plan, check_reviews,
+                        cut_path, logical_input_name)
+from scene_bridge import check_record, check_spec_mapping, require
 
 
 SKILL = Path(__file__).resolve().parents[1]
@@ -302,9 +303,59 @@ def check_media(path, spec, ffmpeg="ffmpeg", ffprobe="ffprobe", *, silent_brief=
             "pending": ["visual inspection", "perceptual listening", "content and cue alignment"]}
 
 
+def native_editor_evidence(args, project):
+    receipt = read_json(args.native_editor_receipt)
+    require(isinstance(receipt, dict) and receipt.get("project") == str(project),
+            "Expected a native editor receipt for this project")
+    files = receipt.get("files")
+    require(isinstance(files, dict), "Native editor receipt needs a file inventory")
+    for name, entry in files.items():
+        require(logical_input_name(name) == name and isinstance(entry, dict)
+                and isinstance(entry.get("resolved"), str) and isinstance(entry.get("sha256"), str),
+                f"{name}: native editor receipt requires a logical path, resolved target and SHA-256")
+
+    def resolve_input(name):
+        name = logical_input_name(name)
+        entry = files.get(name)
+        require(entry is not None, f"{name}: missing from native editor receipt")
+        # Follow the editor's project-relative path. The recorded target is only a comparison.
+        resolved = (project / name).resolve(strict=True)
+        require(str(resolved) == entry.get("resolved") and resolved.is_file(),
+                f"{name}: native editor input resolution changed")
+        return resolved
+
+    def read_document(name):
+        data = resolve_input(name).read_bytes()
+        require(hashlib.sha256(data).hexdigest() == files[name]["sha256"], f"{name}: stale native editor document")
+        return data
+
+    logical_project = (args.project or args.plan.parent).absolute()
+    plan_name, timing_name = [logical_input_name(path.absolute().relative_to(logical_project).as_posix())
+                              for path in (args.plan, args.timing)]
+    plan = json.loads(read_document(plan_name))
+    require(isinstance(plan, dict) and isinstance(plan.get("production_document"), dict),
+            "Expected a cut plan with a production document")
+    production_name = logical_input_name(plan["production_document"].get("path"))
+    check_plan(plan, project, native_document=read_document(production_name))
+    timing = json.loads(read_document(timing_name))
+    require(isinstance(timing, dict), "Expected a native editor timing object")
+    manifest = {"project": str(project), "plan": {"rough_editor": timing.get("rough_editor")}, "digest": digest(receipt)}
+    documents = [plan_name, timing_name, production_name]
+    evidence = build_editor_evidence(plan, timing, manifest, documents, native_files=files)
+    for name, entry in files.items():
+        require(file_hash(resolve_input(name)) == entry["sha256"], f"{name}: stale native editor input")
+    for name in files:
+        resolve_input(name)
+    return plan, evidence
+
+
 def cut_check(args):
     project = (args.project or args.plan.parent).resolve()
-    plan = check_plan(read_json(args.plan), project)
+    if args.native_editor_receipt:
+        require(args.stage == "rough" and args.timing, "--native-editor-receipt requires rough review and --timing")
+        plan, evidence = native_editor_evidence(args, project)
+    else:
+        plan = check_plan(read_json(args.plan), project)
     result = {"valid": True, "cut_review_records_valid": False, "stage": args.stage,
               "scope": "Receipt structure and candidate binding only. Independent reviewers establish perception."}
     if args.stage == "plan":
@@ -313,7 +364,8 @@ def cut_check(args):
         return result
     if not args.timing:
         raise ValueError("Media-stage cut-check requires --timing")
-    timing = read_json(args.timing)
+    if not args.native_editor_receipt:
+        timing = read_json(args.timing)
     split = args.stage == "sample" and bool(plan.get("sample_excerpts"))
     if split != bool(args.secondary_timing):
         raise ValueError("Supply --secondary-timing exactly when reviewing two frozen sample excerpts")
@@ -327,8 +379,8 @@ def cut_check(args):
         documents = [path.resolve().relative_to(project).as_posix() for path in (args.plan, args.timing)]
         documents.append(plan["production_document"]["path"])
         evidence = build_editor_evidence(plan, timing, manifest, documents)
-    elif not args.video:
-        raise ValueError("A playable --video is required unless reviewing a rough --editor-snapshot")
+    elif not args.video and not args.native_editor_receipt:
+        raise ValueError("A playable --video is required unless reviewing a rough editor snapshot or native receipt")
     elif split:
         files = {key: cut_path(project, name) for key, name in plan["sample_excerpts"].items()}
         if args.video.resolve() != files["opening"].resolve():
@@ -339,7 +391,7 @@ def cut_check(args):
         if excerpts["opening"]["video_sha256"] == excerpts["secondary"]["video_sha256"]:
             raise ValueError("Two distinct sample excerpts are required")
         evidence = bind_evidence(plan, {"stage": "sample", "excerpts": excerpts})
-    else:
+    elif args.video:
         evidence = build_evidence(plan, timing, args.video, args.stage, args.ffmpeg, args.ffprobe, project)
     result["evidence"] = evidence
     if not args.reviews:
@@ -350,7 +402,7 @@ def cut_check(args):
         if not isinstance(reviews, dict) or set(reviews) != set(excerpts):
             raise ValueError("Provide verdicts for both opening and secondary sample excerpts")
         for key, clip in excerpts.items():
-            check_reviews(plan, clip, reviews[key])
+            check_reviews(plan, clip, reviews[key], video=files[key], ffmpeg=args.ffmpeg)
             if any(r.get("sample_digest") != evidence["candidate_digest"] for r in reviews[key].values()):
                 raise ValueError(f"{key}: stale combined sample digest")
         visual_ids = {r["visual"]["reviewer_id"] for r in reviews.values()}
@@ -359,7 +411,7 @@ def cut_check(args):
         if visual_ids & other_ids:
             raise ValueError("Keep Visual QC distinct from technical and editorial across the sample")
     else:
-        check_reviews(plan, evidence, reviews)
+        check_reviews(plan, evidence, reviews, video=args.video, ffmpeg=args.ffmpeg)
     result["cut_review_records_valid"] = True
     return result
 
@@ -399,6 +451,7 @@ def main():
     playable = cut.add_mutually_exclusive_group()
     playable.add_argument("--video", type=Path)
     playable.add_argument("--editor-snapshot", type=Path)
+    playable.add_argument("--native-editor-receipt", type=Path)
     cut.add_argument("--timing", type=Path)
     cut.add_argument("--secondary-timing", type=Path)
     cut.add_argument("--reviews", type=Path)
