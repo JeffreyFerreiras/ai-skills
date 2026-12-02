@@ -1,6 +1,9 @@
 STOP. READ THIS BEFORE ANY VIDEO WORK. Skipping it caused real regressions.
 ================================================================
 
+This checklist covers the Jeffrit chalk series. For other formats, follow the
+brief and the stage table in video-review-loop.md.
+
 BEFORE STARTING
 [ ] Topic picked from TikTok search demand, with evidence saved
 [ ] Facts sourced from Microsoft Learn first
@@ -22,6 +25,7 @@ SCRIPT AND CODE
 
 NARRATION
 [ ] Sample shown to Jeffrey before the full narration
+[ ] Listen to the sample assembly at intended pace. After sample approval, review the full assembled narration, joins and listener comprehension before final visual timing.
 [ ] ~0.42 s between sentences, ~0.68 s between paragraphs
 [ ] No padded extra beats
 [ ] Whisper check passes
@@ -31,9 +35,8 @@ NARRATION
 [ ] Dip the music before each paragraph so soft first words are not buried
 
 VISUALS (the regressions: check twice)
-[ ] MULTIPLE SCENES: at least 6 distinct scenes, one per beat
-    (hook, problem diagram, code close-up, data flow, metric/payoff,
-    fix, rule card, close). No single set held longer than ~20 s.
+[ ] MULTIPLE SCENES: at least 6 materially distinct compositions for a full
+    chalk cut. Choose shots by teaching purpose. Explain holds beyond ~20 s.
 [ ] Real transitions between scenes
 [ ] Laptop has no hands or arms
 [ ] Code is typed in, syntax-highlighted, readable on a phone (360x640)

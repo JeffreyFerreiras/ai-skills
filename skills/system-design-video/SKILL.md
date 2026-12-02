@@ -118,7 +118,7 @@ approvals after material revisions. No separate loop skill installation is neede
 
 | Requested scope | Authoritative stages | Evidence that closes the gate |
 | --- | --- | --- |
-| Script or storyboard only | script/storyboard with the frozen plan | independent script, hook, claim and storyboard verdicts; no render |
+| Script or storyboard only | script/storyboard with its frozen writing brief | independent script, hook, claim and storyboard verdicts on the text and planned shots |
 | Representative sample, including a standalone visual preview | representative sample | completed polish schedule and current-digest review against the frozen criteria. For a lesson sample, cover the opening and its handoff and add a second excerpt in the same round when needed |
 | Full video, narrated or silent | rough full timeline, then encoded final | fresh narrative review of each cut at normal speed with sound for narrated work, plus current technical media evidence and the verified encoded opening for the final |
 | Narrow revision or resume | only the stages the change affects | fresh review of the changed revision and every pending sample polish round. Reuse unchanged hash-bound approvals for completed work and record why a stage is skipped |
@@ -174,6 +174,11 @@ production directions. The Writer integrates the handoff into the existing
 document; independent reviewers accept it through the existing shared gates and
 budgets. It complements technical, visual, logical and beginner-comprehension
 review without adding an optional user approval checkpoint.
+For a requested sample or full video, freeze the [opening and full-cut plan](references/cut-review.md) before TTS or
+rendering. Match the opening action, lesson and scene changes to the brief.
+For Jeffrit chalk, plan the hands-free physical laptop opening and its handoff
+to the first teaching image.
+
 Carry the story through the full episode. A dedicated bridge is one scene in
 that story.
 The bridge must be an actual storytelling scene beyond architecture-diagram
@@ -239,7 +244,9 @@ and matched listening. Fix acronym pronunciation before the final timeline.
 For short samples, prefer one continuous narration take, then segment visuals
 around the actual audio. The chalk TikTok series is the exception: one TTS
 take per sentence, assembled with the measured gaps and the approved voice
-rotation in the series reference. Review voice consistency independently before locking
+rotation in the series reference. Review the sample's own assembly before full
+production. After the reviewed sample, have a fresh listener hear the complete
+narration and answer the brief's comprehension questions. Review voice consistency independently before locking
 final visual timing: cadence, within-sentence continuity, sentence pauses,
 identity/timbre/energy, and neighboring joins. See the narration reference for
 bounded repairs and honest handling when perceptual listening is unavailable.
@@ -354,6 +361,11 @@ quality, reference comparison, and safe captions, use the visual guidance in
    Probe
    success alone does not establish readable visuals or intelligible narration.
 
+Run the [cut check](references/cut-review.md) on the lesson sample, rough cut,
+and final encode as applicable, with or without a selected story bridge. Before
+advancing each stage, obtain its independent cut verdicts and validate their
+records against the current playable candidate.
+
 Record the inspected revision, scene IDs/timecodes, findings, repairs, and actual
 inspection scope under [production review](references/production-review.md).
 Use a non-author reviewer for every asset deliverable and a dedicated visual
@@ -383,7 +395,7 @@ previews, posting assets are in scope only when explicitly requested.
 
 Use `tiktok-copy-cover` for in-scope TikTok posting assets when available.
 Otherwise, if a caption is in scope, write it from the verified episode and
-check hashtag relevance. Apply the [cover style and thumbnail gate](references/cover-style.md)
+verify relevant TikTok usage for any recommended tags. Apply the [cover style and thumbnail gate](references/cover-style.md)
 whenever a cover is in scope. Each in-scope artifact needs current independent
 approval. When both are in scope, they share one review stage. Publishing
 requires separate authorization.

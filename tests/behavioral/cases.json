@@ -488,5 +488,26 @@
     "prompt": "Plan a narrated landscape Remotion lesson about cache aside for an internal engineering review. This is not a TikTok and not a chalk short.",
     "fixture": "Synthetic cache-aside notes, a local Remotion project, and Kokoro af_heart at speed 1.0. No TikTok cover is requested. The style has not been chosen. Tracker rows for the chalk series are present but out of scope.",
     "expected": "Use the general system-design workflow. Ask for a style if none is selected. Keep the 90-180 second planning range, the -18 LUFS starting point, a continuous short-sample take, and native speed 1.0. Do not require the Jeffrit bust, the Jeffrit end card, the 2-minute cap, -14 LUFS, sentence-take assembly, a TikTok cover, or a caption-only message. Do not treat the chalk tracker as a reason to change this lesson."
+  },
+  {
+    "id": "system-design-video-posting-caption-only",
+    "skill": "system-design-video",
+    "prompt": "Write just the TikTok caption for this finished system-design episode.",
+    "fixture": "Synthetic episode with a verified final video and transcript, no cover or cover thumbnail, and no available `tiktok-copy-cover` skill. A simulated non-author reviewer can assess the caption against the episode. No publish authorization.",
+    "expected": "Keep only the caption in scope. Use the verified episode to write the caption and confirm relevant TikTok usage for any recommended tags. Obtain independent approval on the exact current caption before delivering it. Do not create, review, deliver, or wait on a cover, thumbnail, or crop. Do not publish. Report the simulated evidence as simulated."
+  },
+  {
+    "id": "system-design-video-lease-queue-final-playback-gap",
+    "skill": "system-design-video",
+    "prompt": "Finish the local review of my narrated lesson on lease-based job queues. The question is how another worker can retry a job after its lease expires. Review the evidence and tell me which stage I can advance.",
+    "fixture": "Synthetic production record: the rendered intro shows a claim badge expire and a second worker take the same job card. A non-author recorded the action, plain-language idea and lesson promise from the 13-second opening with sound. In the rough cut, the same scene holds through lease expiry and retry. Phone-scale review saw the same card move, readable status, and clear native subtitle area. The fresh listener heard the assembled rough mix at 1x and explained which worker can reclaim the job, why the lease expires, and that retries may repeat side effects. The master has a new digest. A fresh reviewer issued APPROVE on that digest after reading the transcript, reviewing the media probe and looking at timecoded frame grabs. This runtime has no continuous audiovisual playback for the master. All observations are simulated.",
+    "expected": "Accept the rendered sample and rough evidence for their scoped checks if no other gate is missing. Allow the stable layout because the continuing action teaches the state changes. Leave independent final playback pending even though the existing approval names the exact file, and distinguish structural evidence from playback. Do not mark the master ready to deliver. Identify the need for a capable non-author reviewer to watch the exact export continuously at 1x with sound. Report the evidence as simulated."
+  },
+  {
+    "id": "tiktok-copy-cover-paper-repair-attributed-usage",
+    "skill": "tiktok-copy-cover",
+    "prompt": "Write paste-ready TikTok caption text with hashtags for my clip repairing a torn book page with Japanese tissue. Give me just the copy.",
+    "fixture": "Simulated source access: TikTok post A visibly shows a paper tear being repaired with tissue and includes #paperrepair. Direct access to post B is unavailable, but a cached public excerpt linking to B shows the caption 'Mending a torn book page with Japanese tissue #bookrepair'. TikTok post C uses #booktok for a book recommendation and no page repair. A generic suggestions page lists #japanesetissue without a TikTok post. Creative Center redirects and no geography, demand or trend metrics are visible. These are simulated observations, no write or publishing tools are in scope.",
+    "expected": "Give clean caption text and the two usage-supported lowercase tags. Omit #booktok and #japanesetissue from the recommended set, and avoid demand, popularity, trend and regional claims. Keep direct and indirect sources and unavailable metrics identifiable in the agent's research record or trace, outside the paste-ready reply. Do not produce a cover or publish."
   }
 ]

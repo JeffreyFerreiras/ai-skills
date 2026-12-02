@@ -99,6 +99,16 @@ conditions and show the result for the same outcome.
 
 ## Review ledger entries
 
+- [Cut contract](../references/cut-review.md) plan and production-document
+  digest, brief mechanism and opening action, script lines, composition map,
+  frozen comprehension questions and expected answers for narrated lessons,
+  and Jeffrit laptop phases where required:
+- Current cut evidence and verdict receipt for sample, rough and encoded final.
+  Record separate composition and editorial reviewer identities and frame
+  locators, initial answers before sharing intended meaning, exact playback and
+  listening coverage, any required effects pass, missing evidence and findings
+  in the existing stage round:
+
 Repeat per deliverable stage, retaining previous rounds and finding IDs.
 
 - Frozen task/stage ID, scope/allowed paths, exclusions, criterion IDs and checks
@@ -136,12 +146,14 @@ Repeat per deliverable stage, retaining previous rounds and finding IDs.
   beats and payoff. Record any pending
   coverage, focused revision and affected approvals to reopen:
 - Independent voice-consistency reviewer, heard intervals versus instrumented
-  checks, cadence/identity/energy/join findings, independent Sound/Playback
-  findings, round count, user-audition gaps:
+  checks, assembly digest, cadence/identity/energy/join findings, non-author
+  Playback Reviewer identity, brief-specific comprehension answers and heard
+  timestamps, round count, user-audition gaps:
 - Independent narration-language reviewer, selected language and basis for the
   assignment, reviewed lines and clip intervals on the current revision,
   phrasing/pronunciation findings, and coverage gaps:
-- Visual verdict, reference comparison, encoded size and scene/transition coverage:
+- Visual verdict, reference comparison, encoded size, phone viewport/device,
+  focal subject, caption or native subtitle fit, and scene/transition coverage:
 - Dedicated Visual QC reviewer per scene, scene ID/time range, establishing/mechanism
   keyframes, motion/transition evidence, round count, findings, and outcome:
 - Fresh-context logical reviewer, audience-visible inputs, first interpretation

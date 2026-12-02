@@ -17,6 +17,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from check_video_spec import frame_at, validate_spec
+from cut_review import bind_evidence, build_editor_evidence, build_evidence, check_plan, check_reviews, cut_path
 from scene_bridge import check_record, check_spec_mapping
 
 
@@ -240,16 +241,18 @@ def preview_frames(spec):
     return sorted(frames)
 
 
-def parse_loudness(stderr):
+def parse_loudness(stderr, allow_silence=False):
     # FFmpeg can print its final muxing summary after the loudnorm JSON object.
     metrics, _ = json.JSONDecoder().raw_decode(stderr[stderr.rindex("{"):])
     values = [float(metrics[key]) for key in ("input_i", "input_tp")]
-    if not all(math.isfinite(value) for value in values):
+    if not (allow_silence and values == [-math.inf, -math.inf]) and not all(math.isfinite(value) for value in values):
         raise ValueError("Nonfinite encoded loudness")
     return metrics
 
 
-def check_media(path, spec, ffmpeg="ffmpeg", ffprobe="ffprobe"):
+def check_media(path, spec, ffmpeg="ffmpeg", ffprobe="ffprobe", *, silent_brief=False):
+    if silent_brief and spec["profile"]["narrated"]:
+        raise ValueError("A narrated profile cannot use --silent-brief")
     probe_command = [ffprobe, "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)]
     result = subprocess.run(probe_command, capture_output=True, text=True, timeout=60, check=True)
     probe = json.loads(result.stdout)
@@ -284,19 +287,81 @@ def check_media(path, spec, ffmpeg="ffmpeg", ffprobe="ffprobe"):
                    "-c:a", "pcm_s16le", "-f", "null", "-"]
         measured = subprocess.run(command, capture_output=True, text=True, timeout=600)
         try:
-            metrics = parse_loudness(measured.stderr)
+            metrics = parse_loudness(measured.stderr, allow_silence=silent_brief)
             values = [float(metrics[key]) for key in ("input_i", "input_tp")]
-            if measured.returncode or not all(math.isfinite(v) for v in values):
+            if measured.returncode:
                 raise ValueError("Nonfinite loudness or failed measurement")
             if values[1] > -2:
                 errors.append(f"Audio {index} exceeds the default -2 dBTP ceiling")
             loudness.append({"stream": stream["index"], "input": metrics, "command": command})
         except (ValueError, KeyError):
-            errors.append(f"Could not measure finite encoded loudness for audio {index}: {measured.stderr[-1000:]}")
+            errors.append(f"Could not measure encoded loudness for audio {index}: {measured.stderr[-1000:]}")
     return {"valid": not errors, "errors": errors, "sha256": file_hash(path), "probe": probe,
             "probe_command": probe_command, "decode_command": decode_command,
             "decode_exit": decoded.returncode, "loudness": loudness,
             "pending": ["visual inspection", "perceptual listening", "content and cue alignment"]}
+
+
+def cut_check(args):
+    project = (args.project or args.plan.parent).resolve()
+    plan = check_plan(read_json(args.plan), project)
+    result = {"valid": True, "cut_review_records_valid": False, "stage": args.stage,
+              "scope": "Receipt structure and candidate binding only. Independent reviewers establish perception."}
+    if args.stage == "plan":
+        if args.video or args.timing or args.reviews or args.editor_snapshot or args.secondary_timing:
+            raise ValueError("Plan-stage cut-check takes the frozen plan only")
+        return result
+    if not args.timing:
+        raise ValueError("Media-stage cut-check requires --timing")
+    timing = read_json(args.timing)
+    split = args.stage == "sample" and bool(plan.get("sample_excerpts"))
+    if split != bool(args.secondary_timing):
+        raise ValueError("Supply --secondary-timing exactly when reviewing two frozen sample excerpts")
+    if args.editor_snapshot:
+        if args.stage != "rough":
+            raise ValueError("--editor-snapshot is only available for rough timeline review")
+        manifest = read_json(args.editor_snapshot)
+        if Path(manifest["project"]).resolve() != project:
+            raise ValueError("Editor snapshot workspace differs from the cut project")
+        verify_manifest(manifest)
+        documents = [path.resolve().relative_to(project).as_posix() for path in (args.plan, args.timing)]
+        documents.append(plan["production_document"]["path"])
+        evidence = build_editor_evidence(plan, timing, manifest, documents)
+    elif not args.video:
+        raise ValueError("A playable --video is required unless reviewing a rough --editor-snapshot")
+    elif split:
+        files = {key: cut_path(project, name) for key, name in plan["sample_excerpts"].items()}
+        if args.video.resolve() != files["opening"].resolve():
+            raise ValueError("Use the frozen opening excerpt for --video")
+        excerpts = {}
+        for key, clip_timing in (("opening", timing), ("secondary", read_json(args.secondary_timing))):
+            excerpts[key] = build_evidence(plan, clip_timing, files[key], "sample", args.ffmpeg, args.ffprobe, project, key)
+        if excerpts["opening"]["video_sha256"] == excerpts["secondary"]["video_sha256"]:
+            raise ValueError("Two distinct sample excerpts are required")
+        evidence = bind_evidence(plan, {"stage": "sample", "excerpts": excerpts})
+    else:
+        evidence = build_evidence(plan, timing, args.video, args.stage, args.ffmpeg, args.ffprobe, project)
+    result["evidence"] = evidence
+    if not args.reviews:
+        result["pending"] = ["independent cut verdicts"]
+        return result
+    reviews = read_json(args.reviews)
+    if split:
+        if not isinstance(reviews, dict) or set(reviews) != set(excerpts):
+            raise ValueError("Provide verdicts for both opening and secondary sample excerpts")
+        for key, clip in excerpts.items():
+            check_reviews(plan, clip, reviews[key])
+            if any(r.get("sample_digest") != evidence["candidate_digest"] for r in reviews[key].values()):
+                raise ValueError(f"{key}: stale combined sample digest")
+        visual_ids = {r["visual"]["reviewer_id"] for r in reviews.values()}
+        other_ids = {r[role]["reviewer_id"] for r in reviews.values()
+                     for role in ("editorial", "technical") if role in r}
+        if visual_ids & other_ids:
+            raise ValueError("Keep Visual QC distinct from technical and editorial across the sample")
+    else:
+        check_reviews(plan, evidence, reviews)
+    result["cut_review_records_valid"] = True
+    return result
 
 
 def main():
@@ -311,6 +376,8 @@ def main():
             command.add_argument("--capabilities", type=Path)
         if name in ("media-check", "media-probe"):
             command.add_argument("video", type=Path)
+            command.add_argument("--silent-brief", action="store_true",
+                                 help="Allow measured digital silence when the brief explicitly calls for silence")
         if name == "media-check":
             command.add_argument("--bridge-record", type=Path, required=True)
         if name != "previews":
@@ -325,6 +392,18 @@ def main():
     rec.add_argument("--state", type=Path, required=True)
     rec.add_argument("--manifest", type=Path, required=True)
     rec.add_argument("--entry", type=Path, required=True)
+    cut = sub.add_parser("cut-check", help="Validate cut review records against the current candidate")
+    cut.add_argument("plan", type=Path)
+    cut.add_argument("--stage", choices=("plan", "sample", "rough", "encoded"), required=True)
+    cut.add_argument("--project", type=Path)
+    playable = cut.add_mutually_exclusive_group()
+    playable.add_argument("--video", type=Path)
+    playable.add_argument("--editor-snapshot", type=Path)
+    cut.add_argument("--timing", type=Path)
+    cut.add_argument("--secondary-timing", type=Path)
+    cut.add_argument("--reviews", type=Path)
+    cut.add_argument("--ffmpeg", default="ffmpeg")
+    cut.add_argument("--ffprobe", default="ffprobe")
     args = parser.parse_args()
     try:
         if args.command == "init":
@@ -334,18 +413,21 @@ def main():
                               read_json(args.baseline) if args.baseline else None)
         elif args.command == "record":
             result = record(args.state, read_json(args.manifest), read_json(args.entry))
+        elif args.command == "cut-check":
+            result = cut_check(args)
         else:
             spec = read_json(args.spec)
             errors = validate_spec(spec, args.spec.parent)
             if errors:
                 raise ValueError("; ".join(errors))
+            media_options = {"silent_brief": True} if getattr(args, "silent_brief", False) else {}
             if args.command == "preflight":
                 result = preflight(args.spec.parent.resolve(), spec,
                                    read_json(args.capabilities) if args.capabilities else {}, args.ffmpeg, args.ffprobe)
             elif args.command == "previews":
                 result = {"frames": preview_frames(spec), "scope": "sample plan, not playback evidence"}
             elif args.command == "media-probe":
-                result = check_media(args.video, spec, args.ffmpeg, args.ffprobe)
+                result = check_media(args.video, spec, args.ffmpeg, args.ffprobe, **media_options)
                 result["scope"] = ("Technical-only media diagnostics; not a production gate. "
                                    "Bridge mapping/reviews still required via media-check.")
             else:
@@ -356,11 +438,11 @@ def main():
                 if not gate["valid"] or mapping_errors:
                     result = {"valid": False, "errors": gate["errors"] + mapping_errors, "bridge_gate": gate}
                 else:
-                    result = check_media(args.video, spec, args.ffmpeg, args.ffprobe)
+                    result = check_media(args.video, spec, args.ffmpeg, args.ffprobe, **media_options)
                     result["bridge_gate"] = gate
-        print(json.dumps(result, indent=2, ensure_ascii=False))
+        print(json.dumps(result, indent=2, ensure_ascii=args.command == "cut-check"))
         return 1 if result.get("valid") is False or result.get("ready_to_attempt") is False else 0
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         print(json.dumps({"error": str(error)}), file=sys.stderr)
         return 1
 

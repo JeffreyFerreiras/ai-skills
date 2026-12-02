@@ -59,12 +59,25 @@ test. Supply `--capabilities capabilities.json` for host-dependent evidence:
 Replace a status with `available` only with concrete evidence. Record measured
 GPU/RAM headroom and disk needs, a working selected voice, and the chosen
 alignment precision. Use `evidence` to cite the episode record.
-Silent work omits voice, alignment, and listening checks. The helper reports
+Trackless silent work omits voice, alignment, and listening checks. When a
+silent brief delivers an audio stream, verify sound-enabled listening coverage
+at the cut gate. A measurement of digital silence can support that review.
+For an explicitly silent brief, pass `--silent-brief` to `media-probe` and,
+when applicable, `media-check` to allow digital silence on an audio stream.
+The default requires finite loudness and true-peak readings for every audio
+stream, including music and effects in non-narrated work.
+The helper reports
 supplied evidence and disk space, and returns exit 1 for unresolved items. It
 does not verify the declared observations, clear a production gate, or prevent
 independent plan work.
 
 ### Reviewer dispatch and media coverage
+
+Use the [cut contract](cut-review.md) and `video_project.py cut-check` to bind
+the lesson opening, scene actions and applicable laptop opening to the exact
+playable candidate. Obtain its independent verdicts and validate their
+records before advancement. The rough stage accepts a frozen playable editor
+snapshot or an export. The final stage requires the exact export.
 
 Apply these fields during [focused preflight](production-preflight.md). Record
 each status for the capability actually observed on the current host and surface.
@@ -104,9 +117,9 @@ reviews. It needs no bridge record. When a bridge is selected, run the combined
 bound, per the [story bridge contract](story-bridge-contract.md). It requires actual
 implementation, encoded samples and distinct independent story verdicts, including
 blind interpretation before intent. The media-check CLI rejects a missing record or
-mismatched story/timeline/video evidence. Without a selected bridge, the probe plus
-normal independent encoded final review covers release; a
-probe pass leaves visual quality, perceptual listening, and cue/content
+mismatched story/timeline/video evidence. With or without a selected bridge,
+verify `cut-check --reviews` alongside normal independent encoded final review.
+A probe pass leaves visual quality, perceptual listening, and cue/content
 alignment pending. It never approves production. Direct
 `check_media` calls used by technical fixtures remain technical checks only.
 
