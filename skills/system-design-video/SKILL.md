@@ -31,7 +31,7 @@ continuation of that series, follow
 and check every box in [READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt](references/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt)
 before showing a sample or a master. The same checklist lives at
 `/workspace/brand/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt`. Every master must
-also pass the TikTok safe-zone check (`measured` profile, `check_safe_zone.py`;
+also pass the TikTok safe-zone check (`final` profile, the documented default, `check_safe_zone.py`;
 see the series reference). That series already selects the chalk treatment, the Jeffrit bust, and a default end card. Do
 not ask for a style. Its length, loudness, narration, sample, cover, caption,
 and delivery rules override the general defaults where that reference says so.

@@ -129,17 +129,20 @@ scene content above y 1560) and the old "marks inside x < 912" limit are retired
 that area is under TikTok's username and caption block, and x < 912 is replaced
 by the safe-zone profile.
 
-TikTok safe zone (standing rule from Jeffrey, 2026-12-01). Use the `measured`
-profile in `/workspace/brand/tiktok-safe-zone/` (`SAFE-ZONE.md`, `safe_zone.json`,
+TikTok safe zone (standing rule from Jeffrey, 2026-12-01; corrected 10:38 PM
+America/New_York the same day). Use the `final` profile, which is the documented
+default, in `/workspace/brand/tiktok-safe-zone/` (`SAFE-ZONE.md`, `safe_zone.json`,
 `overlay.png`, `check_safe_zone.py`). Text, code, captions, labels, key diagram
-parts and faces stay inside x 123 to 957 and y 249 to 1404, and out of the
-right-side icon rail (x 833 to 1080, y 941 to 1404). Captions sit at about y 1250
-to 1390, at most 710 px wide, left of the rail. Only background chalk texture and
-faint lighting may enter the keep-out areas. Run
-`python3 /workspace/brand/tiktok-safe-zone/check_safe_zone.py MASTER.mp4 --profile measured --exempt END_START-END_END`
-on every final master; zero violations outside the end card. The reference
-renderers' `y1<1560` caption-band asserts predate this rule and need updating
-before reuse.
+parts and faces stay inside x 123 to 957 and y 249 to 1260, and out of the
+right-side icon rail (x 780 to 1080, y 840 to 1260). Captions sit at about y 1090
+to 1236, at most 657 px wide (x 123 to 780). Only background chalk texture and
+faint lighting may enter the keep-out areas. The earlier `measured` profile
+(y 249-1404, rail x 833-1080, y 941-1404, captions at about y 1250-1390 and 710 px)
+is superseded; Jeffrey said the ad template works fine. Run
+`python3 /workspace/brand/tiktok-safe-zone/check_safe_zone.py MASTER.mp4 --profile final --exempt END_START-END_END`
+on every final master; zero violations outside the end card. The checker's
+default profile is already `final`. The reference renderers' `y1<1560`
+caption-band asserts predate this rule and need updating before reuse.
 
 C# cards use a real lexer (the reference uses Pygments `CSharpLexer`), whole tokens, and monospace positions. Lines stay at or under 34 characters. Let the viewer read the code. Do not shrink the card to win back time. Type the code in as it is spoken.
 
@@ -206,7 +209,7 @@ Do not use em dashes. Do not invent metrics.
 
 Run these on the encoded master before delivery. Write `QA-REPORT.md` and `SHA256SUMS`. Record SHA-256 hashes of the delivered master, report, and any cover or caption included in the package.
 
-- Automatic frame checks from the renderer: no scene or track labels, no limbs, captions and content inside the TikTok safe zone (measured profile), and the causal state checks for that episode. Keep a known-bad fixture that the check must reject. [Diagram QA](diagram-qa.md) is the geometry and code-card procedure.
+- Automatic frame checks from the renderer: no scene or track labels, no limbs, captions and content inside the TikTok safe zone (final profile, the documented default), and the causal state checks for that episode. Keep a known-bad fixture that the check must reject. [Diagram QA](diagram-qa.md) is the geometry and code-card procedure.
 - Contact sheet of the encode.
 - Phone-size frames at 360x640 across the episode, including code, the laptop, a failure, the fix, and the actual ending.
 - A strip of every transition, including the laptop close and end-card crossfade when used.

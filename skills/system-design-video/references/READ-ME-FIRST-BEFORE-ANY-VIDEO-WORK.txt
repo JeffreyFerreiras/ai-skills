@@ -52,9 +52,9 @@ VISUALS (the regressions: check twice)
 [ ] Labels explain the current action and clear as the scene advances
 [ ] Style matches the chosen references; keep a consistent visual theme
 [ ] No sudden zooms or scale jumps; camera moves are smooth and motivated
-[ ] Every scene balanced: content group centered horizontally within the safe zone (x 123-957 above y 941, x 123-833 below it), not shoved left by the bust slot
-[ ] TIKTOK SAFE ZONE, 'measured' profile (brand/tiktok-safe-zone/SAFE-ZONE.md, safe_zone.json, overlay.png): all text, code, captions, labels, key diagram parts and faces inside x 123-957, y 249-1404, and out of the right-side icon rail (x 833-1080, y 941-1404). Only background chalk texture and faint lighting (luminance 140 or lower, no saturated strokes) in the keep-out areas
-[ ] Narration captions sit at about y 1250-1390 and at most 710 px wide, left of the rail (x 123-833); nothing important at y 1404 or lower. The old caption band at y 1560-1770 and the old 'marks inside x < 912' rule are RETIRED
+[ ] Every scene balanced: content group centered horizontally within the safe zone (x 123-957 above y 840, x 123-780 below it), not shoved left by the bust slot
+[ ] TIKTOK SAFE ZONE, 'final' profile (the documented default; brand/tiktok-safe-zone/SAFE-ZONE.md, safe_zone.json, overlay.png): all text, code, captions, labels, key diagram parts and faces inside x 123-957, y 249-1260, and out of the right-side icon rail (x 780-1080, y 840-1260). Only background chalk texture and faint lighting (luminance 140 or lower, no saturated strokes) in the keep-out areas. The earlier 'measured' profile (y 249-1404, rail x 833-1080, y 941-1404) is SUPERSEDED
+[ ] Narration captions sit at about y 1090-1236 and at most 657 px wide (x 123-780); nothing important at y 1260 or lower. The old caption band at y 1560-1770, the old 'marks inside x < 912' rule, and the briefly used 'measured' caption band (y 1250-1390, 710 px) are RETIRED
 
 SOUND (the regressions: check twice)
 [ ] SOUND EFFECTS PRESENT: chalk writes, code type-in ticks,
@@ -77,7 +77,7 @@ DELIVERY (all in one go, without being asked)
 [ ] Reviewer findings are verified on the encoded frames BEFORE a repair is spent: decode the exact timestamp, then every frame in a tight window around it, and save crops. If every frame passes, dispute the finding with the crops and do not use a repair slot. A mid-type prefix or a scene crossfade is not an overflow or a jump
 [ ] Video · Senior Engineer frame-checks the encoded master (cards, highlights, overlay marks, chips), not only the code text
 [ ] Independent review by Video · Reviewer (fresh eyes, full playback) passed BEFORE sending to Jeffrey. Self-QA by the maker does not count.
-[ ] SAFE-ZONE GATE: run `python3 /workspace/brand/tiktok-safe-zone/check_safe_zone.py FINAL_MASTER.mp4 --profile measured --exempt END_START-END_END` on every final master. Zero violations outside the Jeffrit end card (exempt only that range, by timestamp). Attach the report to the QA report
+[ ] SAFE-ZONE GATE: run `python3 /workspace/brand/tiktok-safe-zone/check_safe_zone.py FINAL_MASTER.mp4 --profile final --exempt END_START-END_END` on every final master (`final` is the documented default). Zero violations outside the Jeffrit end card (exempt only that range, by timestamp). Attach the report to the QA report
 [ ] Clean master (never the review copy)
 [ ] TikTok cover: art inside y 240-1670 of the 1080x1920 file (centered 1080x1440 band, bottom 250 px clear); no right-rail clearance needed (the cover is a grid/search thumbnail); verify with check_safe_zone.py --cover
 [ ] Female-voice episode: wife bust on the cover too
