@@ -59,7 +59,9 @@ test. Supply `--capabilities capabilities.json` for host-dependent evidence:
 Replace a status with `available` only with concrete evidence. Record measured
 GPU/RAM headroom and disk needs, a working selected voice, and the chosen
 alignment precision. Use `evidence` to cite the episode record.
-Silent work omits voice, alignment, and listening checks. The helper reports
+Silent work omits voice and alignment. Check the delivered streams during
+media review. A silent brief with an audio track still needs a full-span
+sound-enabled listen for that track. The helper reports
 supplied evidence and disk space, and returns exit 1 for unresolved items. It
 does not verify the declared observations, clear a production gate, or prevent
 independent plan work.
@@ -69,6 +71,9 @@ independent plan work.
 Use the [cut contract](cut-review.md) and `video_project.py cut-check` to bind
 the lesson opening, scene actions and applicable laptop opening to the exact
 playable candidate. Verify its independent cut verdicts before advancement.
+Use `--sample-bundle` for named sample excerpts, `--editor-manifest` for
+an ordinary rough timeline, and `--native-editor-receipt` for a verified
+project-native revision. Rendered finals use the exact delivery file.
 
 Apply these fields during [focused preflight](production-preflight.md). Record
 each status for the capability actually observed on the current host and surface.
@@ -89,7 +94,10 @@ each status for the capability actually observed on the current host and surface
   and hash, playback surface and speed, actual played and heard intervals, and
   any gaps. Stage evidence must cover the current revision and the intervals
   that stage requires. List a probe, decode, sampled frames and ASR as their
-  own diagnostics. They and named dispatch provide no perceptual coverage.
+  own diagnostics. Final approval requires a separate independent reviewer
+  to watch the exact export continuously at 1× with its delivered sound,
+  cite timecoded observations and record the export SHA-256. If the runtime
+  cannot present full audiovisual playback, keep that verdict pending.
 
 Use the evidence in the existing stage reservation. Missing required coverage
 leaves the applicable verdict pending.
@@ -110,6 +118,7 @@ implementation, encoded samples and distinct independent story verdicts, includi
 blind interpretation before intent. The media-check CLI rejects a missing record or
 mismatched story/timeline/video evidence. With or without a selected bridge,
 verify `cut-check --reviews` alongside normal independent encoded final review.
+Retain its `reviews_sha256` with the submitted verdicts for that exact candidate.
 A probe pass leaves visual quality, perceptual listening, and cue/content
 alignment pending. It never approves production. Direct
 `check_media` calls used by technical fixtures remain technical checks only.
@@ -123,6 +132,12 @@ audio track's integrated loudness and true peak. It defaults to the documented
 listening and cue/content alignment pending. Destination-specific targets and
 declared end holds need the project's own checks. It does not normalize audio or
 claim that a matching duration proves synchronization.
+
+For an explicitly silent, non-narrated brief, `media-probe` and `media-check`
+accept `--silent-brief` to allow digital silence when both integrated loudness
+and true peak read `-inf`. The flag leaves the independent listening verdict
+pending. Use the [cut review contract](cut-review.md#verify-the-independent-verdicts)
+for per-stream listening receipts and timestamped sound observations.
 
 ## Artifact manifests and durable receipts
 

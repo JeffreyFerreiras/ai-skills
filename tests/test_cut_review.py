@@ -52,7 +52,10 @@ class CutReviewTests(unittest.TestCase):
             "schema_version": 1, "format": "jeffrit-chalk", "scope": "full", "audio": "narrated",
             "production_document": {"path": self.script.name, "sha256": file_hash(self.script)},
             "writer_id": "writer", "director_id": "director", "resolution_scene": "payoff",
-            "opening": {"mechanism": "cooperative cancellation", "walkthrough_scene": "timer",
+            "comprehension_questions": {"actor": "Who checks for cancellation?", "choice": "Why share the signal?",
+                                        "consequence": "What happens at the next station?"},
+            "opening": {"mechanism": "cooperative cancellation", "action": "The lid opens to reveal the request.",
+                        "walkthrough_scene": "timer",
                         "definition": {"line": 1, "quote": definition},
                         "objective": {"line": 2, "quote": objective},
                         "walkthrough": {"line": 3, "quote": walkthrough}},
@@ -81,7 +84,8 @@ class CutReviewTests(unittest.TestCase):
 
     def evidence(self, stage="encoded", frame_count=60):
         _, _, geometry, transitions, targeted, editorial_frame = cut_review.check_timing(self.plan, self.timing, stage, frame_count)
-        return {"candidate_digest": "current", "stage": stage, "media": {"frame_count": frame_count}, "editorial_frame": editorial_frame,
+        return {"candidate_digest": "current", "stage": stage,
+                "media": {"frame_count": frame_count, "has_audio": self.plan["audio"] != "silent"}, "editorial_frame": editorial_frame,
                 "scene_seconds": {row["id"]: (row["end"] - row["start"]) / 30 for row in self.timing["scenes"]},
                 "timing": self.timing, "geometry_frames": geometry,
                 "transition_windows": transitions, "targeted_checks": targeted}
@@ -91,17 +95,29 @@ class CutReviewTests(unittest.TestCase):
         def verdict(role):
             return {"reviewer_id": role, "candidate_digest": evidence["candidate_digest"], "decision": "APPROVE"}
 
+        timing = evidence["timing"]
+        last = evidence["media"]["frame_count"] - 1
+        scenes = timing.get("scenes", [])
+        layouts = (timing.get("excerpt_scenes") if evidence["stage"] == "sample" else scenes) or [{"start": 0}]
         reviews = {
-            "visual": {**verdict("visual"), "distinct_compositions_accepted": True,
-                       "hands_free_physical_laptop": True, "laptop_intro": self.plan.get("laptop_intro"),
-                       "layout_checks": [{"frames": [scene["start"]],
+            "visual": {**verdict("visual"), "distinct_compositions_accepted": True, "phone_size_inspected": True,
+                       "phone_review_files": evidence.get("phone_review_files", {}),
+                       "hands_free_physical_laptop": True,
+                       "laptop_intro": {name: {"frames": [frame], "observation": self.plan["laptop_intro"][name]}
+                                        for name, frame in zip(cut_review.LAPTOP_PHASES, timing.get("laptop_intro", []))
+                                        if "laptop_intro" in self.plan},
+                       "layout_checks": [{"frames": [scene["start"]], "subject": "The orange request stays legible.",
+                                          "motion": "The next station lights up as work arrives.",
+                                          "balance": "The request and clock are spaced apart.",
+                                          "caption_area": "The labels clear the subtitle band.",
                                           "observation": "The focal object is in balance with its surroundings."}
-                                         for scene in self.timing["scenes"]],
+                                         for scene in layouts],
                        "scenes": {scene["id"]: {"observed_composition_id": f"observed-{index}",
                                                 "observed_composition": scene["composition"],
                                                 "observed_action": scene["action"],
+                                                "action_frames": row["action"],
                                                 "contribution_to_brief": scene["purpose"]}
-                                  for index, scene in enumerate(self.plan["scenes"])}},
+                                  for index, (scene, row) in enumerate(zip(self.plan["scenes"], scenes))}},
             "editorial": {**verdict("editorial"),
                           "progression": {"frames": [10, 47], "observation": "The failed request motivates the replay."},
                           "pacing": {"frames": [30, 39], "observation": "The budget remains readable during the handoff."},
@@ -113,14 +129,35 @@ class CutReviewTests(unittest.TestCase):
                                               for frame in evidence["geometry_frames"]],
                           "transition_checks": [{"frames": frames, "observation": "Only one pin and one state label appear."}
                                                 for frames in evidence["transition_windows"]]},
-            "beginner": {**verdict("beginner"), "opening_source": "heard_encoded_speech",
-                         "definition": self.plan["opening"]["definition"]["quote"],
-                         "objective": self.plan["opening"]["objective"]["quote"],
-                         "first_action": "The lid rises.", "walkthrough_handoff": "Cut to the caller's clock."},
-            "playback": {**verdict("playback"), "coverage": "continuous_1x_picture_and_sound",
+            "beginner": {**verdict("beginner"), "answered_before_brief": True, "opening_source": "heard_encoded_speech"},
+            "playback": {**verdict("playback"), "coverage": ("continuous_1x_picture_and_sound" if evidence["media"]["has_audio"]
+                                                            else "continuous_1x_picture"),
+                         "played_frames": [0, last], "playback_observation": {"frames": [last], "observation": "The ending resolves."},
+                         "answered_before_brief": True,
+                         "narration_continuity": {"frames": [7, 12], "observation": "The phrase continues cleanly into the next shot."},
+                         "comprehension_answers": {key: {"question": self.plan["comprehension_questions"][key],
+                                                       "frames": [frame], "observation": answer}
+                                                   for key, frame, answer in (
+                                                       ("actor", 10, "The running worker checks."),
+                                                       ("choice", 20, "Each worker learns the caller has left."),
+                                                       ("consequence", 35, "The next station stays idle."))},
                          "sound_effects_accepted": True,
                          "sound_effects": [{"frames": [1, 4], "observation": "Lid motion has an audible hinge sound."}]},
         }
+        if (("editor_manifest_digest" in evidence or "excerpt_id" in evidence)
+                and not (evidence.get("targeted_checks") or evidence["geometry_frames"] or evidence["transition_windows"])):
+            reviews["technical"]["frame_observation"] = {
+                "frames": [evidence["editorial_frame"]], "observation": "The focal object clears the lower caption band."}
+        if "video_sha256" in evidence and evidence["stage"] == "encoded":
+            reviews["playback"]["export_sha256"] = evidence["video_sha256"]
+        if "opening" in timing:
+            opening = timing["opening"]
+            reviews["beginner"].update(
+                definition={"frames": opening["definition"], "observation": "The voice introduces a stop signal.",
+                            "plain_language": "Running work can check if it should stop."},
+                objective={"frames": opening["objective"], "observation": "I expect to see how work learns the caller left."},
+                first_action={"frames": opening["first_action"], "observation": "The lid rises."},
+                walkthrough_handoff={"frames": [opening["walkthrough"]], "observation": "Cut to the caller's clock."})
         if "editor_manifest_digest" in evidence:
             reviews["technical"]["editor_preview"] = {**self.timing["editor_preview"], "inputs_checked": "Active editor files."}
             if "native_revision" in evidence:
@@ -403,8 +440,9 @@ class CutReviewTests(unittest.TestCase):
     def make_video(self, duration=6, name="cut.mp4"):
         ffmpeg, ffprobe = self.media_tools()
         video = self.project / name
+        audio = [] if self.plan["audio"] == "silent" else ["-f", "lavfi", "-i", f"sine=frequency=440:duration={duration}"]
         subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-f", "lavfi", "-i", f"testsrc2=size=96x96:rate=10:duration={duration}",
-                        "-f", "lavfi", "-i", f"sine=frequency=440:duration={duration}", "-c:v", "mpeg4", str(video)], check=True)
+                        *audio, "-c:v", "mpeg4", str(video)], check=True)
         return str(video), ("--ffmpeg", ffmpeg, "--ffprobe", ffprobe)
 
     def encoded_args(self, stage="encoded", duration=6):
@@ -417,6 +455,108 @@ class CutReviewTests(unittest.TestCase):
                  for name in names}
         return self.write("receipt.json", {"project": str(self.project), "revision": "r17",
                                            "revision_file": "revision.txt", "files": files})
+
+    def test_silent_final_requires_full_listening_for_every_probed_audio_stream(self):
+        self.plan.update(format="visual-study", audio="silent")
+        picture, tools = self.make_video(name="picture.mp4")
+        ffmpeg, _ = self.media_tools()
+        final = self.project / "two-tracks.mp4"
+        args = (self.write("plan.json", self.plan), "--stage", "encoded", "--timing", self.write("timing.json", self.timing),
+                "--video", str(final), *tools)
+        silence = "anullsrc=r=48000:cl=mono:d=6"
+        heard = {"frames": [0, 59], "confirmed_silent": True, "observation": "Simulated full-track silence review."}
+        for alternate in ("sine=frequency=440:duration=6", silence):
+            subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-y", "-i", picture, "-f", "lavfi", "-i", silence,
+                            "-f", "lavfi", "-i", alternate, "-map", "0:v", "-map", "1:a", "-map", "2:a",
+                            "-c:v", "copy", "-c:a", "aac", "-disposition:a:0", "default", "-disposition:a:1", "0",
+                            str(final)], check=True, timeout=30)
+            capture = self.cli(*args)
+            self.assertEqual(0, capture.returncode, capture.stderr)
+            evidence = json.loads(capture.stdout)["evidence"]
+            self.assertEqual([1, 2], evidence["media"]["audio_streams"])
+            reviews = self.reviews(evidence)
+            del reviews["beginner"]
+            playback = reviews["playback"]
+            playback["silence_check"] = heard
+            blocked = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+            self.assertEqual(1, blocked.returncode)
+            self.assertIn("each probed audio stream index", blocked.stderr)
+        del playback["silence_check"]
+        for indexes in (("1",), ("0", "1"), ("1", "2", "3")):
+            with self.subTest(indexes=indexes):
+                playback["silence_checks"] = dict.fromkeys(indexes, heard)
+                blocked = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+                self.assertIn("each probed audio stream index", blocked.stderr)
+        alternate_heard = dict(heard, frames=[1, 59], observation="Simulated listening to the alternate track.")
+        playback["silence_checks"] = {"1": heard, "2": alternate_heard}
+        blocked = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+        self.assertIn("complete sound-enabled playback", blocked.stderr)
+        alternate_heard["frames"] = [0, 59]
+        passed = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+        self.assertEqual(0, passed.returncode, passed.stderr)
+        self.assertTrue(json.loads(passed.stdout)["cut_review_records_valid"])
+
+        # Both indexed reviews cover the picture, but the alternate now keeps playing
+        # a tone for two seconds beyond the frame range they can attest.
+        subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-y", "-i", picture, "-f", "lavfi", "-i", silence,
+                        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=2",
+                        "-filter_complex", "[1:a][2:a]concat=n=2:v=0:a=1[extra]", "-map", "0:v", "-map", "1:a",
+                        "-map", "[extra]", "-c:v", "copy", "-c:a", "aac", str(final)], check=True, timeout=30)
+        for extra_args in ((), ("--reviews", str(self.project / "reviews.json"))):
+            rejected = self.cli(*args, *extra_args)
+            self.assertEqual(1, rejected.returncode)
+            self.assertIn("Audio stream 2 extends outside the picture presentation interval", rejected.stderr)
+
+    def test_rendered_opening_binds_reviewers_actual_frames_in_singles_and_named_bundle(self):
+        ffmpeg, ffprobe = self.media_tools()
+        self.plan["format"] = "lesson"
+        video = self.project / "held-opening.mp4"
+        picture = ("color=black:size=96x96:rate=10:duration=0.4[a];"
+                   "testsrc2=size=96x96:rate=10:duration=5.6[b];[a][b]concat=n=2:v=1:a=0")
+        subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-f", "lavfi", "-i", picture, "-f", "lavfi", "-i",
+                        "sine=frequency=440:duration=6", "-c:v", "libx264", "-qp", "0", str(video)], check=True, timeout=30)
+        plan = self.write("plan.json", self.plan)
+        media_tools = ("--ffmpeg", ffmpeg, "--ffprobe", ffprobe)
+        timing = self.write("timing.json", self.timing)
+
+        def assert_opening_pair(args, excerpt=None):
+            capture = self.cli(*args)
+            self.assertEqual(0, capture.returncode, capture.stderr)
+            bound = json.loads(capture.stdout)["evidence"]
+            if excerpt is None:
+                evidence = bound
+                reviews = self.reviews(evidence)
+                action = reviews["beginner"]["first_action"]
+            else:
+                evidence = bound["excerpts"][excerpt]
+                reviews = {name: self.reviews(clip) for name, clip in bound["excerpts"].items()}
+                del reviews["other"]["beginner"]
+                action = reviews[excerpt]["beginner"]["first_action"]
+            self.assertNotEqual(evidence["samples"]["0"]["sha256"], evidence["samples"]["7"]["sha256"])
+            self.assertNotIn("1", evidence["samples"])
+            action["frames"] = [1, 2]
+            blocked = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+            self.assertEqual(1, blocked.returncode)
+            self.assertIn("opening action frames show identical pictures", blocked.stderr)
+            action.update(frames=[2, 5], observation="The black field gives way to a colored pattern.")
+            passed = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+            self.assertEqual(0, passed.returncode, passed.stderr)
+            result = json.loads(passed.stdout)
+            self.assertTrue(result["cut_review_records_valid"])
+            self.assertEqual(bound["candidate_digest"], result["evidence"]["candidate_digest"])
+
+        for stage in ("sample", "rough", "encoded"):
+            with self.subTest(stage=stage):
+                assert_opening_pair((plan, "--stage", stage, "--video", str(video), "--timing", timing, *media_tools))
+        other, _ = self.make_video(name="moving-pattern.mp4")
+        self.plan["sample_excerpts"] = {
+            "other": {"video": Path(other).name, "opening": False, "checks": []},
+            "held": {"video": video.name, "opening": True, "checks": []}}
+        self.write("plan.json", self.plan)
+        bundle = {"other": {"video": {"path": Path(other).name, "sha256": file_hash(Path(other))}, "timing": {}},
+                  "held": {"video": {"path": video.name, "sha256": file_hash(video)}, "timing": self.timing}}
+        assert_opening_pair((plan, "--stage", "sample", "--sample-bundle", self.write("bundle.json", bundle), *media_tools),
+                            excerpt="held")
 
     def test_sparse_sample_empty_optional_maps_and_gap_continuity(self):
         self.plan.update(format="visual-study", scope="sample", audio="silent")
@@ -542,6 +682,10 @@ class CutReviewTests(unittest.TestCase):
                 verified = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
                 self.assertEqual(0, verified.returncode, verified.stderr)
                 self.assertTrue(json.loads(verified.stdout)["independent_cut_verdicts_verified"])
+                del reviews["body"]["technical"]["frame_observation"]
+                unobserved = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+                self.assertEqual(1, unobserved.returncode)
+                self.assertIn("technical frame observation", unobserved.stderr)
             bundle["body"]["timing"] = {}
             self.write("bundle.json", bundle)
             omitted_map = self.cli(*args)
@@ -681,7 +825,7 @@ class CutReviewTests(unittest.TestCase):
             reviews = self.reviews(evidence)
             del reviews["beginner"]
             technical = reviews.pop("technical")
-            reviews["visual"]["layout_checks"] = [{"frames": [5], "observation": "The clock is centered."}]
+            reviews["visual"]["layout_checks"][0].update(frames=[5], observation="The clock is centered.")
             reviews["editorial"]["progression"]["frames"] = [5, 25]
             reviews["playback"]["coverage"] = "continuous_1x_picture"
             result = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
@@ -1141,6 +1285,111 @@ class CutReviewTests(unittest.TestCase):
             scene["contribution_to_brief"] = "The change in silhouette establishes the new focal point."
         cut_review.check_reviews(self.plan, evidence, verdicts)
 
+    def test_log_compaction_lesson_can_teach_with_one_stable_layout(self):
+        ffmpeg, ffprobe = self.media_tools()
+        words = ("Compaction keeps the latest value for each key.", "Watch the cleaner discard an older price.",
+                 "Replay reads the surviving price.")
+        self.script.write_text("\n".join(words), encoding="utf-8")
+        self.plan["production_document"]["sha256"] = file_hash(self.script)
+        shot = {"id": "log", "composition": "One fixed row of price cards", "action": "The older card disappears.",
+                "purpose": "Show which value replay can recover."}
+        self.plan.update(format="lesson", scenes=[shot], resolution_scene="log")
+        del self.plan["laptop_intro"], self.timing["laptop_intro"]
+        opening = {"mechanism": "log compaction", "action": shot["action"], "walkthrough_scene": "log"}
+        opening.update({key: {"line": i + 1, "quote": words[i]} for i, key in enumerate(cut_review.OPENING_FIELDS)})
+        self.plan["opening"] = opening
+        questions = {"actor": "Who removes the older price?", "choice": "Why retain the newer price?",
+                     "consequence": "What can a replay recover?"}
+        self.plan["comprehension_questions"] = questions
+        self.timing["scenes"] = self.timing["excerpt_scenes"] = [{"id": "log", "start": 0, "end": 60, "action": [0, 7]}]
+        picture = ("color=black:size=96x96:rate=10:duration=6,"
+                   "drawbox=x=8:y=24:w=32:h=24:c=gray:t=fill:enable='lt(t,0.5)',"
+                   "drawbox=x=56:y=24:w=32:h=24:c=blue:t=fill")
+        video = self.project / "log.mp4"
+        subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi", "-i", picture, "-f", "lavfi", "-i",
+                        "sine=frequency=440:duration=6", "-c:v", "libx264", "-qp", "0", str(video)], check=True, timeout=30)
+        plan = self.write("plan.json", self.plan)
+        timing = self.write("timing.json", self.timing)
+        for stage in ("sample", "rough", "encoded"):
+            args = (plan, "--stage", stage, "--video", str(video), "--timing", timing, "--ffmpeg", ffmpeg, "--ffprobe", ffprobe)
+            capture = self.cli(*args)
+            self.assertEqual(0, capture.returncode, capture.stderr)
+            evidence = json.loads(capture.stdout)["evidence"]
+            reviews = self.reviews(evidence)
+            visual = reviews["visual"]
+            del visual["distinct_compositions_accepted"], visual["hands_free_physical_laptop"], visual["laptop_intro"]
+            visual["layout_checks"] = [{"frames": [2, 6], "subject": "Gray older and blue current records share a row.",
+                                        "motion": "The older record disappears while the newer one stays.",
+                                        "balance": "The gap makes the removed value easy to locate.",
+                                        "caption_area": "Both cards clear the bottom subtitle area.",
+                                        "observation": "The blue card keeps its position throughout."}]
+            for check in reviews["technical"]["transition_checks"]:
+                check["observation"] = "The surviving blue record stays visible at the teaching handoff."
+            beginner = reviews["beginner"]
+            beginner["definition"].update(plain_language="An overwritten value can go.", observation="The voice describes replacing a price.")
+            beginner["objective"]["observation"] = "I expect to see which price the cleaner keeps."
+            beginner["first_action"]["observation"] = "The gray card disappears and the blue card stays."
+            beginner["walkthrough_handoff"]["observation"] = "Replay starts from the remaining price."
+            for key, description in (("progression", "The disappearance explains the gap."),
+                                     ("pacing", "Both cards remain visible long enough to compare."),
+                                     ("ending_or_handoff", "The blue record survives replay.")):
+                reviews["editorial"][key]["observation"] = description
+            # Narration and comprehension are synthetic receipts; the encoded sound is a test tone.
+            playback = reviews["playback"]
+            del playback["sound_effects_accepted"], playback["sound_effects"]
+            playback["narration_continuity"]["observation"] = "The phrase about retention flows into the replay example."
+            playback["playback_observation"]["observation"] = "The current price stays visible through the ending."
+            for key, answer in (("actor", "The log cleaner."), ("choice", "The newer record gives the current price."),
+                                ("consequence", "Replay recovers that newer price.")):
+                playback["comprehension_answers"][key]["observation"] = answer
+            approved = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+            self.assertEqual(0, approved.returncode, approved.stderr)
+            self.assertTrue(json.loads(approved.stdout)["cut_review_records_valid"])
+            if stage == "encoded":
+                self.assertEqual(file_hash(video), playback["export_sha256"])
+                playback["played_frames"] = [0, 56]
+                blocked = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+                self.assertIn("first through the last frame", blocked.stderr)
+
+    def test_one_scene_editor_study_requires_technical_without_targeted_or_join_checks(self):
+        shot = self.plan["scenes"][0]
+        self.plan.update(format="visual-study", audio="silent", scenes=[shot], resolution_scene=shot["id"])
+        timeline = self.project / "timeline.jsx"
+        timeline.write_text("export default 'study';")
+        self.timing = {"scenes": [{"id": shot["id"], "start": 0, "end": 60, "action": [0, 7]}],
+                       "resolution_frame": 55, "editor_preview": {"timeline": timeline.name, "composition": "Study",
+                       "active_inputs": [timeline.name], "fps": 10, "frame_count": 60, "has_audio": False}}
+        plan = self.write("plan.json", self.plan)
+        timing = self.write("timing.json", self.timing)
+        manifest = video_project.snapshot(self.project, ["plan.json", "timing.json", self.script.name, timeline.name],
+                                          self.plan)
+        args = (plan, "--stage", "rough", "--timing", timing, "--editor-manifest", self.write("manifest.json", manifest))
+        capture = self.cli(*args)
+        self.assertEqual(0, capture.returncode, capture.stderr)
+        evidence = json.loads(capture.stdout)["evidence"]
+        self.assertEqual([], evidence["geometry_frames"])
+        self.assertEqual([], evidence["transition_windows"])
+        self.assertEqual({}, evidence["targeted_checks"])
+        reviews = self.reviews(evidence)
+        del reviews["beginner"]
+        passed = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+        self.assertEqual(0, passed.returncode, passed.stderr)
+        self.assertTrue(json.loads(passed.stdout)["cut_review_records_valid"])
+        technical = reviews["technical"]
+        del technical["frame_observation"]
+        for case, observation in (("absent", None), ("outside", {"frames": [60], "observation": "Past the cut."}),
+                                  ("missing condition", {"frames": [55]})):
+            with self.subTest(technical_observation=case):
+                if observation is not None:
+                    technical["frame_observation"] = observation
+                blocked = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+                self.assertEqual(1, blocked.returncode)
+                self.assertIn("technical frame observation", blocked.stderr)
+        del reviews["technical"]
+        missed = self.cli(*args, "--reviews", self.write("reviews.json", reviews))
+        self.assertEqual(1, missed.returncode)
+        self.assertIn("Missing required cut review verdicts", missed.stderr)
+
     def test_native_rough_editor_receipt_checks_the_resolved_link_and_live_revision(self):
         with tempfile.TemporaryDirectory() as asset_directory:
             link = self.project / "shared"
@@ -1149,6 +1398,7 @@ class CutReviewTests(unittest.TestCase):
             for directory in (original, replacement):
                 directory.mkdir()
                 (directory / "board.txt").write_bytes(b"active asset")
+                (directory / "captions.srt").write_bytes(b"1\n00:00:00,000 --> 00:00:01,000\nSignal")
 
             def link_directory(target):
                 if os.name == "nt":
@@ -1162,23 +1412,53 @@ class CutReviewTests(unittest.TestCase):
             timeline.write_text("export default 'shared/board.txt';", encoding="utf-8")
             revision = self.project / "native-revision.txt"
             revision.write_text("r17", encoding="utf-8")
+            caption = "shared/captions.srt"
+            self.plan["phone_review_files"] = {"rough": [caption]}
             self.timing["editor_preview"] = {"composition": "Lesson", "timeline": timeline.name, "fps": 10, "frame_count": 60,
                                              "active_inputs": [timeline.name, "shared/board.txt"]}
             plan = self.write("plan.json", self.plan)
             timing = self.write("timing.json", self.timing)
-            names = ["plan.json", "timing.json", self.script.name, revision.name, timeline.name, "shared/board.txt"]
+            names = ["plan.json", "timing.json", self.script.name, revision.name, timeline.name, "shared/board.txt", caption]
             files = {name: {"resolved": str((self.project / name).resolve()), "sha256": file_hash(self.project / name)}
                      for name in names}
             receipt = self.write("native.json", {"project": str(self.project), "revision": "r17",
                                                   "revision_file": revision.name, "files": files})
             args = (plan, "--timing", timing, "--native-editor-receipt", receipt)
+            plan_sha = file_hash(Path(plan))
+            frozen = self.cli(plan, "--stage", "plan")
+            self.assertEqual(0, frozen.returncode, frozen.stderr)
+
+            def rendered(stage):
+                with self.subTest(overlay_stage=stage):
+                    video, tools = self.make_video(name=f"{stage}.mp4")
+                    media = (plan, "--stage", stage, "--video", video, "--timing", timing, *tools)
+                    capture = self.cli(*media)
+                    self.assertEqual(0, capture.returncode, capture.stderr)
+                    clip = json.loads(capture.stdout)["evidence"]
+                    self.assertEqual({}, clip.get("phone_review_files", {}))
+                    verified = self.cli(*media, "--reviews", self.write("rendered-reviews.json", self.reviews(clip)))
+                    self.assertEqual(0, verified.returncode, verified.stderr)
+
+            rendered("sample")
             result = self.cli(*args, "--stage", "encoded")
             self.assertEqual(1, result.returncode)
             self.assertIn("requires --video", result.stderr)
             result = self.cli(*args, "--stage", "rough")
             self.assertEqual(0, result.returncode, result.stderr)
             evidence = json.loads(result.stdout)["evidence"]
+            self.assertEqual({caption: files[caption]["sha256"]}, evidence["phone_review_files"])
             verdicts = self.reviews(evidence)
+            self.assertNotIn(caption, verdicts["technical"]["editor_preview"]["active_inputs"])
+            for name in (caption, "unrequested.srt"):
+                bad = json.loads(Path(receipt).read_bytes())
+                if name == caption:
+                    del bad["files"][name]
+                else:
+                    bad["files"][name] = files[caption]
+                invalid = self.cli(plan, "--stage", "rough", "--timing", timing,
+                                   "--native-editor-receipt", self.write("bad-receipt.json", bad))
+                self.assertEqual(1, invalid.returncode)
+                self.assertIn("Native editor receipt must cover", invalid.stderr)
             verdicts["technical"]["editor_preview"]["native_revision"] = "r16"
             reviews = self.write("reviews.json", verdicts)
             result = self.cli(*args, "--stage", "rough", "--reviews", reviews)
@@ -1189,6 +1469,16 @@ class CutReviewTests(unittest.TestCase):
             result = self.cli(*args, "--stage", "rough", "--reviews", reviews)
             self.assertEqual(0, result.returncode, result.stderr)
             self.assertTrue(json.loads(result.stdout)["independent_cut_verdicts_verified"])
+            rendered("encoded")
+            self.assertEqual(plan_sha, file_hash(Path(plan)))
+            (original / "captions.srt").write_bytes(b"Revised captions")
+            self.assertIn(f"{caption}: project-native input bytes changed", self.cli(*args, "--stage", "rough").stderr)
+            refreshed = json.loads(Path(receipt).read_bytes())
+            refreshed["files"][caption]["sha256"] = file_hash(original / "captions.srt")
+            newer = self.write("newer.json", refreshed)
+            self.assertIn("stale cut evidence", self.cli(plan, "--stage", "rough", "--timing", timing,
+                                                         "--native-editor-receipt", newer, "--reviews", reviews).stderr)
+            (original / "captions.srt").write_bytes((replacement / "captions.srt").read_bytes())
             (original / "board.txt").write_bytes(b"changed")
             result = self.cli(*args, "--stage", "rough", "--reviews", reviews)
             self.assertEqual(1, result.returncode)

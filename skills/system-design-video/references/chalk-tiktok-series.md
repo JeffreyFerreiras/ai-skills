@@ -25,9 +25,9 @@ Move one stage at a time. Update the episode tracker at every stage, including a
 1. **Topic.** Read the tracker. Propose 3 options that are not repeats of the episodes named above, unless Jeffrey asks to revisit one. Say which one you recommend and why it can be taught in one concrete example. Wait for the choice.
 2. **Sourced script.** Write the script from official sources. For a .NET topic, start with Microsoft Learn. Include compiling C# for the bad path, the fix, and the trade-off the narration states. On-screen cards may be short excerpts. The episode still needs a program that compiles and exercises those claims. Run the independent script gate, then get Jeffrey's script approval. Do not generate narration before both.
 3. **Short sample.** Render the hook through the first problem beat only. Use the chosen voice, the real gaps, the chalk laptop, and the first causal failure. Stop before the fix. For transactional outbox, that beat is the crash and the lost event. Provide the sample for review before any full render.
-Before the short sample and before the full render, tick every box in [READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt](READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt) (also at `/workspace/brand/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt`). That checklist is mandatory. Two boxes that have been missed: at least six distinct scenes with real transitions and no single set held longer than about 20 seconds, and a real SFX pass (chalk writes, type-in ticks, transition whooshes, data hits, payoff hit, lid close, outro sting), audible but ducked under narration.
+   Before showing the sample, complete every applicable sample item in the mandatory [series checklist](READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt), also at `brand/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt` in the production workspace.
 
-4. **Full render.** Start only after the sample review. Retime the picture to the measured audio. Run the QA gates below on the encoded master.
+4. **Full render.** Start only after the sample review. Retime the picture to the measured audio. Use at least six materially distinct compositions with real transitions and hold no single set longer than about 20 seconds. Complete the full SFX pass, including chalk writes, type-in ticks, transition whooshes, data hits, the payoff hit, lid close and outro sting. Keep effects audible and duck them under narration. Run all master checklist items and the QA gates below on the actual encoded master before delivery.
 5. **Deliver.** Hand over the clean master, `QA-REPORT.md`, and `SHA256SUMS` with any posting assets in scope. When included, deliver the 1080x1920 cover and give the caption in its own message.
 6. **Publish.** Stop. Jeffrey uploads to TikTok himself. Delivery is not approval to publish. Do not upload, schedule, or post.
 7. **After publish.** Archive and clean working copies. Send lessons to the destinations Jeffrey has explicitly authorized.
@@ -56,7 +56,7 @@ Spoken words and on-screen code follow different spelling rules. Say the full na
 - Say "Entity Framework Core" the first time, then "Entity Framework". Do not say "EF Core".
 - Say "sequel" for SQL. The code keeps `SQL`.
 - Say "Save Changes" if that is the spoken form. The card keeps `SaveChangesAsync`.
-- Method and type names are spoken as their separate words, never blended into one word. Say "To List", "To List Async", "I Queryable", "I Enumerable", "To Query String". Do not feed the TTS a single-token spelling or a combined phoneme such as "tolist" or `[ToList](/tuːlˈɪst/)`. There must be a clear word boundary: speech-to-text writes two words, and the energy envelope has a visible dip between them. A short syllable break or glottal in the phonemes is fine. Do not over-separate the name into a robotic pause (a gap much past about 120 ms, or a hole of digital silence). This applies to every occurrence, including the JWT episode and the full narration.
+- Method and type names are spoken as their separate words, never blended into one word. Say "To List", "To List Async", "I Queryable", "I Enumerable", "To Query String". Do not feed the TTS a single-token spelling or a combined phoneme such as "tolist" or `/tuːlˈɪst/` for `ToList`. There must be a clear word boundary: speech-to-text writes two words, and the energy envelope has a visible dip between them. A short syllable break or glottal in the phonemes is fine. Do not over-separate the name into a robotic pause (a gap much past about 120 ms, or a hole of digital silence). This applies to every occurrence, including the JWT episode and the full narration.
 - Captions follow the spoken canonical narration, not the code identifiers.
 
 No em dashes and no en dashes in the script, captions, cover, on-screen text, or chat copy. Hyphens inside a word such as "at-least-once" are fine. The reference renderer rejects both dash characters in any string it draws.
@@ -115,7 +115,7 @@ encoded join.
 
 Chalk people are detailed and front-on. The on-screen developer follows the episode's voice. Do not paste a face onto another body. Place the bust beside the laptop, about 340 px wide in desk scenes and larger (about 1.5 to 1.75x) in sparse scenes so it fills the empty space, with no limbs. Bust size stays constant within a scene and the whole composition is centered.
 
-- Female voice (`af_bella`): use Jeffrey's wife's approved chalk busts, one bust per episode, cycling wife-1 → wife-2 → wife-3 → wife-1. The approved sources and the rotation pointer are in `/workspace/brand/wife-character/approved/` (see `ROTATION.md`). Composite the transparent cut-out (`wife-N-cutout.png`), not the rectangular source JPG. For wife-1, clean the faint pink and green streaky glow on her cheeks first and keep the likeness otherwise identical; the cleaned still and cut-out are `wife-1-cleaned.png` and `wife-1-cutout.png` next to the source. Do not overwrite the source JPGs.
+- Female voice (`af_bella`): use Jeffrey's wife's approved chalk busts, one bust per episode, cycling wife-1 → wife-2 → wife-3 → wife-1. The approved sources and the rotation pointer are in the production workspace's `brand/wife-character/approved/` (see `ROTATION.md`). Composite the transparent cut-out (`wife-N-cutout.png`), not the rectangular source JPG. For wife-1, clean the faint pink and green streaky glow on her cheeks first and keep the likeness otherwise identical; the cleaned still and cut-out are `wife-1-cleaned.png` and `wife-1-cutout.png` next to the source. Do not overwrite the source JPGs.
 - Male voice (Chatterbox sample 1, Kokoro `am_fenrir`): use the Jeffrit gigachad bust, the whole bust from [jeffrit-bust.png](../assets/brand/jeffrit/jeffrit-bust.png), about 340 px wide. Prefer the video cut-out (`jeffrit-bust-video.png`) that has transparent corners, not the official PNG whose bottom corners are opaque.
 
 The Jeffrit end card stays the gigachad and does not change with this rotation.
@@ -131,15 +131,15 @@ by the safe-zone profile.
 
 TikTok safe zone (standing rule from Jeffrey, 2026-12-01; corrected 10:38 PM
 America/New_York the same day). Use the `final` profile, which is the documented
-default, in `/workspace/brand/tiktok-safe-zone/` (`SAFE-ZONE.md`, `safe_zone.json`,
+default, in the production workspace's `brand/tiktok-safe-zone/` (`SAFE-ZONE.md`, `safe_zone.json`,
 `overlay.png`, `check_safe_zone.py`). Text, code, captions, labels, key diagram
 parts and faces stay inside x 123 to 957 and y 249 to 1260, and out of the
 right-side icon rail (x 780 to 1080, y 840 to 1260). Captions sit at about y 1090
 to 1236, at most 657 px wide (x 123 to 780). Only background chalk texture and
 faint lighting may enter the keep-out areas. The earlier `measured` profile
 (y 249-1404, rail x 833-1080, y 941-1404, captions at about y 1250-1390 and 710 px)
-is superseded; Jeffrey said the ad template works fine. Run
-`python3 /workspace/brand/tiktok-safe-zone/check_safe_zone.py MASTER.mp4 --profile final --exempt END_START-END_END`
+is superseded; Jeffrey said the ad template works fine. From the production workspace root, run
+`python3 brand/tiktok-safe-zone/check_safe_zone.py MASTER.mp4 --profile final --exempt END_START-END_END`
 on every final master; zero violations outside the end card. The checker's
 default profile is already `final`. The reference renderers' `y1<1560`
 caption-band asserts predate this rule and need updating before reuse.

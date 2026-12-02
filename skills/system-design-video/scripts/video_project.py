@@ -17,7 +17,8 @@ from fractions import Fraction
 from pathlib import Path
 
 from check_video_spec import frame_at, validate_spec
-from cut_review import build_editor_evidence, build_evidence, build_sample_bundle, check_plan, check_reviews, logical_input_name
+from cut_review import (build_editor_evidence, build_evidence, build_sample_bundle, check_plan, check_reviews,
+                        logical_input_name, phone_file_hashes, phone_files)
 from scene_bridge import check_record, check_spec_mapping, require, text
 
 
@@ -241,16 +242,18 @@ def preview_frames(spec):
     return sorted(frames)
 
 
-def parse_loudness(stderr):
+def parse_loudness(stderr, allow_silence=False):
     # FFmpeg can print its final muxing summary after the loudnorm JSON object.
     metrics, _ = json.JSONDecoder().raw_decode(stderr[stderr.rindex("{"):])
     values = [float(metrics[key]) for key in ("input_i", "input_tp")]
-    if not all(math.isfinite(value) for value in values):
+    if not (allow_silence and values == [-math.inf, -math.inf]) and not all(math.isfinite(value) for value in values):
         raise ValueError("Nonfinite encoded loudness")
     return metrics
 
 
-def check_media(path, spec, ffmpeg="ffmpeg", ffprobe="ffprobe"):
+def check_media(path, spec, ffmpeg="ffmpeg", ffprobe="ffprobe", *, silent_brief=False):
+    if silent_brief and spec["profile"]["narrated"]:
+        raise ValueError("A narrated profile cannot use --silent-brief")
     probe_command = [ffprobe, "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)]
     result = subprocess.run(probe_command, capture_output=True, text=True, timeout=60, check=True)
     probe = json.loads(result.stdout)
@@ -285,15 +288,15 @@ def check_media(path, spec, ffmpeg="ffmpeg", ffprobe="ffprobe"):
                    "-c:a", "pcm_s16le", "-f", "null", "-"]
         measured = subprocess.run(command, capture_output=True, text=True, timeout=600)
         try:
-            metrics = parse_loudness(measured.stderr)
+            metrics = parse_loudness(measured.stderr, allow_silence=silent_brief)
             values = [float(metrics[key]) for key in ("input_i", "input_tp")]
-            if measured.returncode or not all(math.isfinite(v) for v in values):
+            if measured.returncode:
                 raise ValueError("Nonfinite loudness or failed measurement")
             if values[1] > -2:
                 errors.append(f"Audio {index} exceeds the default -2 dBTP ceiling")
             loudness.append({"stream": stream["index"], "input": metrics, "command": command})
         except (ValueError, KeyError):
-            errors.append(f"Could not measure finite encoded loudness for audio {index}: {measured.stderr[-1000:]}")
+            errors.append(f"Could not measure encoded loudness for audio {index}: {measured.stderr[-1000:]}")
     return {"valid": not errors, "errors": errors, "sha256": file_hash(path), "probe": probe,
             "probe_command": probe_command, "decode_command": decode_command,
             "decode_exit": decoded.returncode, "loudness": loudness,
@@ -341,10 +344,14 @@ def editor_cut_evidence(args, project):
     require(isinstance(timing, dict), "Expected a cut timing object")
     plan = check_plan(plan, project)
     cut_files = {plan_name, timing_name, Path(plan["production_document"]["path"]).as_posix()}
-    required_files = cut_files | editor_playback_inputs(timing, cut_files)
+    overlay_names = phone_files(plan, "rough")
+    required_files = cut_files | editor_playback_inputs(timing, cut_files) | set(overlay_names)
     missing = required_files - entries.keys()
     require(not missing, f"Snapshot missing declared cut or playback inputs: {', '.join(sorted(missing))}")
-    return plan, build_editor_evidence(plan, timing, manifest["digest"])
+    overlays = phone_file_hashes(plan, project, "rough")
+    require(all(sha == entries[name]["sha256"] for name, sha in overlays.items()),
+            "Phone review files changed since the editor snapshot")
+    return plan, build_editor_evidence(plan, timing, manifest["digest"], overlays=overlays)
 
 
 def native_cut_evidence(args, project):
@@ -392,24 +399,25 @@ def native_cut_evidence(args, project):
     reference = plan.get("production_document")
     require(isinstance(reference, dict), "Artifact needs path and sha256")
     check_plan(plan, project, native_document=read_document(reference.get("path")))
-    active_files = set()
+    review_files = set()
     if args.stage == "rough":
         require(args.timing, "Native rough review requires --timing")
         timing_name = args.timing.absolute().relative_to(logical_project).as_posix()
         timing = json.loads(read_document(timing_name))
         require(isinstance(timing, dict), "Expected a cut timing object")
-        active_files = editor_playback_inputs(timing, documents)
+        review_files = editor_playback_inputs(timing, documents) | set(phone_files(plan, "rough"))
     revision_bytes = read_document(receipt.get("revision_file"))
     require(revision_bytes.decode("utf-8").strip() == revision, "Live project-native revision differs from the receipt")
-    require(set(entries) == documents | active_files,
-            "Native editor receipt must cover the revision file, cut documents and every active playback input")
-    for name in sorted(active_files - documents):
+    require(set(entries) == documents | review_files,
+            "Native editor receipt must cover the revision file, cut documents, active playback inputs and rough phone files")
+    for name in sorted(review_files - documents):
         verify_bytes(name)
     receipt_digest = digest(receipt)
     if args.stage == "plan":
         evidence = {"native_revision": revision, "native_receipt_digest": receipt_digest}
     else:
-        evidence = build_editor_evidence(plan, timing, receipt_digest, revision)
+        overlays = {name: entries[name]["sha256"] for name in phone_files(plan, "rough")}
+        evidence = build_editor_evidence(plan, timing, receipt_digest, revision, overlays=overlays)
     # Recheck every input's bytes, then check for changes during either read pass.
     for name in entries:
         verify_bytes(name)
@@ -421,7 +429,7 @@ def native_cut_evidence(args, project):
 
 def check_cut(args):
     project = (args.project or args.plan.parent).resolve()
-    result = {"valid": True, "independent_cut_verdicts_verified": False, "stage": args.stage,
+    result = {"valid": True, "independent_cut_verdicts_verified": False, "cut_review_records_valid": False, "stage": args.stage,
               "scope": "Structural checks and recorded independent verdicts. Perception requires actual review."}
     if args.stage == "plan":
         if args.video or args.editor_manifest or args.sample_bundle or args.timing or args.reviews:
@@ -449,12 +457,13 @@ def check_cut(args):
         timing = read_json(args.timing)
         if not isinstance(timing, dict):
             raise ValueError("Expected a cut timing object")
-        evidence = build_evidence(plan, timing, args.video, args.stage, args.ffmpeg, args.ffprobe)
+        evidence = build_evidence(plan, timing, args.video, args.stage, args.ffmpeg, args.ffprobe, project=project)
     result["evidence"] = evidence
     if args.reviews:
         verdict_bytes = args.reviews.read_bytes()
-        check_reviews(plan, evidence, json.loads(verdict_bytes))
-        result.update(independent_cut_verdicts_verified=True, reviews_sha256=hashlib.sha256(verdict_bytes).hexdigest())
+        check_reviews(plan, evidence, json.loads(verdict_bytes), video=args.video, project=project, ffmpeg=args.ffmpeg)
+        result.update(independent_cut_verdicts_verified=True, cut_review_records_valid=True,
+                      reviews_sha256=hashlib.sha256(verdict_bytes).hexdigest())
     else:
         result["pending"] = ["independent cut verdicts"]
     return result
@@ -472,6 +481,8 @@ def main():
             command.add_argument("--capabilities", type=Path)
         if name in ("media-check", "media-probe"):
             command.add_argument("video", type=Path)
+            command.add_argument("--silent-brief", action="store_true",
+                                 help="Allow measured digital silence when the brief explicitly calls for silence")
         if name == "media-check":
             command.add_argument("--bridge-record", type=Path, required=True)
         if name != "previews":
@@ -515,13 +526,14 @@ def main():
             errors = validate_spec(spec, args.spec.parent)
             if errors:
                 raise ValueError("; ".join(errors))
+            media_options = {"silent_brief": True} if getattr(args, "silent_brief", False) else {}
             if args.command == "preflight":
                 result = preflight(args.spec.parent.resolve(), spec,
                                    read_json(args.capabilities) if args.capabilities else {}, args.ffmpeg, args.ffprobe)
             elif args.command == "previews":
                 result = {"frames": preview_frames(spec), "scope": "sample plan, not playback evidence"}
             elif args.command == "media-probe":
-                result = check_media(args.video, spec, args.ffmpeg, args.ffprobe)
+                result = check_media(args.video, spec, args.ffmpeg, args.ffprobe, **media_options)
                 result["scope"] = ("Technical-only media diagnostics; not a production gate. "
                                    "Bridge mapping/reviews still required via media-check.")
             else:
@@ -532,7 +544,7 @@ def main():
                 if not gate["valid"] or mapping_errors:
                     result = {"valid": False, "errors": gate["errors"] + mapping_errors, "bridge_gate": gate}
                 else:
-                    result = check_media(args.video, spec, args.ffmpeg, args.ffprobe)
+                    result = check_media(args.video, spec, args.ffmpeg, args.ffprobe, **media_options)
                     result["bridge_gate"] = gate
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return 1 if result.get("valid") is False or result.get("ready_to_attempt") is False else 0

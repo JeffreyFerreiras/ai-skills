@@ -102,10 +102,18 @@ conditions and show the result for the same outcome.
 - For a playable deliverable, [cut contract](../references/cut-review.md) plan and production-document
   digest, brief mechanism and script lines, composition map and meaningful
   action, and Jeffrit laptop phases where required:
-- Current cut evidence and verdict file SHA-256 for sample, rough and encoded final.
-  Record separate composition and editorial reviewer identities and frame
-  locators, exact playback and listening coverage, the full-cut sound-effects
-  pass, missing evidence and findings in the existing stage round:
+- Record the sample, rough and encoded candidate digests and each verdict
+  file's `reviews_sha256`. For a split sample, identify the named opening
+  excerpt, its media SHA-256 and the other checked occurrences and joins.
+  For a rough editor review, identify the manifest or native receipt and the
+  exact timeline, revision and timebase.
+- For the rendered opening, record the beginner's own description of the
+  action, the two frames they selected, their plain-language explanation and
+  what they expected to learn before seeing the brief. Record how these
+  answers fit the current teaching objective.
+- Record the independent reviewer's capability, exact assignment, artifact
+  and timestamps for material findings and approvals. For a gap, record what
+  the reviewer could actually see or hear and the verdict still pending.
 
 Repeat per deliverable stage, retaining previous rounds and finding IDs.
 
@@ -146,21 +154,29 @@ Repeat per deliverable stage, retaining previous rounds and finding IDs.
 - Independent voice-consistency reviewer, heard intervals versus instrumented
   checks, cadence/identity/energy/join findings, independent Sound/Playback
   findings, round count, user-audition gaps:
+- Record the assembled mix identity and intended playback pace, the fresh
+  listener's observation across an edit, and the brief-specific questions and
+  first answers about who acts, why, and with what consequence.
 - Independent narration-language reviewer, selected language and basis for the
   assignment, reviewed lines and clip intervals on the current revision,
   phrasing/pronunciation findings, and coverage gaps:
 - Visual verdict, reference comparison, encoded size and scene/transition coverage:
-- Dedicated Visual QC reviewer per scene, scene ID/time range, establishing/mechanism
-  keyframes, motion/transition evidence, round count, findings, and outcome:
+- Record the dedicated Visual QC reviewer, scene and interval, actual phone
+  viewport, subject before and after its state change, what the motion
+  explains, and how the composition and subtitle area read. Identify any
+  external overlay files by path and SHA-256. Include the round and verdict.
 - Fresh-context logical reviewer, audience-visible inputs, first interpretation
   before intended meaning, object/support/path/causal findings and revised evidence:
 - Exact first encoded frame and opening/cutback motion coverage; audience-copy
   punctuation review, sampled versus continuous playback, hook-retention limits:
 - Encoded opening-audio hook presence/time range, explanation join, content-check
   evidence and actual listening coverage; missing speech or perceptual checks:
-- Playback review evidence, separate from dispatch: reviewer, exact media
-  path/hash and revision, surface and speed, actual played and heard intervals,
-  diagnostic evidence paths, exact sampled frames, and uninspected scope:
+- For the final export, record the independent reviewer, exact path and
+  `export_sha256`, playback surface, continuous 1× coverage from first to last
+  frame, sound setting, and timecoded observations. When a silent brief
+  delivers audio streams, record the full-span listening result for each
+  stream. Keep diagnostic samples and measurements separate. Record missing
+  audiovisual coverage as pending and identify which approvals a revision reopens.
 - Finding ID, observed issue, impact/severity, focused fix, revised hash, verification:
 - Remaining requirements/limitations and next permitted action:
 - Standalone cinematic motion sample scope/status, internal activity and camera

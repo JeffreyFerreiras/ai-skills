@@ -22,8 +22,10 @@ swap mutually exclusive labels. Record the expected result for the verifier.
 Give each required occurrence its own check ID, including separate appearances
 of reused artwork that each need inspection.
 
-Full cuts need at least six materially distinct compositions across the full
-cut. Adjacent beats on the same unchanged set or framing form one held scene.
+Full Jeffrit chalk cuts need at least six materially distinct compositions.
+In other formats a steady layout can show a complete explanation through
+consequential changes within the shot. Adjacent chalk beats on the same
+unchanged set or framing form one held scene.
 A heading, caption, highlight, camera nudge, wipe or renamed scene ID cannot
 make it a new scene. A diagram may recur in a materially reframed shot that
 changes the focal subject and what the viewer can see or infer. Record the
@@ -75,13 +77,24 @@ with a project-relative `path` and lowercase `sha256`. Include the following.
   for the rest. Every planned check applies to both full-cut stages. A
   standalone sample includes every check it plans. Omit this map only when
   there are no planned targeted checks.
-- A lesson's `opening` has `mechanism` and three citations named `definition`,
+- A lesson's `opening` has `mechanism`, the episode's intended visible `action`,
+  and three citations named `definition`,
   `objective` and `walkthrough`. Each has a one-based `line` and an exact `quote`
   from that line in the production document. Use the first walkthrough sentence
   or title the viewer actually hears or reads. Freeze its planned scene ID in
   `opening.walkthrough_scene`.
 - A Jeffrit chalk plan has `laptop_intro` with concrete shot descriptions under
   `closed`, `moving`, `open` and `teaching_handoff`.
+- For a full narrated lesson, freeze `comprehension_questions` with `actor`,
+  `choice` and `consequence`. Write concrete questions using the brief's
+  actual participants, design choice and outcome. Set `sound_effects_required`
+  to true when a nonchalk brief calls for an effects pass.
+- For separate phone-review captions or overlays, list canonical project-relative
+  paths in `phone_review_files` under their applicable stage (`sample`, `rough`
+  or `encoded`). In split samples put a `phone_review_files` list inside each
+  applicable `sample_excerpts.<id>` assignment. The plan checks the names.
+  Each media check reads and hashes only the files used by its stage or excerpt.
+  Baked captions and a device's native subtitle area can be reviewed directly.
 
 For media review, freeze `cut-timing.json` with the candidate. Use zero-based
 frame indexes in the exact playable file or rough editor timeline.
@@ -97,7 +110,9 @@ frame indexes in the exact playable file or rough editor timeline.
   handoff by the walkthrough onset.
 - For a rough or encoded full cut, `scenes` lists each `id`, inclusive `start`,
   exclusive `end`, and an `action` pair giving the before and after frame
-  indexes within that scene. These two frames can be separated in time.
+  indexes within that scene. These two frames can be separated in time. For
+  a held image that changes at the cut, cite the exact adjacent frames on
+  arrival, or on departure from the opening scene.
   Adjacent windows cover the cut from frame zero to its end, including the
   ending. A representative sample checks the opening and handoff in the excerpt
   that contains them. Retain normal review of the sample's other required shots
@@ -180,7 +195,7 @@ python scripts/video_project.py cut-check "$PROJECT/cut-plan.json" --stage sampl
 
 Give each reviewer the exact file and its evidence under `evidence.excerpts`.
 Key the verdict file by excerpt ID, with each clip's role verdicts citing its
-own candidate digest. Keep Visual QC and editorial reviewer identities distinct
+own candidate digest. Keep Visual QC distinct from technical and editorial reviewers
 across the sample round. Record the technical, composition, editorial and
 normal-speed playback verdicts for each file. Listen wherever the brief
 requires sound and complete each clip's applicable technical checks.
@@ -201,6 +216,14 @@ cited production document in the [snapshot](production-tools.md#artifact-manifes
 Use the exact project-relative names in the manifest for the plan and timing.
 The ordinary manifest uses regular files and link-free paths. Store the
 manifest outside this scope.
+Include the rough phone-review files in snapshot scope. For native rough
+review, list phone-preview captions and overlays under `phone_review_files.rough`
+and include them in the verified receipt inventory, including linked files.
+List an overlay in `editor_preview.active_inputs` only when the editor loads
+it during playback. Other stages can use the same plan without the rough-only files.
+In a silent brief, explicitly
+set `editor_preview.has_audio` to reflect the actual playback output and
+have Technical confirm that value in `technical.editor_preview`.
 
 ```bash
 python scripts/video_project.py cut-check "$PROJECT/cut-plan.json" --stage rough \
@@ -208,7 +231,9 @@ python scripts/video_project.py cut-check "$PROJECT/cut-plan.json" --stage rough
 ```
 
 The verifier reloads the frozen composition and provides that playable revision
-to reviewers. In `technical.editor_preview`, the independent technical reviewer
+to reviewers. Every editor preview needs a Technical verdict, including a
+single scene without geometry, transition or targeted checks. In
+`technical.editor_preview`, the independent technical reviewer
 records the live editor's `timeline`, `composition`, `fps` and `frame_count`.
 Independently inventory the actual playback inputs, record their paths under
 `active_inputs` and describe how the complete set was checked in `inputs_checked`.
@@ -244,8 +269,9 @@ outside the candidate. It has the following fields.
 
 - `project` is the absolute project root. `revision` is the native revision ID
   and `revision_file` is the project-relative path to the refreshed ID file.
-- `files` maps each declared active input, cut plan, timing file, production
-  document and revision file to its absolute `resolved` file path and byte
+- At rough review, `files` maps each declared active editor input, rough phone
+  file, cut plan, timing file, production document and revision file to its
+  absolute `resolved` file path and byte
   `sha256`. Record individual files under their logical project-relative paths.
   The CLI checks each target and its byte hash twice, including the active
   playback files, then checks that file identities and modification metadata
@@ -269,11 +295,13 @@ targets. Keep the same frozen plan for sample and encoded review.
    identifies the evidence sent to reviewers. Verify current resolved targets
    and hashes before copying. Use the rough receipt for editor timing. Keep
    the revision stable through transfer.
-2. Copy the original plan bytes, its cited production document and applicable
-   timing as regular files under their original project-relative names. Read
-   from the verified absolute targets. Create new files and compare each
-   copy's SHA-256 with its frozen entry, including the plan itself. For
-   timing specific to the export, use the timing frozen with that exact file.
+2. For files carried from native review, copy from the verified absolute
+   targets into new regular files at the original project-relative paths.
+   Compare each copy's SHA-256 with its frozen entry, including the plan
+   and cited production document. Freeze export-specific timing and any
+   sample or final phone overlays with the exact render package. Stage
+   those files at their declared paths and verify their bytes against that
+   package. An export-only overlay first enters evidence at its media stage.
    Rerun the native check after copying to detect source changes during transfer.
 3. Run ordinary sample or encoded `cut-check` on the copied plan with
    `--project` set to the new root. Pass the exact playable file to `--video`
@@ -295,21 +323,29 @@ defect. Structural checks and scoped claim checks stay in their own evidence.
 
 - `visual` compares the actual compositions before and after every cut, tracks
   meaningful action through every full-cut scene, and considers the duration of
-  contiguous sets. For a full cut, record `distinct_compositions_accepted` and
-  `scenes` keyed by scene ID, each with `observed_composition_id`,
+  contiguous sets. For a full cut, record `scenes` keyed by scene ID,
+  each with the timed before/after `action_frames`, `observed_composition_id`,
   `observed_composition`, `observed_action` and `contribution_to_brief`. State
   what the action contributes to the lesson, story or visual study. Assign
   composition IDs from the rendered picture and reuse the same ID whenever a
-  composition returns. The checker counts these IDs toward the six-composition
-  minimum. Identical normalized descriptions must use the same composition ID.
+  composition returns. For a full chalk cut, confirm `distinct_compositions_accepted`
+  and assess the six-composition minimum. Identical normalized descriptions
+  must use the same composition ID.
   Adjacent windows with one observed composition form a single hold. When
   it exceeds about 20 seconds, give its `long_hold_rationale` on the first
   scene in that span. A later return after a different composition starts a new hold.
   Reject artificial segments or actions that only change a heading, caption or
   highlight. For Jeffrit chalk, record `hands_free_physical_laptop` and
-  `laptop_intro` observations keyed by the four planned phase names.
-- `visual.layout_checks` records an `observation` and `frames` for each layout
-  inspected. Cite at least one layout per full-cut scene. Check the whole
+  `laptop_intro` observations keyed by the four planned phase names. Each
+  contains an `observation` and `frames` with its actual single phase frame.
+- Set `visual.phone_size_inspected` after playing the sequence at phone size.
+  In `visual.phone_review_files`, reproduce the inspected path-to-SHA-256 map
+  from the stage or excerpt evidence when separate files were used.
+  `visual.layout_checks` records `frames`, `observation`, `subject`, `motion`,
+  `balance` and `caption_area`. Describe what moves, what changes as a result,
+  how the viewer follows it, and whether the intended captions fit. For a
+  captionless brief, state the treatment actually seen. Cite a layout for
+  each full-cut scene and each mapped sample scene. Check the whole
   frame at delivery size and phone size, including focal hierarchy, visual
   weight, spacing, alignment, scale and caption collisions. When a clock
   panel, service boards and notebook share the image, judge how they balance
@@ -323,8 +359,9 @@ defect. Structural checks and scoped claim checks stay in their own evidence.
   or as an endpoint of the observed range. For a visual
   study, judge these against the study's brief. State the actual viewing and
   listening coverage in the stage ledger.
-- `technical` records the bounded checks when the evidence contains geometry
-  frames or transition windows. Use the existing verifier or technical or
+- `technical` verifies every editor preview and named sample excerpt.
+  It also records any targeted, geometry or transition checks on rendered
+  files. Use the existing verifier or technical or
   logical reviewer assignment. In `targeted_checks`, report `frames` and an
   `observation` for each applicable planned ID. The cited frames must match
   that ID's encoded timing. Judge each observation against the frozen expected
@@ -338,24 +375,62 @@ defect. Structural checks and scoped claim checks stay in their own evidence.
   Whole-scene snapshots cannot establish this coverage. Cite defect frames
   in `findings`, even when the defect lasts for a single frame. Both arrays
   carry an `observation` for each entry. Use an empty array for a check with no
-  required frames or windows. The checker binds the evidence and verifies
+  required frames or windows. When a required Technical verdict has no
+  targeted, geometry or transition checks, record `technical.frame_observation`
+  with `frames` containing one inspected frame index and an `observation`
+  describing the condition seen there on the current timeline or excerpt.
+  The checker binds the evidence and verifies
   coverage. The reviewer measures angles and judges the observed continuity.
-- `beginner` cites the actual `definition`, `objective`, `first_action` and
-  `walkthrough_handoff` for a lesson. Give the actual words and explain how they
-  establish the mechanism early enough for a beginner. Use `opening_source`
+- `beginner` watches the rendered opening before full production, typically
+  the first 10–15 seconds through its teaching handoff. Capture the unaided
+  response before revealing the brief and record `answered_before_brief: true`.
+  In `definition`, `objective`, `first_action` and `walkthrough_handoff`, give
+  `frames` and an `observation` from the corresponding opening interval.
+  Include the reviewer's own explanation in `definition.plain_language` and
+  their learning expectation in `objective.observation`. For `first_action`,
+  describe the before and after states and choose two distinct frames inside
+  the action window. The checker compares the decoded pictures at those exact
+  frames in the reviewed file. The reviewer judges what the change teaches.
+  Use `opening_source`
   of `heard_encoded_speech` for narrated files or `read_encoded_picture` for
   visible teaching text in a sound-only or silent cut. For the editor route,
   use `heard_editor_speech` or `read_editor_picture` respectively.
   Subtitles or ASR can support a listening review.
-- `playback` records `coverage` of `continuous_1x_picture_and_sound`, or
-  `continuous_1x_picture` for a silent brief. In full cuts with sound, include
-  `sound_effects_accepted` and `sound_effects` entries with `frames` (inclusive
-  pairs) and an `observation`. Listen for relevant effects at action, transitions,
-  payoff and ending. Check audibility and appropriate levels under narration.
+- The independent `playback` reviewer plays the exact candidate from first
+  frame to last at 1×. Record `played_frames` spanning that interval and a
+  timestamped `playback_observation` with `frames` and `observation`. Use
+  `coverage: continuous_1x_picture_and_sound` when audio is delivered and
+  `continuous_1x_picture` for trackless playback. On the final record the
+  exact watched file's SHA-256 in `export_sha256`.
+- Rendered evidence records `media.picture_span_seconds` and per-stream
+  `media.audio_span_seconds` as exact start and exclusive end times in
+  rational seconds. Audio must fit within the picture playback interval.
+  A leading audio segment or a tail beyond the last displayed frame requires
+  an aligned export and a fresh review. The checker uses per-stream timestamp
+  ticks and durations, falling back to decoded frame times and lengths if
+  the container omits a stream duration. Unresolved timing leaves review pending.
+- For a silent brief with a delivered track, listen with sound enabled. Include
+  `silence_check` with `confirmed_silent: true`, full-span `frames` and an
+  actual listening `observation`. With multiple streams, play each separately
+  and supply one such entry per stream under `silence_checks`, keyed by the
+  exact FFprobe indexes in `media.audio_streams` as strings. Audible content
+  requires revision. For `audio: sound`, record the heard `audible_content`
+  with `heard_expected_sound: true`, `frames` and `observation`.
+- On rough and final full narrated lessons, a fresh listener hears the
+  assembled mix at its intended pace. Record `answered_before_brief: true`
+  after capturing the first answers, and cite a `narration_continuity`
+  observation across an edit. Give `frames` and `observation` for continuity
+  and for each `comprehension_answers` entry. Key answers by `actor`, `choice`
+  and `consequence`, repeat each frozen `question`, and record what the
+  listener could explain. Full chalk cuts with sound and other briefs that
+  require effects also supply `sound_effects_accepted: true` and
+  `sound_effects` with inclusive frame pairs and listening observations.
 
 Before advancing a media stage, run `cut-check` again with `--reviews` and
 retain the verified verdict file and its exact `reviews_sha256` from the
-receipt. Require `independent_cut_verdicts_verified: true` alongside the stage's other
+receipt. `cut_review_records_valid` and the existing
+`independent_cut_verdicts_verified` report structural validation and candidate
+binding for the submitted verdicts. Require independent perception alongside the stage's other
 requirements. If viewing or listening is unavailable, preserve actual partial
 coverage and leave the required verdict pending. A material change to the plan,
 timing or file requires current evidence and affected verdicts within the

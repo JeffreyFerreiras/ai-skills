@@ -16,14 +16,15 @@ evidence and save verified lessons when current memory-write rules permit.
 Keep private lesson history out of captions and cover text.
 
 Read [references/copy-guide.md](references/copy-guide.md) for the copy
-deliverables and constraints. When recommending hashtags, follow the
-[topic research workflow](references/hashtag-research.md). Read
+deliverables and constraints. When recommending hashtags, verify relevant usage
+for each tag with the [topic research workflow](references/hashtag-research.md).
+Keep research notes outside the paste-ready copy. Read
 [references/cover-style.md](references/cover-style.md) when a cover is needed.
 `VIDEO_SKILL_DIR` anywhere in this skill means this skill root
 (`skills/tiktok-copy-cover`); never rely on a sibling installed skill.
 
 For a full copy-and-cover request, deliver one strong hook/title, one ready
-caption, 3-5 relevant hashtags (editorial preference), one optional pinned
+caption, 3-5 hashtags when usage evidence supports them, one optional pinned
 comment when useful, one real `cover.png` (editable SVG kept when the
 composition is code-native), and clear file paths. Deliver an actual image
 file; never claim a prompt alone is the cover. No publishing, login, upload,

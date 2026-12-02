@@ -16,6 +16,7 @@ from scene_bridge import artifact, file_hash, integer, probe_video, project_path
 
 LAPTOP_PHASES = ("closed", "moving", "open", "teaching_handoff")
 OPENING_FIELDS = ("definition", "objective", "walkthrough")
+COMPREHENSION_FIELDS = ("actor", "choice", "consequence")
 FULL_STAGES = ("rough", "encoded")
 MIN_FULL_COMPOSITIONS = 6
 
@@ -33,6 +34,10 @@ def identity(record, field, label):
 
 def includes_opening(plan, excerpt=None):
     return plan["format"] != "visual-study" and (excerpt is None or plan["sample_excerpts"][excerpt]["opening"])
+
+
+def needs_narration_comprehension(plan):
+    return plan["format"] != "visual-study" and plan["audio"] == "narrated" and plan["scope"] == "full"
 
 
 def sample_checks(plan):
@@ -58,6 +63,24 @@ def native_export_path(name):
     return path
 
 
+def check_phone_files(names):
+    require(isinstance(names, list), "List the separate files used for phone review")
+    paths = [native_export_path(name) for name in names]
+    require(len(paths) == len(set(paths)), "List each phone review file once")
+
+
+def phone_files(plan, stage, excerpt=None):
+    if excerpt is not None:
+        return plan["sample_excerpts"][excerpt].get("phone_review_files", [])
+    return plan.get("phone_review_files", {}).get(stage, [])
+
+
+def phone_file_hashes(plan, project, stage, excerpt=None):
+    names = phone_files(plan, stage, excerpt)
+    require(not names or project is not None, "Supply the project for phone review files")
+    return {name: file_hash(project_path(project, name)) for name in names}
+
+
 def check_sample_plan(plan, project, scenes, *, native=False):
     if "sample_handoff_scene" in plan:
         require(plan["sample_handoff_scene"] in scenes, "A sample handoff must name a planned scene")
@@ -72,6 +95,7 @@ def check_sample_plan(plan, project, scenes, *, native=False):
     for name, clip in clips.items():
         text(name, "sample excerpt ID")
         fields(clip, ("video",), name)
+        check_phone_files(clip.get("phone_review_files", []))
         # Native plans name future exports. The staged bundle verifies the real files.
         path = native_export_path(clip["video"]) if native else project_path(project, clip["video"])
         require(path not in paths, f"{name}: excerpts require distinct planned files")
@@ -100,6 +124,11 @@ def check_plan(plan, project, *, native_document=None):
     require(plan.get("format") in ("lesson", "jeffrit-chalk", "visual-study"), "Select the brief's format")
     require(plan.get("scope") in ("full", "sample"), "Select full or sample scope")
     require(plan.get("audio") in ("narrated", "sound", "silent"), "Select the brief's audio mode")
+    if "sound_effects_required" in plan:
+        require(type(plan["sound_effects_required"]) is bool, "sound_effects_required must be a boolean")
+        require(plan["audio"] != "silent" or not plan["sound_effects_required"], "A silent brief cannot require effects")
+    if needs_narration_comprehension(plan):
+        fields(plan.get("comprehension_questions"), COMPREHENSION_FIELDS, "narration comprehension questions")
     reference = plan.get("production_document")
     if native_document is None:
         document = artifact(project, reference)
@@ -115,12 +144,14 @@ def check_plan(plan, project, *, native_document=None):
         require(scene["id"] not in identifiers, f"Duplicate scene {scene['id']}")
         identifiers.add(scene["id"])
         composition = scene["composition"].strip().casefold()
-        require(composition != previous, "Combine adjacent beats that hold the same composition")
+        if plan["format"] == "jeffrit-chalk":
+            require(composition != previous, "Combine adjacent beats that hold the same composition")
         previous = composition
     if plan["scope"] == "full":
         compositions = {scene["composition"].strip().casefold() for scene in scenes}
-        require(len(compositions) >= MIN_FULL_COMPOSITIONS,
-                "A full cut needs at least six materially distinct compositions")
+        if plan["format"] == "jeffrit-chalk":
+            require(len(compositions) >= MIN_FULL_COMPOSITIONS,
+                    "A full chalk cut needs at least six materially distinct compositions")
         require(plan.get("resolution_scene") in identifiers, "Freeze the full cut's intended resolution scene")
     targeted = plan.get("targeted_checks", {})
     require(isinstance(targeted, dict), "Plan targeted_checks must be an object keyed by check ID")
@@ -140,9 +171,17 @@ def check_plan(plan, project, *, native_document=None):
         if plan["scope"] == "full" or "include_in_sample" in check:
             require(type(check.get("include_in_sample")) is bool, f"{identifier}: set include_in_sample to true or false")
     check_sample_plan(plan, project, identifiers, native=native_document is not None)
+    overlays = plan.get("phone_review_files", {})
+    stages = set(FULL_STAGES) if plan["scope"] == "full" else set()
+    if "sample_excerpts" not in plan:
+        stages.add("sample")
+    require(isinstance(overlays, dict) and overlays.keys() <= stages,
+            "Assign phone review files to an applicable stage or a named sample excerpt")
+    for names in overlays.values():
+        check_phone_files(names)
     if plan["format"] != "visual-study":
         opening = plan.get("opening")
-        fields(opening, ("mechanism",), "opening")
+        fields(opening, ("mechanism", "action"), "opening")
         require(opening.get("walkthrough_scene") in identifiers, "Freeze the lesson's walkthrough scene")
         content = document.read_text(encoding="utf-8") if native_document is None else native_document.decode("utf-8")
         lines = content.splitlines()
@@ -291,8 +330,11 @@ def check_timing(plan, timing, stage, frame_count, excerpt=None):
             require(start == next_start and end <= frame_count, f"{identifier}: gap, overlap or out-of-cut window")
             next_start = end
             scene_windows[identifier] = (start, end)
-            action = ordered_frames(scene.get("action"), 2, end, f"{identifier}.action")
-            require(action[0] >= start, f"{identifier}: action evidence falls outside its scene")
+            action = ordered_frames(scene.get("action"), 2, frame_count, f"{identifier}.action")
+            inside = start <= action[0] and action[1] < end
+            arrival_cut = action == [start - 1, start]
+            opening_cut = start == 0 and action == [end - 1, end]
+            require(inside or arrival_cut or opening_cut, f"{identifier}: action evidence falls outside its scene or exact cut")
             actions.append(action)
             frames.update((start, end - 1))
             if start:
@@ -365,16 +407,70 @@ def decoded_samples(video, indexes, ffmpeg):
     return dict(zip(indexes, samples))
 
 
-def build_evidence(plan, timing, video, stage, ffmpeg, ffprobe, excerpt=None):
+def presentation_span(video, stream, ffprobe):
+    index = stream["index"]
+    message = f"Cannot establish the presentation interval of stream {index}; provide a timed review export"
+    try:
+        time_base = Fraction(stream["time_base"])
+    except (KeyError, ValueError, ZeroDivisionError) as error:
+        raise ValueError(message) from error
+    require(time_base > 0, message)
+    if type(stream.get("start_pts")) is int and type(stream.get("duration_ts")) is int and stream["duration_ts"] > 0:
+        start = stream["start_pts"] * time_base
+        return start, start + stream["duration_ts"] * time_base
+
+    # Some containers omit per-stream durations. Use decoded presentation times,
+    # not the container duration or a nominal rate that could hide an audio tail.
+    probe = subprocess.run([ffprobe, "-v", "error", "-select_streams", str(index), "-show_frames", "-show_entries",
+                            "frame=best_effort_timestamp,duration,pkt_duration,nb_samples", "-of", "json", str(video)],
+                           capture_output=True, timeout=120, check=True)
+    frames = json.loads(probe.stdout).get("frames", [])
+    require(frames and not probe.stderr.strip(), message)
+    spans = []
+    for frame in frames:
+        pts = frame.get("best_effort_timestamp")
+        require(type(pts) is int, message)
+        start = pts * time_base
+        if stream["codec_type"] == "audio":
+            rate = int(stream.get("sample_rate", 0))
+            count = frame.get("nb_samples")
+            require(rate > 0 and type(count) is int and count > 0, message)
+            duration = Fraction(count, rate)
+        else:
+            ticks = frame.get("duration") or frame.get("pkt_duration")
+            require(type(ticks) is int and ticks > 0, message)
+            duration = ticks * time_base
+        spans.append((start, start + duration))
+    return min(start for start, _ in spans), max(end for _, end in spans)
+
+
+def check_stream_coverage(video, ffprobe):
+    probe = subprocess.run([ffprobe, "-v", "error", "-show_entries",
+                            "stream=index,codec_type,start_pts,duration_ts,time_base,sample_rate", "-of", "json", str(video)],
+                           capture_output=True, timeout=60, check=True)
+    streams = json.loads(probe.stdout)["streams"]
+    picture = next((stream for stream in streams if stream["codec_type"] == "video"), None)
+    require(picture is not None, "The cut has no picture for playback")
+    first, end = presentation_span(video, picture, ffprobe)
+    audio = {}
+    for stream in streams:
+        if stream["codec_type"] == "audio":
+            start, stop = presentation_span(video, stream, ffprobe)
+            index = stream["index"]
+            require(first <= start and stop <= end,
+                    f"Audio stream {index} extends outside the picture presentation interval; align or trim the export before playback review")
+            audio[index] = [str(start), str(stop)]
+    return {"picture_span_seconds": [str(first), str(end)], "audio_span_seconds": audio,
+            "audio_streams": list(audio), "has_audio": bool(audio)}
+
+
+def build_evidence(plan, timing, video, stage, ffmpeg, ffprobe, excerpt=None, *, project=None):
     require(stage in ("sample", *FULL_STAGES), "Unknown cut review stage")
     require(stage == "sample" or plan["scope"] == "full", "Full cut review requires a full plan")
     video_sha256 = file_hash(video)
     metadata = probe_video(video, ffprobe)
-    if plan["audio"] != "silent":
-        audio = subprocess.run([ffprobe, "-v", "error", "-select_streams", "a:0", "-show_entries",
-                                "stream=index", "-of", "json", str(video)],
-                               capture_output=True, timeout=60, check=True)
-        require(json.loads(audio.stdout).get("streams"), "The cut has no audio stream for required listening")
+    metadata.update(check_stream_coverage(video, ffprobe))
+    require(plan["audio"] == "silent" or metadata["has_audio"], "The cut has no audio stream for required listening")
     indexes, actions, geometry, transitions, targeted, editorial_frame = check_timing(plan, timing, stage, metadata["frame_count"], excerpt)
     samples = decoded_samples(video, indexes, ffmpeg)
     require(all(len({samples[index]["sha256"] for index in action}) == len(action) for action in actions),
@@ -393,6 +489,9 @@ def build_evidence(plan, timing, video, stage, ffmpeg, ffprobe, excerpt=None):
         evidence["targeted_checks"] = targeted
     if excerpt is not None:
         evidence["excerpt_id"] = excerpt
+    overlays = phone_file_hashes(plan, project, stage, excerpt)
+    if overlays:
+        evidence["phone_review_files"] = overlays
     return bind_evidence(plan, evidence)
 
 
@@ -411,31 +510,39 @@ def build_sample_bundle(plan, project, bundle, ffmpeg, ffprobe):
         path = artifact(project, video)
         require(video["sha256"] not in media_hashes, "Split sample excerpts must have distinct media bytes")
         media_hashes.add(video["sha256"])
-        clip = build_evidence(plan, entry.get("timing"), path, "sample", ffmpeg, ffprobe, excerpt=name)
+        clip = build_evidence(plan, entry.get("timing"), path, "sample", ffmpeg, ffprobe, excerpt=name, project=project)
         require(clip["video_sha256"] == video["sha256"], f"{name}: excerpt changed during capture")
         clips[name] = clip
     # An earlier clip can change while a later clip is being decoded.
-    for entry in bundle.values():
+    for name, entry in bundle.items():
         artifact(project, entry["video"])
+        require(phone_file_hashes(plan, project, "sample", name) == clips[name].get("phone_review_files", {}),
+                f"{name}: phone review files changed during sample capture")
     return bind_evidence(plan, {"stage": "sample", "excerpts": clips})
 
 
-def build_editor_evidence(plan, timing, manifest_digest, native_revision=None):
+def build_editor_evidence(plan, timing, manifest_digest, native_revision=None, *, overlays=None):
     require(plan["scope"] == "full", "Rough editor review requires a full plan")
     preview = timing.get("editor_preview")
     fields(preview, ("composition", "timeline"), "editor preview")
     frame_count = integer(preview.get("frame_count"), "editor frame count", 1)
     fps = preview.get("fps")
     require(type(fps) in (int, float) and math.isfinite(fps) and fps > 0, "Positive editor fps required")
+    has_audio = preview.get("has_audio", True if plan["audio"] != "silent" else None)
+    require(type(has_audio) is bool and (has_audio or plan["audio"] == "silent"),
+            "Declare whether the editor preview actually delivers sound-enabled output")
     frames, actions, geometry, transitions, targeted, editorial_frame = check_timing(plan, timing, "rough", frame_count)
     evidence = {
-        "stage": "rough", "editor_manifest_digest": manifest_digest, "media": {"frame_count": frame_count, "fps": fps},
+        "stage": "rough", "editor_manifest_digest": manifest_digest,
+        "media": {"frame_count": frame_count, "fps": fps, "has_audio": has_audio},
         "timing": timing, "inspection_frames": frames, "editor_actions": actions, "editorial_frame": editorial_frame,
         "scene_seconds": {scene["id"]: (scene["end"] - scene["start"]) / fps for scene in timing["scenes"]},
         "geometry_frames": geometry, "transition_windows": transitions, "targeted_checks": targeted,
     }
     if native_revision is not None:
         evidence["native_revision"] = native_revision
+    if overlays:
+        evidence["phone_review_files"] = overlays
     return bind_evidence(plan, evidence)
 
 
@@ -468,25 +575,106 @@ def check_targeted_reviews(review, evidence):
         if sorted(actual) != expected:
             missing = [frames for frames in expected if frames not in actual]
             raise ValueError(f"technical: {key} must cover every required frame or window; missing {missing}")
+    if not (planned or evidence["geometry_frames"] or evidence["transition_windows"]):
+        frames = review_frames(review.get("frame_observation"), frame_count, "technical frame observation")
+        require(len(frames) == 1, "Technical must cite one inspected frame for its artifact observation")
 
 
-def check_reviews(plan, evidence, reviews):
+def check_observed_opening(plan, evidence, beginner, video, ffmpeg):
+    frame_count = evidence["media"]["frame_count"]
+    opening = evidence["timing"]["opening"]
+    require(beginner.get("answered_before_brief") is True, "Record the beginner's first response before the brief")
+    source = "editor" if "editor_manifest_digest" in evidence else "encoded"
+    modality = f"heard_{source}_speech" if plan["audio"] == "narrated" else f"read_{source}_picture"
+    require(beginner.get("opening_source") == modality, "Required opening listening or visible-text review is pending")
+    fields(beginner.get("definition"), ("plain_language",), "beginner definition")
+    handoff = opening["walkthrough"]
+    for key, window in (("definition", opening["definition"]), ("objective", opening["objective"]),
+                        ("first_action", opening["first_action"]), ("walkthrough_handoff", [handoff - 1, handoff + 1])):
+        frames = review_frames(beginner.get(key), frame_count, f"beginner {key}")
+        require(window[0] <= frames[0] <= frames[-1] <= window[-1], f"beginner {key}: cite its actual opening frames")
+    frames = beginner["first_action"]["frames"]
+    require(len(frames) == 2, "beginner first_action: cite distinct before and after frames")
+    if "video_sha256" in evidence:
+        samples = {int(index): sample for index, sample in evidence["samples"].items()}
+        missing = [frame for frame in frames if frame not in samples]
+        if missing:
+            require(video is not None and file_hash(video) == evidence["video_sha256"],
+                    "Supply the exact rendered candidate for the reviewer's opening frames")
+            samples.update(decoded_samples(video, missing, ffmpeg))
+            require(file_hash(video) == evidence["video_sha256"], "Video changed during opening review")
+        require(samples[frames[0]]["sha256"] != samples[frames[1]]["sha256"],
+                "The reviewer's opening action frames show identical pictures")
+
+
+def check_playback(plan, evidence, playback):
+    frame_count = evidence["media"]["frame_count"]
+    has_audio = evidence["media"]["has_audio"]
+    coverage = "continuous_1x_picture_and_sound" if has_audio else "continuous_1x_picture"
+    require(playback.get("coverage") == coverage, "Required normal-speed playback or listening is pending")
+    played = [0, frame_count - 1] if frame_count > 1 else [0]
+    frames = ordered_frames(playback.get("played_frames"), len(played), frame_count, "played_frames")
+    require(frames == played, "Required playback must run continuously from the first through the last frame")
+    review_frames(playback.get("playback_observation"), frame_count, "continuous playback observation")
+    if evidence["stage"] == "encoded" and "video_sha256" in evidence:
+        require(playback.get("export_sha256") == evidence["video_sha256"], "Identify the exact export watched at normal speed")
+    if plan["audio"] == "silent" and has_audio:
+        streams = evidence["media"].get("audio_streams", [])
+        if len(streams) > 1 or "silence_checks" in playback:
+            checks = playback.get("silence_checks")
+            require(isinstance(checks, dict) and streams and set(checks) == {str(i) for i in streams},
+                    "Supply a sound-enabled silence check for each probed audio stream index")
+            observations = checks.values()
+        else:
+            observations = [playback.get("silence_check")]
+        for silence in observations:
+            require(review_frames(silence, frame_count, "sound-enabled silence check") == played
+                    and silence.get("confirmed_silent") is True, "Confirm silence over the complete sound-enabled playback")
+    if plan["audio"] == "sound":
+        heard = playback.get("audible_content")
+        review_frames(heard, frame_count, "audible content")
+        require(heard.get("heard_expected_sound") is True, "Playback Reviewer must hear the sound called for by the brief")
+    if evidence["stage"] not in FULL_STAGES or plan["audio"] == "silent":
+        return
+    if needs_narration_comprehension(plan):
+        require(playback.get("answered_before_brief") is True, "Record the listener's first response before the brief")
+        review_frames(playback.get("narration_continuity"), frame_count, "assembled narration continuity")
+        answers = playback.get("comprehension_answers")
+        match_check_ids(answers, dict.fromkeys(COMPREHENSION_FIELDS), "narration comprehension answers")
+        for key in COMPREHENSION_FIELDS:
+            answer = answers[key]
+            review_frames(answer, frame_count, f"narration comprehension {key}")
+            require(answer.get("question") == plan["comprehension_questions"][key],
+                    f"narration comprehension {key}: answer the frozen question")
+    if plan["format"] == "jeffrit-chalk" or plan.get("sound_effects_required"):
+        require(playback.get("sound_effects_accepted") is True, "Playback Reviewer must accept the sound-effects pass")
+        cues = playback.get("sound_effects")
+        require(isinstance(cues, list) and bool(cues), "Document a listening pass for the sound effects")
+        for cue in cues:
+            fields(cue, ("observation",), "sound effect")
+            ordered_frames(cue.get("frames"), 2, frame_count, "sound-effect interval")
+
+
+def check_reviews(plan, evidence, reviews, *, video=None, project=None, ffmpeg="ffmpeg"):
     if "excerpts" in evidence:
         clips = evidence["excerpts"]
         require(isinstance(reviews, dict) and set(reviews) == set(clips),
                 "Sample verdicts must cover exactly the frozen excerpt IDs")
         for name, clip in clips.items():
-            check_reviews(plan, clip, reviews[name])
+            path = project_path(project, plan["sample_excerpts"][name]["video"]) if project is not None else None
+            check_reviews(plan, clip, reviews[name], video=path, ffmpeg=ffmpeg)
         visual_reviewers = {review["visual"]["reviewer_id"] for review in reviews.values()}
-        editorial_reviewers = {review["editorial"]["reviewer_id"] for review in reviews.values()}
-        require(visual_reviewers.isdisjoint(editorial_reviewers),
-                "Keep composition and editorial reviewers distinct across the sample round")
+        other_reviewers = {review[role]["reviewer_id"] for review in reviews.values()
+                           for role in ("editorial", "technical") if role in review}
+        require(visual_reviewers.isdisjoint(other_reviewers),
+                "Keep composition and technical/editorial reviewers distinct across the sample round")
         return
     roles = {"visual", "editorial", "playback"}
     opening_required = includes_opening(plan, evidence.get("excerpt_id"))
     if opening_required:
         roles.add("beginner")
-    if evidence.get("excerpt_id") or evidence.get("targeted_checks") or evidence["geometry_frames"] or evidence["transition_windows"]:
+    if ("editor_manifest_digest" in evidence or evidence.get("excerpt_id") or evidence.get("targeted_checks")
+            or evidence["geometry_frames"] or evidence["transition_windows"]):
         roles.add("technical")
     require(isinstance(reviews, dict) and set(reviews) == roles, "Missing required cut review verdicts")
     frame_count = evidence["media"]["frame_count"]
@@ -506,6 +694,8 @@ def check_reviews(plan, evidence, reviews):
                 f"{role}: cut review has not approved" + ("; " + "; ".join(locations) if locations else ""))
 
     if "technical" in roles:
+        require(reviews["technical"]["reviewer_id"] != reviews["visual"]["reviewer_id"],
+                "Visual QC and technical verdicts must come from distinct reviewers")
         check_targeted_reviews(reviews["technical"], evidence)
     visual = reviews["visual"]
     editorial = reviews["editorial"]
@@ -513,7 +703,18 @@ def check_reviews(plan, evidence, reviews):
             "Composition and editorial verdicts must come from distinct reviewers")
     layouts = visual.get("layout_checks")
     require(isinstance(layouts, list) and bool(layouts), "Visual QC must cite inspected layout frames")
-    layout_frames = {review_frames(layout, frame_count, "composition layout")[0] for layout in layouts}
+    require(visual.get("phone_size_inspected") is True, "Visual QC must inspect playback at phone size")
+    require(visual.get("phone_review_files", {}) == evidence.get("phone_review_files", {}),
+            "Visual QC must identify the exact files used for phone review")
+    layout_frames = set()
+    for layout in layouts:
+        fields(layout, ("subject", "motion", "balance", "caption_area"), "phone layout")
+        layout_frames.update(review_frames(layout, frame_count, "composition layout"))
+    timing = evidence["timing"]
+    scenes = timing["scenes"] if evidence["stage"] in FULL_STAGES else timing.get("excerpt_scenes", [])
+    for scene in scenes:
+        require(any(scene["start"] <= frame < scene["end"] for frame in layout_frames),
+                f"{scene['id']}: cite a layout check within this scene")
     for criterion in ("progression", "pacing"):
         review_frames(editorial.get(criterion), frame_count, f"editorial {criterion}")
     ending = review_frames(editorial.get("ending_or_handoff"), frame_count, "editorial ending_or_handoff")
@@ -532,21 +733,27 @@ def check_reviews(plan, evidence, reviews):
             require(composition_by_description.setdefault(description, group) == group,
                     f"{identifier}: identical observed composition descriptions have conflicting group IDs")
             scene_groups[identifier] = group
-        require(len(set(scene_groups.values())) >= MIN_FULL_COMPOSITIONS,
-                "Visual QC must report at least six distinct observed compositions")
+        if plan["format"] == "jeffrit-chalk":
+            require(len(set(scene_groups.values())) >= MIN_FULL_COMPOSITIONS,
+                    "Visual QC must report at least six distinct observed compositions")
+            require(visual.get("distinct_compositions_accepted") is True,
+                    "Visual QC must accept the actual composition changes across the full cut")
         ordered_ids = [scene["id"] for scene in evidence["timing"]["scenes"]]
         for _, held in groupby(ordered_ids, key=scene_groups.__getitem__):
             span = list(held)
             if sum(evidence["scene_seconds"][identifier] for identifier in span) > 20.001:
                 text(observations[span[0]].get("long_hold_rationale"),
                      f"{span[0]} through {span[-1]}: justify the continuous hold over about 20 seconds")
-        require(visual.get("distinct_compositions_accepted") is True,
-                "Visual QC must accept the actual composition changes across the full cut")
         for scene in evidence["timing"]["scenes"]:
-            require(any(scene["start"] <= frame < scene["end"] for frame in layout_frames),
-                    f"{scene['id']}: cite a layout check within this scene")
+            observed = observations[scene["id"]]
+            action = ordered_frames(observed.get("action_frames"), 2, frame_count, f"{scene['id']} action")
+            require(action == scene["action"], f"{scene['id']}: cite its visible before/after action")
     if opening_required and plan["format"] == "jeffrit-chalk":
-        fields(visual.get("laptop_intro"), LAPTOP_PHASES, "observed physical laptop intro")
+        phases = visual.get("laptop_intro")
+        match_check_ids(phases, dict.fromkeys(LAPTOP_PHASES), "observed physical laptop intro")
+        for phase, frame in zip(LAPTOP_PHASES, evidence["timing"]["laptop_intro"]):
+            require(review_frames(phases[phase], frame_count, f"laptop {phase}") == [frame],
+                    f"laptop {phase}: cite the actual phase frame")
         require(visual.get("hands_free_physical_laptop") is True, "Visual QC must accept the hands-free laptop action")
 
     if "editor_manifest_digest" in evidence:
@@ -556,6 +763,9 @@ def check_reviews(plan, evidence, reviews):
         for name in ("timeline", "composition", "fps", "frame_count"):
             require(observed_preview.get(name) == preview[name],
                     f"technical editor preview: observed {name} must match the frozen timeline")
+        if "has_audio" in preview:
+            require(observed_preview.get("has_audio") is preview["has_audio"],
+                    "Technical must confirm whether the editor actually delivers audio")
         active = observed_preview.get("active_inputs")
         require(isinstance(active, list) and all(isinstance(name, str) for name in active)
                 and sorted(active) == sorted(preview["active_inputs"]),
@@ -572,19 +782,6 @@ def check_reviews(plan, evidence, reviews):
         require([action.get("frames") for action in observed] == evidence["editor_actions"],
                 "Editor action observations must cover the exact opening and scene action frames in order")
 
-    playback = reviews["playback"]
-    coverage = "continuous_1x_picture" if plan["audio"] == "silent" else "continuous_1x_picture_and_sound"
-    require(playback.get("coverage") == coverage, "Required normal-speed playback or listening is pending")
-    if evidence["stage"] in FULL_STAGES and plan["audio"] != "silent":
-        require(playback.get("sound_effects_accepted") is True, "Playback Reviewer must accept the sound-effects pass")
-        cues = playback.get("sound_effects")
-        require(isinstance(cues, list) and bool(cues), "Document a listening pass for the sound effects")
-        for cue in cues:
-            fields(cue, ("observation",), "sound effect")
-            ordered_frames(cue.get("frames"), 2, frame_count, "sound-effect interval")
+    check_playback(plan, evidence, reviews["playback"])
     if "beginner" in roles:
-        beginner = reviews["beginner"]
-        fields(beginner, ("definition", "objective", "first_action", "walkthrough_handoff"), "beginner opening")
-        source = "editor" if "editor_manifest_digest" in evidence else "encoded"
-        modality = f"heard_{source}_speech" if plan["audio"] == "narrated" else f"read_{source}_picture"
-        require(beginner.get("opening_source") == modality, "Required opening listening or visible-text review is pending")
+        check_observed_opening(plan, evidence, reviews["beginner"], video, ffmpeg)

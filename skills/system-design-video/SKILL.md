@@ -28,8 +28,10 @@ may continue while the choice is pending.
 When the request is a Jeffrit chalk technical explainer for TikTok, or a
 continuation of that series, follow
 [the chalk TikTok series](references/chalk-tiktok-series.md)
-and check every box in [READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt](references/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt)
-before showing a sample or a master. The same checklist lives at
+and use [the series checklist](references/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt)
+at each stage. Before showing a sample, complete every item applicable to that
+sample. Complete all applicable master and final-delivery items before showing
+the master. The same checklist lives at
 `/workspace/brand/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt`. Every master must
 also pass the TikTok safe-zone check (`final` profile, the documented default, `check_safe_zone.py`;
 see the series reference). That series already selects the chalk treatment, the Jeffrit bust, and a default end card. Do
@@ -124,7 +126,7 @@ approvals after material revisions. No separate loop skill installation is neede
 | --- | --- | --- |
 | Script or storyboard only | script/storyboard with the frozen plan | independent script, hook, claim and storyboard verdicts; no render |
 | Representative sample, including a standalone visual preview | representative sample | completed polish schedule and current-digest review against the frozen criteria. For a lesson sample, cover the opening and its handoff and add a second excerpt in the same round when needed |
-| Full video, narrated or silent | rough full timeline, then encoded final | fresh narrative review of each cut at normal speed with sound for narrated work, plus current technical media evidence and the verified encoded opening for the final |
+| Full video, narrated or silent | rough full timeline, then encoded final | fresh narrative review of both cuts, current technical evidence, and an independent viewing of the exact export from first frame to last at 1× with its delivered sound |
 | Narrow revision or resume | only the stages the change affects | fresh review of the changed revision and every pending sample polish round. Reuse unchanged hash-bound approvals for completed work and record why a stage is skipped |
 
 These rows set the order and evidence only. Each stage keeps its existing scope,
@@ -181,10 +183,11 @@ review without adding an optional user approval checkpoint.
 For a playable deliverable, freeze the [opening and cut plan](references/cut-review.md)
 before TTS or rendering. A script or storyboard alone can finish at script review.
 For every lesson, check that the opening explains the brief's core mechanism
-for a beginner before the walkthrough. A full cut needs
-at least six materially distinct compositions, with meaningful action across
-the cut. For Jeffrit chalk, plan the hands-free physical laptop opening and its
-handoff to the first teaching image.
+for a beginner before the walkthrough. Choose compositions around the changes
+the viewer needs to follow. A stable view can show which object moves, which
+state changes and what follows. A full Jeffrit chalk cut retains at least six
+materially distinct compositions and its hands-free physical laptop opening
+with a handoff to the first teaching image.
 
 Carry the story through the full episode. A dedicated bridge is one scene in
 that story.
@@ -291,7 +294,14 @@ format is authorized; do not silently replace requested narration.
 
 For a new video, render and provide a short sample before full production. Use
 actual narration at its intended speed and readable captions in the selected
-format. Test the opening through its handoff and show a causal state change.
+format. For a lesson, play the rendered opening through its first teaching
+handoff, typically the first 10–15 seconds. Before seeing the brief, an
+independent beginner describes the action they saw, explains the idea in their
+own words, and says what they expect to learn. Record their words and the
+before/after frames they cite. Compare that account with the current brief.
+Preview the main animated sequence at phone size with the intended captions
+or native subtitle area. Track the subject through its consequential change
+and judge whether the motion explains it and the composition stays balanced.
 Test the riskiest transition when the storyboard review calls for it. Use a
 second short excerpt within the same sample and round if needed. For explicitly
 silent work, review the same visual mechanism without requiring voice.
@@ -315,8 +325,11 @@ better. Show meaningful internal action; camera movement is optional when useful
 and never substitutes for a causal change.
 
 Before the full-quality render, have a fresh narrative reviewer watch the rough
-full timeline at normal speed, with sound when narrated. Use the same review on the
-final encode through a fresh reviewer. Require timestamped evidence of the
+full timeline at normal speed, with sound when narrated. Have a fresh listener
+hear the assembled narration at its intended pace and cite how the phrasing
+flows across edits. Before giving them the answers, ask the brief's questions
+about who acts, why the design uses this approach, and what follows. Use the
+same review on the final encode through a fresh reviewer. Require timestamped evidence of the
 stakes, momentum, cuts, repeated beats, and payoff. Keep the verdict pending
 when required playback or listening is unavailable.
 
@@ -369,6 +382,11 @@ quality, reference comparison, and safe captions, use the visual guidance in
 Run the [cut check](references/cut-review.md) on the lesson sample, rough cut,
 and final encode as applicable, with or without a selected story bridge. Before
 advancing each stage, verify its independent cut verdicts on the same evidence.
+Before delivery, the independent Playback Reviewer watches the exact export
+continuously from first frame to last at 1× with sound enabled when audio is
+delivered. Record the export SHA-256 and what they saw and heard at specific
+times. If the runtime cannot present continuous picture and sound, record its
+observed coverage and leave final playback and delivery approval pending.
 
 Record the inspected revision, scene IDs/timecodes, findings, repairs, and actual
 inspection scope under [production review](references/production-review.md).

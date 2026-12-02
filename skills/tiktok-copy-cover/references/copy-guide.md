@@ -13,7 +13,7 @@ never counts as an inspected video.
 
 1. One strong hook/title line.
 2. One ready-to-post caption, plain language, no em dashes.
-3. Three to five relevant lowercase hashtags (editorial preference, not platform law).
+3. Three to five relevant lowercase hashtags when supported by usage evidence.
 4. One optional pinned comment only when it adds something useful.
 5. One real `cover.png` (default PNG 1080x1920) plus an editable SVG when
    the composition is code-native, with clear paths.
@@ -22,10 +22,10 @@ never counts as an inspected video.
 ## Hashtag evidence
 
 Use the [topic research workflow](hashtag-research.md) for every hashtag
-recommendation. Keep the evidence table, rationale, sources, and material gaps
-outside the paste-ready copy. For a hashtags-only request, give the paste-ready
-tag line with research notes by default. If the user asks for paste-ready text
-alone, return only that text.
+recommendation. Keep the evidence, sources and material gaps outside the
+paste-ready copy. For a hashtags-only request, give the paste-ready tag line
+with research notes by default. If the user asks for paste-ready text alone,
+return only that text with any usage-supported tags.
 
 ## Constraints
 
