@@ -43,7 +43,6 @@ Pagination itself adds no required style workflow.
 them. Writing reduction means cutting unnecessary words while preserving needed
 meaning and the pagination format.
 
-For a separate Reducer and Editor, use `writing-loop` when that workflow is
-requested. Its Reducer is a role within the workflow, not a standalone
-`writing-reducer` skill. Before using either companion skill, find and read its
+When the user requests the full `writing-loop`, follow its sequence through the
+final English Teacher review. Before using a companion skill, find and read its
 `SKILL.md` through the host's skill catalog.

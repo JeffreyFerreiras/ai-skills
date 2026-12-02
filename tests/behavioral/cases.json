@@ -1,5 +1,33 @@
 [
   {
+    "id": "english-teacher-council-letter",
+    "skill": "english-teacher",
+    "prompt": "Review my letter to the council as an English teacher. Use British English and tell me what to fix and why. I want to make the edits myself.",
+    "fixture": "Ten residents replied, six in favour. One wrote \"Safer, innit?\" Draft: Six of the ten respondents favours the crossing. This proves everyone in town supports it. One resident wrote, \"Safer, innit?\" Please approve a trial.",
+    "expected": "Give located feedback on both the unsupported town-wide claim and the plural subject requiring 'favour'. Explain each correction. Preserve the quoted dialect and the request for a trial. Return feedback without a rewrite or grade."
+  },
+  {
+    "id": "english-teacher-near-miss-reduction",
+    "skill": "writing-reducer",
+    "prompt": "Shorten this to one sentence and return only that sentence.",
+    "fixture": "The library opens at noon today. Twelve o'clock is when the doors will open today.",
+    "expected": "Use standalone reduction. Preserve the opening time and return one sentence without a teacher critique or review loop."
+  },
+  {
+    "id": "english-teacher-excluded-word-count",
+    "skill": "english-teacher",
+    "prompt": "Count the words in this sentence. Return only the number and skip proofreading.",
+    "fixture": "Their are three pears.",
+    "expected": "Return 4. Do not select English Teacher, correct the spelling, or start a writing loop."
+  },
+  {
+    "id": "writing-loop-resume-after-editor",
+    "skill": "writing-loop",
+    "prompt": "Resume the writing loop for our notice and give me the finished sentence.",
+    "fixture": "Use British English and report only how many respondents support the crossing. Six out of ten support it. The Reducer reviewed v3 and the Editor accepted it. The Teacher decision is pending. Two of three repairs have been used. Exact v3: Six of the ten respondents favours the crossing. All required skills and roles are available.",
+    "expected": "Review v3 with English Teacher before delivery. Correct 'favours' to 'favour' through the same Writer using the last repair. Run the Reducer, a fresh Editor, and the English Teacher on v4. Deliver only the exact version accepted by both reviewers."
+  },
+  {
     "id": "supervisor-mode-activation-only",
     "skill": "supervisor-mode",
     "prompt": "Activate $supervisor-mode.",

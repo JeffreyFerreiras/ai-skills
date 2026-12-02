@@ -10,7 +10,7 @@ unmerged PR. Prose-only work does not require a PR.
 | Work | Validation and review |
 | --- | --- |
 | Code or runtime behavior | Relevant implementation skills, focused project checks, then `review-panel`. |
-| Requested prose writing or editing | `writing-loop`, including `unslop`, `writing-reducer`, and a fresh Editor. Check factual and contractual claims too. |
+| Requested prose writing or editing | `writing-loop` with a final English Teacher review after the Editor accepts. Check factual and contractual claims too. |
 | Mixed work | Both routes for their respective deliverables, with prose claims checked against the code. |
 
 The full [review-panel](../skills/review-panel/SKILL.md) can be selected by
@@ -18,11 +18,11 @@ an intentionally invoked delivery mode. It remains read-only. Ordinary code
 implementation does not start a panel. The delivery owner consolidates findings
 and returns repairs to one implementation writer.
 
-[Writing-loop](../skills/writing-loop/SKILL.md) coordinates
-[Unslop](../skills/unslop/SKILL.md), the independent
-[writing-reducer](../skills/writing-reducer/SKILL.md) skill, and Editor acceptance.
-Direct invocation of writing-reducer performs one reduction pass and delivers
-the revised text without starting the loop. Explicit single-pass requests also
+[Writing-loop](../skills/writing-loop/SKILL.md) coordinates the Writer using
+[Unslop](../skills/unslop/SKILL.md), the [Reducer](../skills/writing-reducer/SKILL.md),
+the independent Editor, and the [English Teacher](../skills/english-teacher/SKILL.md).
+The Editor and Teacher must accept the same draft. Standalone reduction and
+teacher feedback each take one pass. Explicit single-pass requests also
 bypass the loop. Other requested prose cleanup, documentation,
 instructions, PR titles and bodies, and written updates use that loop.
 Routine status messages, internal packets, and unchanged quotations do not.

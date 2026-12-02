@@ -1,18 +1,18 @@
 ---
 name: writing-loop
-description: Draft or substantively revise prose through a bounded Unslop, reduction, and independent clarity review loop. Use for substantive prose writing or editing or an explicitly requested writing loop. Route standalone AI-phrasing cleanup to unslop and standalone shortening to writing-reducer.
+description: Draft or substantively revise prose with Unslop, a Reducer, an independent Editor, and a final English Teacher review. Use for substantive writing or editing and explicit writing-loop requests.
 ---
 
 # Writing loop
 
-Produce clear prose with one Writer, a read-only Reducer, and a fresh independent
-Editor for each version. The Supervisor coordinates the work and delivers the
-exact text the Editor accepts. Allow at most three repair attempts by default.
-The initial draft does not count as a repair. Stop when the Editor accepts a version.
+The Supervisor delivers the exact draft accepted first by the independent Editor
+and then by the English Teacher. The loop allows three repairs in total by
+default. The initial draft does not count as a repair.
 
 Use this loop for substantive prose writing and editing or when the user asks
-for it explicitly. Route standalone AI-phrasing cleanup to `unslop` and
-standalone shortening to `writing-reducer`. Honor explicit single-pass requests.
+for it explicitly. Route standalone AI-phrasing cleanup to `unslop`, shortening
+to `writing-reducer`, and proofreading or teacher feedback to `english-teacher`.
+Honor explicit single-pass requests.
 It also does not apply to code review, to writing or editing executable code, or to recursive use
 inside its own run: do not start new loops for internal role packets, source
 quotations used as evidence, or routine status messages. The requested writing
@@ -25,20 +25,19 @@ request. Resolve routine choices directly. Ask only when missing context would
 change the meaning or prevent useful writing. Invoking this skill authorizes the
 writing loop. It does not authorize sending, publishing, or changing unrelated files.
 
-Locate `unslop` and `writing-reducer` in the host's skill catalog and read their
-`SKILL.md` files. For either skill not listed, check the sibling
-`../unslop/SKILL.md` or `../writing-reducer/SKILL.md`
-relative to this skill. Give the Writer the Unslop source location and the Reducer
-the writing-reducer source location so each can apply the actual instructions.
-If either dependency is unavailable, report it and stop the loop. Do not
-substitute remembered rules or claim that the missing skill ran.
+Locate `unslop`, `writing-reducer`, and `english-teacher` in the host's skill
+catalog and read their `SKILL.md` files. For an unlisted skill, check its sibling
+entrypoint at `../unslop/SKILL.md`, `../writing-reducer/SKILL.md`, or
+`../english-teacher/SKILL.md`. Give each role its skill's source location. If a
+required source is unavailable, report which one and stop the loop.
 
-Assign one Writer and a separate Reducer. Give each fresh Editor no Writer or
-Reducer history. The Supervisor may act as Writer when needed, but cannot also
-make the independent Editor decision.
+Assign one Writer and a separate read-only Reducer. Give each fresh Editor no
+Writer or Reducer history. The Editor may also perform the English Teacher pass
+as a second reading after its Editor decision. Both reviews are read-only and
+independent of the Writer. The Supervisor may act as Writer when needed.
 If separate agents are unavailable, report that the independent loop cannot run.
 Offer a single-agent rewrite as a clearly labeled alternative; do not call
-self-review independent or claim Editor acceptance.
+self-review independent or claim loop acceptance.
 
 ## Protect the meaning
 
@@ -59,8 +58,8 @@ clarity, and record a short reason for each rejected suggestion.
 ## Run the loop
 
 Keep a small task note in the conversation or host task metadata. Include the
-brief, repair limit and used count, current version, open feedback, and review
-decision. Retain the exact text of each reviewed version as `v1`, `v2`, and so on.
+brief, repair limit and used count, current version, open feedback, and each
+review decision for that version. Retain the exact text as `v1`, `v2`, and so on.
 Separate state files and elaborate checkpoints are not needed.
 
 1. **Writer drafts.** Give the Writer the brief, sources, constraints, and Unslop
@@ -77,27 +76,34 @@ Separate state files and elaborate checkpoints are not needed.
    of meaning. It compares the replacement with the candidate and evaluates the
    cuts without assuming shorter is better.
    Require one decision tied to that exact version:
-   - `ACCEPT`: the current text meets the brief, with no required edits or open
-     feedback. Explain briefly why any unused Reducer proposals are declined.
+   - `ACCEPT`: the draft meets the brief and the Editor has no required edits
+     or unresolved findings of its own. Explain any declined Reducer proposals,
+     then pass this version to the English Teacher.
    - `REVISE`: give bounded, actionable changes with locations and reasons,
      including which Reducer proposals to apply and which to decline.
    - `BLOCK`: identify missing information, conflicting requirements, or another
      obstacle that prevents acceptance.
-   Carry each unresolved issue into the next review and require an explicit
-   decision on it. An acceptance that requires edits is `REVISE`.
-4. **Supervisor decides.** On `ACCEPT`, verify the live text still exactly matches
-   the reviewed version and stop. On `REVISE`, reserve one repair attempt before
-   returning feedback to the same Writer. It applies the changes, reapplies the
-   loaded Unslop instructions, and explains any unresolved issue without changing
-   the brief. Capture a new version, then repeat Reducer and fresh Editor review
-   in that order. A started repair uses its slot even if interrupted. Resuming the
-   same attempt does not use another slot.
+4. **English Teacher reviews.** Only after Editor `ACCEPT`, give the Teacher the
+   brief, sources, exact accepted version and text, and prior Teacher findings.
+   It reads and applies `english-teacher` to that text and returns `ACCEPT`,
+   `REVISE`, or `BLOCK` tied to the version. Optional style suggestions do not
+   require a repair. Neither reviewer can accept conditionally on an edit.
+5. **Supervisor decides.** If either reviewer returns `REVISE`, reserve one
+   remaining repair before returning the findings to the same Writer. The Writer
+   revises the text, reapplies Unslop, and explains any unresolved issue. Capture
+   the new version and send it to the Reducer, then to a fresh Editor. If the
+   Editor accepts, send it to the English Teacher.
+   Carry each open finding back to the reviewer responsible for
+   it for an explicit decision. A started repair uses its slot even if interrupted.
+   A `BLOCK` from either reviewer stops the loop. Deliver only when both have
+   accepted the same version, all required findings are resolved, and the live
+   text exactly matches that version.
 
-Any text change invalidates prior acceptance. Do not polish the text after
-`ACCEPT`. Changed text needs a new version and review within the remaining budget.
-Pause writing while the Reducer or Editor reviews. After an interruption, check
-the actual text and repair count before resuming. An unfinished review gives no
-acceptance, and an interruption does not reset the budget.
+Pause writing during reviews. Any text change invalidates both acceptances and
+needs a new version and review within the remaining budget. After an interruption,
+check the actual text, decisions, and repair count. If the Editor accepted the
+current text and the Teacher decision is pending, resume at the Teacher.
+Resuming the same repair uses no new slot.
 
 ## Deliver or stop
 
@@ -105,8 +111,7 @@ Return the accepted prose in the requested format, without internal review
 packets or process commentary unless requested. Acceptance applies only to the
 captured text, not to later edits or external publication.
 
-Stop without acceptance if the Editor returns `BLOCK`, required agents, Unslop,
-or writing-reducer are unavailable, review results are missing, or a required
-revision would exceed the repair limit. State the obstacle and remaining issue
-briefly. If useful, include the latest draft clearly labeled as unaccepted. Never
-present an exhausted or incomplete loop as approved.
+Stop without acceptance if either reviewer returns `BLOCK`, a required agent or
+skill is unavailable, a required review result cannot be obtained, or another
+repair would exceed the limit. State the obstacle and remaining issue briefly.
+If useful, include the latest draft clearly labeled as unaccepted.

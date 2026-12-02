@@ -1,0 +1,4 @@
+interface:
+  display_name: "English Teacher"
+  short_description: "Review prose for composition, grammar, and mechanics"
+  default_prompt: "Use $english-teacher to review this prose for its intended reader and explain the corrections that matter most."
