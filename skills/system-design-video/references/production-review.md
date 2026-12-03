@@ -141,8 +141,11 @@ findings block dependent acceptance and must be reported at the cap.
 
 Follow the [shared stage budget](video-review-loop.md#decide-within-the-stage-budget).
 Local visual previews receive the initial review and six polish rounds even
-when the review clears early. Other stages stop when clear within three total
-rounds. Validate the current digest before each independent review. A missing
+when the review clears early. New script and storyboard gates receive [one
+creativity pass, the initial review, and two polish rounds](video-review-loop.md#script-and-storyboard).
+Resumed script and storyboard gates follow their frozen policy.
+Stages without a polish schedule stop when clear within three total rounds.
+Validate the current digest before each independent review. A missing
 or malformed decision blocks the pass.
 Technical, editorial, beginner-comprehension, director-acceptance, logical, visual, and voice scopes share that stage's
 counter; reviewer changes, revised files, and renamed exports do not reset it.

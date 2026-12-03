@@ -432,6 +432,74 @@ class ProductionContextTests(unittest.TestCase):
         second["reservations"][0]["candidateDigest"] = "b" * 64
         self.error("BUDGET_LINEAGE", context.check_budget, self.current, gate, second, self.budget)
 
+    def test_legacy_script_storyboard_can_finish_under_its_frozen_standard_policy(self):
+        self.record["stage_kind"] = "system-design-video-script-storyboard"
+        current = context.validate_context(self.record, self.root)
+        gate, budget = self.runtime(current)
+        packets, results = self.reviews(current, gate)
+        verdict = context.aggregate_reviews(current, gate, packets, results, budget, self.previous_budget)
+        self.assertEqual("APPROVE", verdict["decision"])
+
+    def test_script_storyboard_completes_two_polish_rounds_after_first_approval(self):
+        policy = "script_storyboard_polish"
+        prior = {**self.previous_budget, "round_policy": policy}
+        receipts = []
+        record = copy.deepcopy(self.record)
+        record["stage_kind"] = "system-design-video-script-storyboard-polish"
+        self.error("ROUND_POLICY", context.validate_context, record, self.root)
+        record["gates"][0]["round_policy"] = policy
+        self.error("ROUND_POLICY", context.validate_context, {
+            **record, "stage_kind": "notebooklm-rough-cut"}, self.root)
+
+        for number, expected in enumerate(("POLISH", "POLISH", "APPROVE"), 1):
+            with self.subTest(round_number=number):
+                record["gates"][0]["budget_checkpoint"] = self.save(prior)
+                for role in record["gates"][0]["required"]:
+                    role["reviewer_id"] = f"{role['role']}-{number}"
+                current = context.validate_context(record, self.root)
+                gate, _ = self.runtime(current, reservation=f"round{number}")
+                reservation = {"id": gate["reservation_id"], "round": number,
+                               "candidateDigest": gate["candidateDigest"],
+                               "contextDigest": current["contextDigest"]}
+                budget = {**prior, "sequence": number, "spent_rounds": number,
+                          "reservations": [*prior["reservations"], reservation],
+                          "prior_round_reviews": receipts}
+                packets, results = self.reviews(current, gate)
+                if number == 1:
+                    self.error("ROUND_POLICY", context.check_budget, current, gate,
+                               {**budget, "allowance_limit": 2}, prior)
+                    results[0]["status"] = "carried_forward"
+                    self.error("CARRY_PROOF", context.aggregate_reviews,
+                               current, gate, packets, results, budget, prior)
+                    results[0]["status"] = "reviewed"
+                else:
+                    self.error("ROUND_REVIEW", context.check_budget, current, gate,
+                               {**budget, "prior_round_reviews": []}, prior)
+                if number == 2:
+                    legacy_receipt = context.load_json(self.root / receipts[0]["path"])
+                    early_approval = [self.save({**legacy_receipt, "decision": "APPROVE"})]
+                    self.error("ROUND_REVIEW", context.check_budget, current, gate,
+                               {**budget, "prior_round_reviews": early_approval},
+                               {**prior, "prior_round_reviews": early_approval})
+                    legacy_receipt.pop("round_policy")
+                    legacy_receipts = [self.save(legacy_receipt)]
+                    self.error("ROUND_POLICY", context.check_budget, current, gate,
+                               {**budget, "prior_round_reviews": legacy_receipts},
+                               {**prior, "prior_round_reviews": legacy_receipts})
+                    standard = copy.deepcopy(record)
+                    standard["stage_kind"] = "system-design-video-script-storyboard"
+                    standard["gates"][0].pop("round_policy")
+                    standard_context = context.validate_context(standard, self.root)
+                    standard_budget = {**budget, "reservations": [*prior["reservations"],
+                        {**reservation, "contextDigest": standard_context["contextDigest"]}]}
+                    standard_budget.pop("round_policy")
+                    self.error("ROUND_POLICY", context.check_budget, standard_context, gate,
+                               standard_budget, prior)
+                verdict = context.aggregate_reviews(current, gate, packets, results, budget, prior)
+                self.assertEqual(expected, verdict["decision"])
+                receipts = [*receipts, self.save(verdict)]
+                prior = {**budget, "prior_round_reviews": receipts}
+
     def test_local_visual_preview_completes_six_polish_rounds_after_first_approval(self):
         prior = {**self.previous_budget, "policy_limit": 7, "allowance_limit": 7}
         prior_reviews = []

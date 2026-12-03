@@ -36,7 +36,16 @@ The Representative sample gate requires both
 `stage_kind: system-design-video-representative-sample` in the context and
 `round_policy: local_visual_polish` in the frozen gate. This includes an
 authorized standalone visual preview routed through that gate. The Supervisor
-verifies the scope before freezing it. Other contexts default to `standard`.
+verifies the scope before freezing it. For System Design Video only, the script
+and storyboard gate sets
+`stage_kind: system-design-video-script-storyboard-polish` and
+`round_policy: script_storyboard_polish`. Record the preceding Astra Medium
+creativity pass separately in the production record. Set
+`round_policy: script_storyboard_polish` in both the initial trusted budget
+checkpoint and each subsequent budget. The aggregate records that policy on
+each review receipt. Resume existing script and storyboard gates under their
+frozen policy and keep their completed rounds and receipts. Other contexts
+default to `standard`.
 
 The budget checkpoint is the trusted prior cumulative state, frozen before the
 current candidate. The current reservation is separate, avoiding a hash cycle.
@@ -157,7 +166,8 @@ existing snapshot workflow. Cover narration/captions/visual timing, encode and
 delivery path as applicable. Structural proof cannot establish semantics,
 dependency completeness, actual independence or truthful reviewer assertions.
 
-For `local_visual_polish`, use fresh role results in every round. The aggregate
+For `local_visual_polish` and `script_storyboard_polish`, use fresh role
+results in every round. The aggregate
 returns `POLISH` for an otherwise approving round while more rounds remain.
 Individual role verdicts still use `APPROVE`, `REVISE`, or `BLOCK`. Aggregate
 approval requires completion of the applicable schedule and current evidence.
@@ -171,9 +181,11 @@ Budget schema 1 contains production/stage identity, stable `lineage_id`, increas
 extends trusted prior state and preserves existing reservations. The effective
 cap is the smaller of the policy limit and the allowance.
 The standard policy permits at most three total rounds. Local visual polish sets
-the policy limit to seven for the initial review and six polish rounds and
-reserves one round at a time. All roles share each reservation. Explicit
-allowance never erases spent work.
+the policy limit to seven for the initial review and six polish rounds.
+Script/storyboard polish requires three rounds for the initial review and two
+polish rounds. Both polish policies reserve one round at a time and require the
+previous aggregate review receipts in the trusted checkpoint. All roles share
+each reservation. Explicit allowance never erases spent work.
 For a shorter preview schedule, record the user's allowance reference in the
 trusted checkpoint and preserve its cap and evidence. The Supervisor verifies
 that the reference authorizes the stated limit. Without a narrower allowance,
@@ -191,7 +203,7 @@ candidate and complete evidence, record that approval without another round.
 An old `BLOCK` remains terminal. Its receipt cannot distinguish a former cap
 from a hard blocker.
 
-For preview rounds, `prior_round_reviews` lists hash-checked aggregate receipts
+For both polish policies, `prior_round_reviews` lists hash-checked aggregate receipts
 for all earlier reservations in chronological order. After each review, add its
 receipt to the trusted completed-round checkpoint before the next reservation.
 Carry that sealed list into the next round's budget unchanged.
