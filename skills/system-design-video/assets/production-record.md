@@ -130,10 +130,14 @@ Repeat per deliverable stage, retaining previous rounds and finding IDs.
   revisions/hashes, baseline and excluded-state preservation evidence:
 - Frozen round policy, reserved total review rounds and remaining budget.
   Record the initial review plus six polish rounds for a local visual preview.
-  Other stages use up to three total rounds:
-- Completed preview review receipts by reservation and candidate digest.
+  For script and storyboard, record the Astra Medium creativity pass separately
+  from the initial review and two polish rounds. Stages without a polish
+  schedule use up to three total rounds:
+- Script and storyboard creativity pass: verified advisor assignment, draft
+  digest, suggestions, and Writer's disposition:
+- Completed polish-stage review receipts by reservation and candidate digest.
   Preserve old receipts and any explicit user allowance on resumption:
-- Preview polish round, improvement opportunities, applied changes or reason for
+- Polish round, improvement opportunities, applied changes or reason for
   keeping the candidate, and reviewed digest:
 - Explicit decision token per role and every old finding's current disposition:
 - Supervisor's stage decision on the current digest, supporting verdicts,

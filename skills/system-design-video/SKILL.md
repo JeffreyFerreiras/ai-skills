@@ -124,10 +124,10 @@ approvals after material revisions. No separate loop skill installation is neede
 
 | Requested scope | Authoritative stages | Evidence that closes the gate |
 | --- | --- | --- |
-| Script or storyboard only | script/storyboard with the frozen plan | independent script, hook, claim and storyboard verdicts; no render |
+| Script or storyboard only | script/storyboard with the frozen plan | completed creativity and polish schedule, plus independent script, hook, claim and storyboard verdicts |
 | Representative sample, including a standalone visual preview | representative sample | completed polish schedule and current-digest review against the frozen criteria. For a lesson sample, cover the opening and its handoff and add a second excerpt in the same round when needed |
 | Full video, narrated or silent | rough full timeline, then encoded final | fresh narrative review of both cuts, current technical evidence, and an independent viewing of the exact export from first frame to last at 1× with its delivered sound |
-| Narrow revision or resume | only the stages the change affects | fresh review of the changed revision and every pending sample polish round. Reuse unchanged hash-bound approvals for completed work and record why a stage is skipped |
+| Narrow revision or resume | only the stages the change affects | fresh review of the changed revision and every pending polish round for the affected stages. Reuse unchanged hash-bound approvals for completed work and record why a stage is skipped |
 
 These rows set the order and evidence only. Each stage keeps its existing scope,
 shared round budget, independent-review requirements, and pending status when
@@ -135,15 +135,19 @@ independent review is unavailable.
 
 For lesson production, obtain independent technical and narrative or beginner-comprehension
 approval of the script, spoken hook, source claims, and storyboard before TTS or rendering.
+New script and storyboard gates follow the
+[polish schedule](references/video-review-loop.md#script-and-storyboard).
+Run one Astra Medium creativity pass, the initial review, and two polish
+rounds. When resuming an existing gate, follow its frozen policy.
 For a standalone visual study with no lesson content, independently review the frozen
 visual plan and applicable criteria before rendering.
 Keep voice-consistency review before final visual retiming, dedicated visual-diva
 and fresh-context logical review for every scene, and encoded-final review before
 delivery. Run the initial review and all six
 [local visual preview polish rounds](references/video-review-loop.md#local-visual-previews)
-even when an earlier review approves. Other stages use at most three shared
-rounds and stop when clear. Missing independent review leaves the gate pending; self-checks
-cannot approve the author's own work. Report unresolved findings and actual
+even when an earlier review approves. Stages without a polish schedule use at
+most three shared rounds and stop when clear. Missing independent review leaves
+the gate pending. Self-checks cannot approve the author's own work. Report unresolved findings and actual
 inspection limits rather than silently clearing a gate.
 
 ## Ground the system

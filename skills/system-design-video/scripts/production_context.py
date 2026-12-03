@@ -19,8 +19,14 @@ MAX_DEPENDENCIES = 32
 MAX_ARTIFACTS = 64
 MAX_PACKET_BYTES = 64 * 1024
 MAX_EVIDENCE = 128
-REVIEW_ROUND_LIMITS = {"standard": 3, "local_visual_polish": 7}
 PREVIEW_STAGE_KIND = "system-design-video-representative-sample"
+SCRIPT_STAGE_KIND = "system-design-video-script-storyboard-polish"
+SCRIPT_POLISH_POLICY = "script_storyboard_polish"
+REVIEW_ROUND_LIMITS = {"standard": 3, "local_visual_polish": 7, SCRIPT_POLISH_POLICY: 3}
+STAGE_POLICIES = {
+    PREVIEW_STAGE_KIND: "local_visual_polish",
+    SCRIPT_STAGE_KIND: SCRIPT_POLISH_POLICY,
+}
 FINAL_ROLES = {"final-consistency", "delivery", "final-encode"}
 SCOPE = "Declared structure and artifact provenance; not semantic approval or host isolation"
 
@@ -205,8 +211,10 @@ def validate_context(record, project):
         require(identifier not in gate_ids, "DUPLICATE", identifier, "Repeated gate ID")
         policy = text(gate.get("round_policy", "standard"), identifier + ".round_policy")
         require(policy in REVIEW_ROUND_LIMITS, "ROUND_POLICY", identifier, "Unknown review-round policy")
-        require((policy == "local_visual_polish") == (record.get("stage_kind") == PREVIEW_STAGE_KIND),
-                "ROUND_POLICY", identifier, "The System Design Video representative sample stage requires visual polish")
+        stage_kind = record.get("stage_kind")
+        expected_policy = STAGE_POLICIES.get(stage_kind, "standard")
+        require(policy == expected_policy, "ROUND_POLICY", identifier,
+                f"Stage kind {stage_kind!r} requires {expected_policy}. Received {policy}.")
         gate_ids.add(identifier)
         prerequisites = strings(gate.get("prerequisite_nodes"), identifier, nonempty=False)
         require(set(prerequisites) <= set(by_id), "UNKNOWN_NODE", identifier, "Unknown prerequisite")
@@ -313,8 +321,7 @@ def bound(record, expected, locator):
             "CROSS_VERSION", locator, "Evidence binding differs from frozen candidate/context/reservation")
 
 
-def check_preview_budget(context, gate, budget, previous):
-    """Keep the preview schedule and completed review evidence in the same lineage."""
+def check_preview_allowance(budget, previous):
     limit = REVIEW_ROUND_LIMITS["local_visual_polish"]
     standard_limit = REVIEW_ROUND_LIMITS["standard"]
     allowance_refs = budget.get("allowance_refs", [])
@@ -335,15 +342,19 @@ def check_preview_budget(context, gate, budget, previous):
     require(budget["allowance_limit"] == expected_allowance
             and (expected_allowance == limit or bool(allowance_refs)),
             "ROUND_POLICY", "allowance_limit", "Keep the trusted allowance and evidence for a shorter preview schedule")
+
+
+def check_polish_round_history(context, gate, budget, previous, policy):
     spent = budget["spent_rounds"]
     require(spent <= previous["spent_rounds"] + 1, "BUDGET_LINEAGE", "spent_rounds",
-            "Local visual polish reserves one review round at a time")
+            "Polish schedules reserve one review round at a time")
     receipts = budget.get("prior_round_reviews", [])
     project = context["project"]
-    references(project, receipts, limit - 1)
+    references(project, receipts, REVIEW_ROUND_LIMITS[policy] - 1)
     previous_receipts = previous.get("prior_round_reviews", [])
     require(len(receipts) == spent - 1 and receipts == previous_receipts,
             "ROUND_REVIEW", "prior_round_reviews", "Keep each completed review sealed in the prior checkpoint")
+    continuing_decisions = ("POLISH", "REVISE") if policy == SCRIPT_POLISH_POLICY else ("APPROVE", "POLISH", "REVISE")
     open_findings = set()
     for reservation, reference in zip(budget["reservations"], receipts):
         receipt = load_json(artifact(project, reference))
@@ -352,8 +363,11 @@ def check_preview_budget(context, gate, budget, previous):
                     "candidateDigest": reservation["candidateDigest"], "contextDigest": reservation["contextDigest"],
                     "spent_rounds": reservation["round"]}
         bound(receipt, expected, "prior_round_reviews")
-        require(receipt.get("decision") in ("APPROVE", "POLISH", "REVISE"),
-                "ROUND_REVIEW", reservation["id"], "A completed review must permit the preview loop to continue")
+        if policy == SCRIPT_POLISH_POLICY:
+            require(receipt.get("round_policy") == policy, "ROUND_POLICY", reservation["id"],
+                    f"The prior review receipt must declare round_policy {policy}.")
+        require(receipt.get("decision") in continuing_decisions,
+                "ROUND_REVIEW", reservation["id"], "A completed review must permit the polish schedule to continue")
         unresolved = set(strings(receipt.get("unresolved_findings"), "unresolved_findings", nonempty=False))
         dispositions = receipt.get("dispositions")
         require(isinstance(dispositions, dict) and all(
@@ -362,7 +376,7 @@ def check_preview_budget(context, gate, budget, previous):
         open_findings = unresolved
     current_findings = strings(gate.get("prior_findings", []), "prior_findings", nonempty=False)
     require(open_findings.issubset(current_findings), "ROUND_REVIEW", "prior_findings",
-            "Carry open findings from the last completed preview review")
+            "Carry open findings from the last completed polish review")
 
 
 def check_budget(context, gate, budget, previous):
@@ -382,6 +396,10 @@ def check_budget(context, gate, budget, previous):
     if policy == "local_visual_polish":
         require(policy_limit == round_limit, "ROUND_POLICY", "policy_limit",
                 "Local visual polish requires the initial review and six polish rounds")
+    if policy == SCRIPT_POLISH_POLICY:
+        for key, limit in (("policy_limit", policy_limit), ("allowance_limit", allowance_limit)):
+            require(limit == round_limit, "ROUND_POLICY", key,
+                    "Script/storyboard requires the initial review and two polish rounds")
     references(context["project"], budget.get("allowance_refs", []))
     require(spent <= min(policy_limit, allowance_limit), "BUDGET_EXHAUSTED", "spent_rounds", "Cumulative round cap exceeded")
     reservations = budget.get("reservations")
@@ -423,12 +441,19 @@ def check_budget(context, gate, budget, previous):
                 and reservations[:len(previous["reservations"])] == previous["reservations"]
                 and budget.get("allowance_refs", []) == previous.get("allowance_refs", []),
                 "BUDGET_LINEAGE", "previous_budget", "Checkpoint rollback, missing reservation or changed allowance evidence")
+        declares_script_polish = SCRIPT_POLISH_POLICY in (budget.get("round_policy"), previous.get("round_policy"))
+        if policy == SCRIPT_POLISH_POLICY or declares_script_polish:
+            require(policy == budget.get("round_policy") == previous.get("round_policy") == SCRIPT_POLISH_POLICY,
+                    "ROUND_POLICY", "round_policy",
+                    "Keep the script/storyboard policy in the current budget and trusted prior checkpoint")
         if policy == "local_visual_polish":
-            check_preview_budget(context, gate, budget, previous)
+            check_preview_allowance(budget, previous)
         else:
             require(policy_limit <= previous["policy_limit"] <= round_limit
                     and allowance_limit <= previous["allowance_limit"],
                     "BUDGET_LINEAGE", "previous_budget", "Increased limit or changed round policy")
+        if policy != "standard":
+            check_polish_round_history(context, gate, budget, previous, policy)
         for prior in previous.get("attempts", []):
             present = attempts_by_id.get(prior.get("id"))
             require(present is not None and present.get("reservation_id") == prior.get("reservation_id"),
@@ -642,7 +667,8 @@ def validate_carry_forward(previous, current, receipt):
 def aggregate_reviews(context, gate, packets, results, budget, previous_budget=None):
     refresh(context)
     definition = gate_definition(context, gate["id"])
-    local_visual_polish = definition.get("round_policy") == "local_visual_polish"
+    policy = definition.get("round_policy", "standard")
+    scheduled_polish = policy != "standard"
     expected = binding(context, gate)
     checkpoint = load_json(artifact(context["project"], definition["budget_checkpoint"]))
     require(checkpoint == previous_budget, "BUDGET_BINDING", "budget", "Frozen checkpoint must be the trusted prior state")
@@ -674,8 +700,8 @@ def aggregate_reviews(context, gate, packets, results, budget, previous_budget=N
         require(result.get("decision") in ("APPROVE", "REVISE", "BLOCK")
                 and result.get("status") in ("reviewed", "carried_forward"), "DECISION", role, "Terminal result required")
         if result["status"] == "carried_forward":
-            require(not local_visual_polish, "CARRY_PROOF", role,
-                    "Local visual polish needs a fresh review in each round")
+            require(not scheduled_polish, "CARRY_PROOF", role,
+                    "A polish schedule needs a fresh review in each round")
             previous = gate.get("previous_context")
             require(isinstance(previous, dict), "CARRY_PROOF", role, "Prior validated context required")
             validate_carry_forward(previous, context, result)
@@ -729,9 +755,11 @@ def aggregate_reviews(context, gate, packets, results, budget, previous_budget=N
     effective_limit = min(budget["policy_limit"], budget["allowance_limit"])
     if decision == "REVISE" and budget["spent_rounds"] >= effective_limit:
         decision = "BLOCK"
-    elif decision == "APPROVE" and local_visual_polish and budget["spent_rounds"] < effective_limit:
+    elif decision == "APPROVE" and scheduled_polish and budget["spent_rounds"] < effective_limit:
         decision = "POLISH"
     findings.sort(key=lambda item: (item["criterion_id"], item["scope_id"], item["role"], item["id"], item["locator"]))
+    if policy == SCRIPT_POLISH_POLICY:
+        expected["round_policy"] = policy
     return {"schema_version": 1, **expected, "decision": decision, "findings": findings,
             "dispositions": dict(sorted(dispositions.items())), "unresolved_findings": unresolved,
             "roles": sorted(by_role), "spent_rounds": budget["spent_rounds"], "scope": SCOPE}
