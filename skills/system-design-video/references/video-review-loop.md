@@ -154,6 +154,13 @@ A plan-only request ends at its reviewed plan. Sharing a clearly labelled sample
 for user audition or a blocked-work handoff is allowed within the brief; it does
 not establish final QA approval or permission to publish.
 
+For chalk episodes, complete the applicable [checklist](READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt)
+items before sharing an audition. If sample or master checks are pending, hand
+off the status, current hash, available evidence, and next review action. Share
+a playable blocked draft with the user only if the user explicitly authorizes
+sharing before the applicable chalk sharing check is complete. Label it pending
+and keep independent approval and dependent advancement pending.
+
 ## Judge the edit
 
 Apply [STORY-01](episode-story.md#story-01-episode-narrative-review) in the
