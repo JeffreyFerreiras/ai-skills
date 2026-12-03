@@ -1,0 +1,5 @@
+# Upstream: https://github.com/janestreet/agent_skills/blob/45a7e47ad18b692e0df94df5619bc38b482f3d51/socratic-tutor/SKILL.md
+interface:
+  display_name: "Socratic Tutor"
+  short_description: "Teach, quiz, and drill with Socratic questions"
+  default_prompt: "Use $socratic-tutor to teach me a topic by asking one question at a time."
