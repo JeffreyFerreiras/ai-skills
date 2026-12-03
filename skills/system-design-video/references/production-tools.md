@@ -92,12 +92,25 @@ each status for the capability actually observed on the current host and surface
   establish eligibility or coverage.
 - For `playback` and applicable `listening`, record the reviewer, media identity
   and hash, playback surface and speed, actual played and heard intervals, and
-  any gaps. Stage evidence must cover the current revision and the intervals
-  that stage requires. List a probe, decode, sampled frames and ASR as their
-  own diagnostics. Final approval requires a separate independent reviewer
-  to watch the exact export continuously at 1× with its delivered sound,
-  cite timecoded observations and record the export SHA-256. If the runtime
-  cannot present full audiovisual playback, keep that verdict pending.
+  any gaps. Record timestamped picture and applicable sound observations for
+  the current revision and required intervals. List a probe, decode, sampled
+  frames and ASR as their own diagnostics. Final approval requires a separate
+  independent reviewer to watch the exact export continuously at 1× with its
+  delivered sound, cite timecoded observations and record the export SHA-256.
+  If the runtime cannot present full audiovisual playback, keep that verdict
+  pending.
+
+For video with audio, test the review path before episode TTS or rendering.
+Have a non-author reviewer play a four-second, non-private MP4 from start to
+finish at 1× with sound enabled in the intended session and player. Use one
+uncaptioned spoken cue ("Ready" at 00:01) and one visual change (a blue circle
+turns green at 00:02). Withhold the expected events and ask what they saw and
+heard, and when. Record the fixture SHA-256 and the playback evidence above.
+Both observations are required to mark the path available. If the session
+omits audio or picture, log the missing interval and have an authorized local
+non-author reviewer repeat the test in the local player, if available. Keep
+playback pending until a path passes. The fixture establishes capability only
+and uses no episode review round.
 
 Use the evidence in the existing stage reservation. Missing required coverage
 leaves the applicable verdict pending.
