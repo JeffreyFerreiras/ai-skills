@@ -1,6 +1,6 @@
 ---
 name: deepen-prompt
-description: Rewrite an existing task prompt for deeper professional work within the same scope. Use when asked to identify omitted expert work, primary material, specific methods and tools, and independent verification before rewriting a prompt.
+description: Deepen an existing task prompt and carry it out. Use when asked to bring expert methods, primary material, and independent checks to the task while preserving its scope.
 ---
 
 # Deepen a prompt
@@ -10,7 +10,8 @@ there is no identifiable task, ask for the prompt or task. Preserve its goal,
 deliverable, audience, constraints, and permissions. Improve how the work is
 done and checked within those limits.
 
-Before rewriting, answer these four points in order and tie each to the task.
+Use these four questions to rewrite the prompt as a working instruction.
+Keep the added work proportionate to the assignment.
 
 1. **Omitted professional work.** Name what a top practitioner in the field
    would do that the prompt currently leaves out. Explain how it would improve
@@ -29,9 +30,11 @@ Before rewriting, answer these four points in order and tie each to the task.
    reviewer and say what would count as passing. If only a partial check is
    possible, say what it can establish and what remains uncertain.
 
-Then provide one ready-to-copy rewritten prompt that asks for the specific work,
-inputs, methods, and verification you just named. Keep those requirements
-proportionate to the original assignment. Treat missing evidence or access as
-conditions to report. Avoid claiming a source, tool, or check is available or
-has been used without evidence. Stop after the rewrite unless the user also
-asks you to carry it out.
+Carry out the rewritten prompt in the same turn. Work from the available
+material, apply the chosen method, and run the feasible checks. Return the
+original deliverable in the requested format. Report any missing evidence or
+access that limits the result.
+
+If the user asks to see the rewritten prompt, include it. Stop at the rewrite
+only when the user explicitly asks for the prompt alone or asks to review it
+before execution.
