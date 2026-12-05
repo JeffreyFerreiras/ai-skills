@@ -1,0 +1,6 @@
+interface:
+  display_name: "Why"
+  short_description: "Trace design decisions and tradeoffs to the project record"
+  default_prompt: "Use $why to trace the reasons for this design decision."
+policy:
+  allow_implicit_invocation: false

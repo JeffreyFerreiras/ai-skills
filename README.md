@@ -122,6 +122,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [generic-loop](skills/generic-loop/SKILL.md) | Run bounded write and independent review cycles |
 | [git-push](skills/git-push/SKILL.md) | Commit and push all pending changes on request |
 | [grilling](skills/grilling/SKILL.md) | Stress-test decisions through a focused interview |
+| [how](skills/how/SKILL.md) | Explain how code works and where responsibilities belong |
 | [independent-reviewer](skills/independent-reviewer/SKILL.md) | Request a fresh, read-only subagent review |
 | [leetcode](skills/leetcode/SKILL.md) | Solve and review coding interview problems |
 | [little-helper](skills/little-helper/SKILL.md) | Fast free OpenCode helper with Muse Spark fallback |
@@ -143,12 +144,14 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [sync-agent-skills](skills/sync-agent-skills/SKILL.md) | Sync user-profile skills without repository copies |
 | [sync-agents-md](skills/sync-agents-md/SKILL.md) | Audit and reconcile agent instructions |
 | [system-design-video](skills/system-design-video/SKILL.md) | Create narrated vertical system design videos, including Jeffrit chalk TikToks |
+| [teach](skills/teach/SKILL.md) | Explain what a system is, how it works, and why |
 | [theme-factory](skills/theme-factory/SKILL.md) | Apply consistent colors and fonts to artifacts |
 | [tiktok-copy-cover](skills/tiktok-copy-cover/SKILL.md) | Write TikTok captions and matching covers |
 | [to-tickets](skills/to-tickets/SKILL.md) | Draft verifiable tickets with explicit blockers |
 | [unslop](skills/unslop/SKILL.md) | Remove AI phrasing and filler from writing |
 | [video-production-drive-cleanup](skills/video-production-drive-cleanup/SKILL.md) | Archive and clean video Drive files safely |
 | [video-production-lessons](skills/video-production-lessons/SKILL.md) | Reuse verified lessons across video productions |
+| [why](skills/why/SKILL.md) | Trace design decisions and tradeoffs to the project record |
 | [word-documents](skills/word-documents/SKILL.md) | Create and verify .docx files |
 | [writing-loop](skills/writing-loop/SKILL.md) | Refine prose with a reducer, editor, and English teacher |
 | [writing-reducer](skills/writing-reducer/SKILL.md) | Reduce wordiness and unnecessary explanations |
