@@ -22,23 +22,29 @@ Shared procedures stay in force: sourced claims, the review loop, [teaching open
 
 Move one stage at a time. Update the episode tracker at every stage, including a rejected sample and a blocked publish. The header lives in [episode-tracker.csv](../assets/episode-tracker.csv). Keep that tracker in the configured production home, not inside the installed skill, and copy the header when a home does not have one yet. Record hashes for the script, sample, master, and any posting assets produced. Do not invent a status.
 
-1. **Topic.** Read the tracker. Propose 3 options that are not repeats of the episodes named above, unless Jeffrey asks to revisit one. Say which one you recommend and why it can be taught in one concrete example. Wait for the choice.
-2. **Sourced script.** Write the script from official sources. For a .NET topic, start with Microsoft Learn. Include compiling C# for the bad path, the fix, and the trade-off the narration states. On-screen cards may be short excerpts. The episode still needs a program that compiles and exercises those claims. Run the independent script gate, then get Jeffrey's script approval. Do not generate narration before both.
+1. **Topic.** Read the tracker and use the episode's chosen topic if present. For an open topic, compare 3 non-repeating options unless Jeffrey asks to revisit one. Recommend one that can be taught in a concrete example. If topic selection is delegated and unreserved, record the choice and proceed. Otherwise show the options and wait for Jeffrey's choice.
+2. **Sourced script.** Write the script from official sources. For a .NET topic, start with Microsoft Learn. Include compiling C# for the bad path, the fix, and the trade-off the narration states. On-screen cards may be short excerpts. The episode still needs a program that compiles and exercises those claims. After independent approval, the Producer releases the script hash only when the [episode grant](../SKILL.md#episode-autonomy) covers script release and Jeffrey has not reserved that decision. In every other case, wait for Jeffrey to release the reviewed hash. Record the release before narration.
 3. **Short sample.** Render the hook through the first problem beat only. Use the chosen voice, the real gaps, the chalk laptop, and the first causal failure. Stop before the fix. For transactional outbox, that beat is the crash and the lost event. Provide the sample for review before any full render.
    Before showing the sample, complete every applicable sample item in the mandatory [series checklist](READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt), also at `brand/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt` in the production workspace.
 
-4. **Full render.** Start only after the sample review. Retime the picture to the measured audio. Use at least six materially distinct compositions with real transitions and hold no single set longer than about 20 seconds. Complete the full SFX pass, including chalk writes, type-in ticks, transition whooshes, data hits, the payoff hit, lid close and outro sting. Keep effects audible and duck them under narration. Run all master checklist items and the QA gates below on the actual encoded master before delivery.
+4. **Full render.** Show Jeffrey the independently approved sample. Apply the [sample release rules](../SKILL.md#episode-autonomy) to its hash. Wait for Jeffrey if he reserved the decision. Without a reservation, record the Producer's release if delegated, or cite the crew approvals and Jeffrey's full-video request in the tracker. Retime the picture to the measured audio. Use at least six materially distinct compositions with real transitions and hold no single set longer than about 20 seconds. Complete the full SFX pass, including chalk writes, type-in ticks, transition whooshes, data hits, the payoff hit, lid close and outro sting. Keep effects audible and duck them under narration. Run all master checklist items and the QA gates below on the actual encoded master before delivery.
 5. **Deliver.** Hand over the clean master, `QA-REPORT.md`, and `SHA256SUMS` with any posting assets in scope. When included, deliver the 1080x1920 cover and give the caption in its own message.
 6. **Publish.** Stop. Jeffrey uploads to TikTok himself. Delivery is not approval to publish. Do not upload, schedule, or post.
 7. **After publish.** Archive and clean working copies. Send lessons to the destinations Jeffrey has explicitly authorized.
 
-Planning may continue while a choice is pending. TTS, the sample render, and the full render may not.
+Planning may continue while a choice is pending. Script release precedes sample narration. Start full narration and rendering only after the sample meets stage 4.
 
 ## Tracker
 
 Columns: `episode_id`, `title`, `stage`, `voice`, `topic_options`, `chosen_topic`, `source_urls`, `script_sha256`, `sample_sha256`, `master_sha256`, `cover_sha256`, `caption_sha256`, `qa_report`, `publish_approval`, `uploaded_by`, `archive_status`, `lessons_drive`, `lessons_vault`, `updated`, `notes`.
 
 Use these stage values, in order: `topic`, `script`, `script-approved`, `sample`, `sample-approved`, `rendered`, `delivered`, `publish-approved`, `published`, `archived`, `lessons-recorded`.
+
+For a full episode, mark `script-approved` when step 2 permits narration and
+`sample-approved` when step 4 permits full production. While a required review
+or release is pending, keep `script` or `sample` and record what is pending,
+who owns it and the current hash in `notes`. On resume, verify the
+current hash and its review and release evidence in the production record.
 
 `uploaded_by` stays empty until Jeffrey confirms that he uploaded that file. `publish_approval` records his explicit yes, with the date, and is still not an upload. `lessons_drive` and `lessons_vault` are recorded separately. One of them being done does not complete the other.
 

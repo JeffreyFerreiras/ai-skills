@@ -7,6 +7,7 @@ Complete every applicable sample check before showing the sample. Run the
 final-master and delivery checks on the actual master before showing it.
 
 BEFORE STARTING
+[ ] Record any episode grant and reserved decisions. On resume, reuse the current episode's choices.
 [ ] Topic picked from TikTok search demand, with evidence saved
 [ ] Facts sourced from Microsoft Learn first
 [ ] Voice picked from the rotation (next one in line):
@@ -19,6 +20,7 @@ BEFORE STARTING
 [ ] Tracker row updated (and at every stage after this)
 
 SCRIPT AND CODE
+[ ] Current script passed independent review. Before narration, record Jeffrey's release of the reviewed hash if he reserved script release or did not delegate it. Otherwise record the Producer's release under the episode grant.
 [ ] No spoken acronyms ("Entity Framework Core", not "EF Core")
 [ ] Method names spoken as separate words ("To List", "I Queryable")
 [ ] All code reviewed and APPROVED by the crew's Senior Engineer
@@ -27,7 +29,7 @@ SCRIPT AND CODE
 [ ] No em dashes anywhere (script, captions, cover, caption text)
 
 NARRATION
-[ ] Sample shown to Jeffrey before the full narration
+[ ] Before full narration, show Jeffrey the independently approved sample and record its hash. A reservation requires Jeffrey's decision. With no reservation, record the Producer's release if delegated, or cite the crew approvals and the full-video request.
 [ ] Listen to the sample assembly at intended pace. After sample approval, review the full assembled narration, joins and listener comprehension before final visual timing.
 [ ] ~0.42 s between sentences, ~0.68 s between paragraphs
 [ ] No padded extra beats

@@ -21,11 +21,13 @@ checks pending; remove branches outside the requested deliverable.
 - Hook form (question/phrase/claim), relevance and specific interest, claim sources,
   payoff, natural landing time, picture alignment, ad-evidence versus workflow scope:
 - Requested deliverable, format, duration constraint, style/reference identities:
-- Style picker: sample labels and paths/hashes shown to the user, their answer or
-  existing episode choice, selected style and light/dark variant; pending choice:
+- Episode delegation: user's instruction or locator, delegated and reserved
+  decisions, authorized runtime fallback, and local destination. Reuse on resume:
+- Style picker: sample labels and paths/hashes shown, who chose the style,
+  selected treatment and light/dark variant, or pending choice:
 - For shorts, natural-pace runtime estimate within the 90-180-second target;
-  any over-180 warning/reason, user choice of approved longer runtime or
-  narrower/split scope, exact approval and production boundary; actual runtime
+  any over-180 warning/reason, chosen fallback or explicit approval for a
+  longer runtime or split, decision maker and production boundary; actual runtime
   and any unexpected overrun disposition, retaining review budgets:
 - Capability preflight: renderer/media tools, selected voice/alignment,
   GPU/RAM/storage evidence and unresolved items. Record separate statuses and
@@ -50,7 +52,12 @@ checks pending; remove branches outside the requested deliverable.
   waveform boundaries, original PCM checks, sample-offset edit map, new cue hashes:
 - Configurable model/runtime/cache roots, any scoped relocation/junction tests
   and rollback evidence; configured finished-video destination:
-- Accepted choices, local/external authorization, any reserved sample decision:
+- Script: reviewed hash, independent approvals and, when required, the user's
+  or delegated Producer's release or pending decision:
+- Sample: hash, independent reviews and when shown. Record the applicable
+  basis for full production: the user's reserved decision (pending or given),
+  the Producer's delegated release, or crew approvals and the full-video request:
+- Accepted choices and local/external authorization:
 - Spec and scene source revision/hashes, assets/fonts/licenses, dependency lock:
 - Contract version, event start/completion times and resulting states, caption
   cue precision, preview frame indexes covering travel and completion:

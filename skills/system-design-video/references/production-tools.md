@@ -42,8 +42,13 @@ requires burned subtitles. Otherwise scene teaching captions remain visible and
 the aligned subtitle track is delivered separately.
 
 Preflight probes Node, FFmpeg, FFprobe and renderer presence. Pass `--ffmpeg` and
-`--ffprobe` to use configured executable paths. Package presence is not a render
-test. Supply `--capabilities capabilities.json` for host-dependent evidence:
+`--ffprobe` to use configured executable paths. By default it looks for Remotion
+beside the spec. If the Remotion project is in a subdirectory, use
+`python scripts/video_project.py preflight "$VIDEO_PROJECT/video-spec.json" --renderer-root opening-renderer`.
+The root can also be absolute. This option changes only the Remotion package lookup.
+The spec's directory still anchors narration paths and the storage check. Other
+renderers use executable discovery. Package presence establishes inventory only.
+Supply `--capabilities capabilities.json` for host-dependent evidence:
 
 ```json
 {

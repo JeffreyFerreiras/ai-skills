@@ -93,7 +93,7 @@ def initialize(project):
     return {"project": str(project), "installed_dependencies": False}
 
 
-def preflight(project, spec, capabilities, ffmpeg="ffmpeg", ffprobe="ffprobe"):
+def preflight(project, spec, capabilities, ffmpeg="ffmpeg", ffprobe="ffprobe", *, renderer_root=None):
     tools = {}
     for name, executable, flag in (("node", "node", "--version"),
                                     ("ffmpeg", ffmpeg, "-version"),
@@ -111,7 +111,8 @@ def preflight(project, spec, capabilities, ffmpeg="ffmpeg", ffprobe="ffprobe"):
         tools[name] = item
     renderer = spec["profile"]["renderer"]
     if renderer == "remotion":
-        runtime = project / "node_modules/@remotion/renderer/package.json"
+        package_root = project / renderer_root if renderer_root is not None else project
+        runtime = package_root / "node_modules/@remotion/renderer/package.json"
         tools["renderer"] = {"status": "available" if runtime.is_file() else "unavailable",
                              "evidence": str(runtime), "scope": "package presence, not a render test"}
     else:
@@ -479,6 +480,9 @@ def main():
         command.add_argument("spec", type=Path)
         if name == "preflight":
             command.add_argument("--capabilities", type=Path)
+            command.add_argument("--renderer-root", type=Path,
+                                 help="Remotion project directory containing node_modules, "
+                                      "absolute or relative to the spec's directory")
         if name in ("media-check", "media-probe"):
             command.add_argument("video", type=Path)
             command.add_argument("--silent-brief", action="store_true",
@@ -529,7 +533,8 @@ def main():
             media_options = {"silent_brief": True} if getattr(args, "silent_brief", False) else {}
             if args.command == "preflight":
                 result = preflight(args.spec.parent.resolve(), spec,
-                                   read_json(args.capabilities) if args.capabilities else {}, args.ffmpeg, args.ffprobe)
+                                   read_json(args.capabilities) if args.capabilities else {}, args.ffmpeg, args.ffprobe,
+                                   renderer_root=args.renderer_root)
             elif args.command == "previews":
                 result = {"frames": preview_frames(spec), "scope": "sample plan, not playback evidence"}
             elif args.command == "media-probe":
