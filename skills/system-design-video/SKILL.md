@@ -16,14 +16,14 @@ Before planning and at closure, follow the bundled
 evidence and record verified lessons when current memory-write rules permit.
 Keep the shared journal separate from this episode's recovery state and approvals.
 
-At the start of a new episode, use the [visual style picker](references/style-gallery.md).
-Show the saved sample images to the user, then ask which style to use. Wait for
-their choice before committing to visual direction or production. An explicit
-style in the request, a recorded choice for this episode, or an explicit request
-to choose on the user's behalf satisfies the choice. Do not ask again on
-continuation. A general preference or a previous episode's
-style does not select the style for a new episode. Source and script planning
-may continue while the choice is pending.
+Use the [visual style picker](references/style-gallery.md) for an open style
+choice. If style is [delegated](SKILL.md#episode-autonomy) and unreserved, select
+a treatment and show its saved sample. Otherwise show the gallery and wait for the user's
+choice before committing to visual direction, generating narration or rendering.
+Use an explicit style in the brief or a recorded choice for this episode,
+including on resume. A general preference or a previous
+episode's style does not select the style for a new episode. Source and script
+planning may continue while the choice is pending.
 
 When the request is a Jeffrit chalk technical explainer for TikTok, or a
 continuation of that series, follow
@@ -72,20 +72,23 @@ length. Teach one idea at a time in ordinary language with one concrete example
 and enough time to understand each causal step. Reduce jargon and secondary
 concepts before rushing narration or padding duration.
 
-Estimate the runtime at natural teaching pace before shorts production. If the
-topic needs more than 180 seconds to teach clearly, warn with the estimated
-runtime and reason, and ask the user to approve a longer runtime or choose a
-narrower/split scope. Wait for that choice before TTS or rendering; planning may
-continue. An existing explicit approval covering the runtime satisfies this
-choice; do not ask again. Do not cram or pad content to fit the range. Record the chosen scope
-and any explicit runtime approval in the production document. An unexpected
-measured overrun does not authorize longer delivery: pause further production
-and delivery, report it, and obtain the same choice before proceeding. Retain
-consumed review rounds and invalidate affected approvals after scope/timing edits.
+Estimate the whole short at a natural teaching pace, including pauses, visual
+holds and the ending. If it needs more than 180 seconds, report the estimate
+and reason. Apply a recorded fallback that covers the overrun, such as narrowing to one example
+within the teaching objective. A longer runtime or split requires explicit
+authority for that outcome. If no grant covers it, wait for the user's choice
+before TTS or rendering. Planning may continue. Record the scope and runtime decision.
 
-A Jeffrit chalk TikTok is capped under 2 minutes, including the laptop close
-and the full ending. Use the series reference for that cap instead of the
-180-second warning above.
+Check measured runtime as soon as it is available, from the speech or timed
+scenes through the whole timeline and final encode. If any measurement already
+exceeds the authorized duration, pause dependent production and delivery,
+report it, and apply the same fallback or approval rule. Keep approved speech
+for visual-only edits. Retain consumed rounds and reopen the reviews affected
+by any change to scope, speech or timing.
+
+A Jeffrit chalk TikTok must finish under 120 seconds, including the laptop
+close and the full ending. Apply the overrun rule at 120 seconds for this
+series and use a fallback that keeps the complete episode below its cap.
 
 Reuse an existing renderer. For a new project, prefer Remotion for React/SVG
 architecture diagrams. Use HyperFrames for HTML/SVG/GSAP scenes or Manim for
@@ -108,6 +111,35 @@ video includes its local render or export unless the user selects preview-only
 work. Publishing, account changes, and external sharing require corresponding
 user intent. Do not add approval checkpoints beyond the requested style choice
 to already-authorized local work.
+
+### Episode autonomy
+
+An explicit episode-wide grant, such as "run this episode autonomously," delegates
+routine topic selection within the brief, any open style or approved voice choice,
+and script and sample release to the Producer within the requested deliverable.
+A grant naming only some decisions covers only those decisions.
+Use the normal workflow for the rest. Honor the episode's fixed choices, series
+rules, and any decisions the user reserves. On resume, carry the recorded grant
+and reservations forward until the user explicitly changes them.
+
+In the [production record](assets/production-record.md), cite the user's grant,
+the decisions they kept, any authorized runtime fallback, and the local delivery
+destination. For example, "Choose the style, narrow to one example if needed,
+and release the script after crew review. Show me the sample and wait for my decision."
+Record each release against the artifact hash and completed independent reviews.
+If the user reserved script release, wait for their decision on the reviewed
+script before narration. With no reservation, a grant covering script release
+lets the Producer release that hash. Otherwise use the format's usual script gate.
+
+For a full video, show the independently approved sample and use the first
+applicable rule in the production record:
+
+1. If the user reserved sample release, wait for their decision on that hash.
+2. If the episode grant covers sample release, the Producer records their release.
+3. Otherwise, cite the crew approvals and the user's full-video request and continue.
+
+Missing playback or other required evidence keeps the affected gate pending.
+Spending, external transfer, and publishing retain their own authorization.
 
 ## Run the built-in review loop
 

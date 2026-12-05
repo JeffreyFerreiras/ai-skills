@@ -146,6 +146,37 @@ class VideoProjectTests(unittest.TestCase):
         self.assertIn("independent_review", report["unresolved"])
         self.assertEqual("unknown", report["declared"]["listening"]["status"])
 
+    def test_preflight_renderer_root_only_changes_remotion_lookup(self):
+        spec_path, _ = self._write_spec()
+        spec = project_tools.read_json(spec_path)
+        with wave.open(str(self.project / "voice.wav"), "wb") as clip:
+            clip.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+            clip.writeframes(b"\x00\x00" * 4000)
+        spec["scenes"][0]["narration"].update(file="voice.wav", timing_basis="measured", duration_seconds=0.5)
+        spec_path.write_text(json.dumps(spec), encoding="utf-8")
+
+        renderer = self.project / "opening renderer"
+        package = Path("node_modules/@remotion/renderer/package.json")
+        (renderer / package).parent.mkdir(parents=True)
+        (renderer / package).write_text("{}", encoding="utf-8")
+        cases = [
+            ([], self.project, "unavailable"),
+            (["--renderer-root", renderer.name], renderer, "available"),
+            (["--renderer-root", str(renderer)], renderer, "available"),
+        ]
+        for options, root, status in cases:
+            with (
+                self.subTest(options=options),
+                patch.object(shutil, "which", return_value=None),
+                patch.object(shutil, "disk_usage", wraps=shutil.disk_usage) as storage,
+            ):
+                code, report = self._run_main(["video_project.py", "preflight", str(spec_path), *options])
+                storage.assert_called_once_with(spec_path.parent.resolve())
+                self.assertEqual(1, code)
+                self.assertEqual(status, report["tools"]["renderer"]["status"])
+                self.assertEqual(str(root / package), report["tools"]["renderer"]["evidence"])
+                self.assertIn("playback", report["unresolved"])
+
     def test_preview_frames_cover_travel_completion_and_scene_boundaries(self):
         spec = project_tools.read_json(SKILL / "assets/reference-video.json")
         frames = project_tools.preview_frames(spec)
