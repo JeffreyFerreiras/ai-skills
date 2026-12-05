@@ -1,0 +1,6 @@
+interface:
+  display_name: "How"
+  short_description: "Explain how code works and where responsibilities belong"
+  default_prompt: "Use $how to walk through how this subsystem works."
+policy:
+  allow_implicit_invocation: false
