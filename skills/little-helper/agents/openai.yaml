@@ -1,4 +1,4 @@
 interface:
   display_name: "Little Helper"
-  short_description: "Fast free OpenCode helper with Muse Spark fallback"
+  short_description: "Free OpenCode first, then MiniMax M4 or GLM-5.4"
   default_prompt: "Use $little-helper for this narrow task and try suitable free OpenCode models first."

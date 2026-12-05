@@ -125,7 +125,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [how](skills/how/SKILL.md) | Explain how code works and where responsibilities belong |
 | [independent-reviewer](skills/independent-reviewer/SKILL.md) | Request a fresh, read-only subagent review |
 | [leetcode](skills/leetcode/SKILL.md) | Solve and review coding interview problems |
-| [little-helper](skills/little-helper/SKILL.md) | Fast free OpenCode helper with Muse Spark fallback |
+| [little-helper](skills/little-helper/SKILL.md) | Free OpenCode first, then MiniMax M4 or GLM-5.4 |
 | [mcp-builder](skills/mcp-builder/SKILL.md) | Build MCP servers for APIs and services |
 | [notebooklm-cinematic-video](skills/notebooklm-cinematic-video/SKILL.md) | Prepare and activate longer NotebookLM lessons |
 | [notebooklm-short-video](skills/notebooklm-short-video/SKILL.md) | Prepare and activate digestible NotebookLM shorts |

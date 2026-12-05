@@ -1,6 +1,6 @@
 # Helper model catalog
 
-Catalog version **1.1**. Evidence checked **2026-11-29** with OpenCode **2.3.0** using `opencode api model.list` and the online sources below. Scores use the **Artificial Analysis Intelligence Index v5.0.2**, a composite across knowledge work, coding, science, and general knowledge. The existing thresholds remain provisional pending calibration on representative jobs under v5.0.2. Individual jobs still need a fit check and independent acceptance. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) · [Index methodology](https://artificialanalysis.ai/methodology/intelligence-benchmarking)
+Catalog version **1.2**. Evidence checked **2026-12-04** with OpenCode **2.4.5** using the OpenCode `models` tool for provider `opencode-go` and the online sources below. Scores use the **Artificial Analysis Intelligence Index v5.0.2**, a composite across knowledge work, coding, science, and general knowledge. The existing thresholds remain provisional pending calibration on representative jobs under v5.0.2. Individual jobs still need a fit check and independent acceptance. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) · [Index methodology](https://artificialanalysis.ai/methodology/intelligence-benchmarking)
 
 ## Capability floor
 
@@ -20,13 +20,20 @@ OpenCode's provider catalog maps the route IDs below to the benchmarked releases
 
 | OpenCode route | Cost class | CLI efforts | v5.0.2 benchmark evidence |
 | --- | --- | --- | --- |
-| `opencode/deepseek-v4.1-flash-free` | Free | `high`, `max` | DeepSeek V4.1 Flash **1017**, 29 at `high` and 32 at `max`. Use the 1017 release mapping for this alias. [Benchmark](https://artificialanalysis.ai/models/deepseek-v4-1-flash-1017) |
+| `opencode/deepseek-v4.1-flash-free` | Free | `high`, `max` | DeepSeek V4.1 Flash, release **1017**: 29 at `high` and 32 at `max`. Use the 1017 release mapping for this alias. [Benchmark](https://artificialanalysis.ai/models/deepseek-v4-1-flash-1017) |
 | `opencode/inkling-2-small-free` | Free | Route absent from the checked runtime | Inkling 2 Small, 31 at unspecified effort. [Benchmark](https://artificialanalysis.ai/models/inkling-2-small) |
 | `opencode/mimo-v2.6-flash-free` | Free | None listed | MiMo V2.6 Flash, 27 at unspecified effort. The route lacks a listed variant meeting Little Helper's free effort floor. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) |
-| `opencode-go/glm-5.3` | Go subscription | `high`, `max` | GLM-5.3, 32 at `max`. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) |
-| `opencode-go/muse-spark-1.3-contributor` | Go subscription | `xhigh` | Muse Spark 1.3 has no v5.0.2 `xhigh` score. The published 37 applies to `max`, which this route lacks. [Benchmark](https://artificialanalysis.ai/models/muse-spark-1-3) |
+| `opencode-go/minimax-m4` | Go subscription | `high`, `xhigh`, `max` | MiniMax M4, 47 at `max`. No `xhigh` score is published. The first answer token took 57 s at `max` on benchmark tasks. [Benchmark](https://artificialanalysis.ai/models/minimax-m4) |
+| `opencode-go/step-5` | Go subscription | None listed | Step 5, 40 at its only configuration. The first answer token took 27 s. [Benchmark](https://artificialanalysis.ai/models/step-5) |
+| `opencode-go/qwen4-max` | Go subscription | `high`, `xhigh` | Qwen4 Max, 43 at `xhigh`. The first answer token took 59 s. [Benchmark](https://artificialanalysis.ai/models/qwen4-max) |
+| `opencode-go/glm-5.4` | Go subscription | `high`, `max` | GLM-5.4, 42 at `max`. The first answer token took 30 s. [Benchmark](https://artificialanalysis.ai/models/glm-5-4) |
+| `opencode-go/hy4` | Go subscription | `high` | Tencent Hy4, 35. Artificial Analysis lists no effort for its score. Open weights under the Tencent Hy License. The first answer token took 85 s. [Benchmark](https://artificialanalysis.ai/models/tencent-hy4) |
+| `opencode-go/hy4-flash` | Go subscription | `high` | Tencent Hy4 Flash, 24 at `high`, below the basic floor. The first answer token took 24 s. [Benchmark](https://artificialanalysis.ai/models/tencent-hy4-flash) |
+| `opencode-go/muse-spark-1.3-contributor` | Go subscription | `xhigh` | Muse Spark 1.3, 37 at `max`. No `xhigh` score is published, and Artificial Analysis now marks the release deprecated in favor of Muse Wonder, which this route does not serve. [Benchmark](https://artificialanalysis.ai/models/muse-spark-1-3) |
 
-DeepSeek was the only standing free route present in the checked runtime. The approved GLM Flash, MiniMax Flash, and Inkling Small free route IDs were absent. Recheck them before dispatch.
+Artificial Analysis scores only one effort for most releases, so a score at another effort is unknown rather than equal to the listed value. The `opencode-go/glm-5.3` route from catalog 1.1 is absent from the 2026-12-04 catalog, and Artificial Analysis marks GLM-5.3 deprecated.
+
+DeepSeek was the only standing free route present in the checked runtime on 2026-11-29. The approved GLM Flash, MiniMax Flash, and Inkling Small free route IDs were absent. The free `opencode/` routes were not rechecked on 2026-12-04. Recheck them before dispatch.
 
 Exclude `opencode-go/kimi-k3.1-pro` and `opencode-go/gemini-4-argon` from dispatch to preserve included Go usage. Route difficult jobs whose main requirement is deep reasoning directly to authorized native Codex.
 
