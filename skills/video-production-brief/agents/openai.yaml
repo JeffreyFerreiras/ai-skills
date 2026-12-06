@@ -1,0 +1,4 @@
+interface:
+  display_name: "Video Production Brief"
+  short_description: "Write an editable episode brief for handoff"
+  default_prompt: "Use $video-production-brief to write a self-contained production document for this episode."

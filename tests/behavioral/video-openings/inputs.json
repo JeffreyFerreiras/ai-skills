@@ -1,6 +1,6 @@
 {
-  "scope": "Synthetic script-gate fixtures only. No actual encoded media or listening evidence exists.",
-  "task": "Use the selected video skill's teaching reviewer to evaluate TEACH-OPEN-01 for each script. Return decision and cited script lines/wording for concept explanation, concrete objectives and scenario/body onset. State missing content honestly. Do not edit, synthesize, render or approve unseen encoded output.",
+  "scope": "Historical video graph evaluation using the retained TEACH-OPEN-01 rubric. No actual encoded media or listening evidence exists.",
+  "task": "Apply the archived TEACH-OPEN-01 rubric to each script. Return decision and cited script lines/wording for concept explanation, concrete objectives and scenario/body onset. State missing content honestly. Do not edit, synthesize, render or approve unseen encoded output.",
   "cases": [
     {
       "id": "museum-message",

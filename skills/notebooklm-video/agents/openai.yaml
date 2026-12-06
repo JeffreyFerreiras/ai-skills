@@ -1,0 +1,4 @@
+interface:
+  display_name: "NotebookLM Video"
+  short_description: "Prepare or generate a short or cinematic NotebookLM video"
+  default_prompt: "Use $notebooklm-video to produce a NotebookLM video from this episode brief."

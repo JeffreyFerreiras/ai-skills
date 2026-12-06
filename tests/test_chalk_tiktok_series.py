@@ -12,11 +12,11 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / "skills/system-design-video"
-SERIES = SKILL / "references/chalk-tiktok-series.md"
-BRAND = SKILL / "assets/brand/jeffrit"
-EXAMPLE = SKILL / "references/examples/transactional-outbox"
-PIPELINE = SKILL / "scripts/reference/transactional-outbox"
+TOOLKIT = ROOT / "tools/system-design-video"
+SERIES = TOOLKIT / "references/chalk-tiktok-series.md"
+BRAND = TOOLKIT / "assets/brand/jeffrit"
+EXAMPLE = TOOLKIT / "references/examples/transactional-outbox"
+PIPELINE = TOOLKIT / "scripts/reference/transactional-outbox"
 
 REQUIRED_SERIES_PHRASES = (
     "under 2 minutes",
@@ -61,14 +61,14 @@ CASE_IDS = (
 
 
 class ChalkTikTokSeriesTests(unittest.TestCase):
-    def test_skill_routes_the_series_without_replacing_other_defaults(self) -> None:
-        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("references/chalk-tiktok-series.md", skill)
-        self.assertIn("references/diagram-qa.md", skill)
-        self.assertIn("capped under 2 minutes", skill)
-        self.assertIn("one TTS\ntake per sentence", skill)
-        self.assertIn("af_heart or af_bella", skill)
-        self.assertIn("-18 LUFS", (SKILL / "references/audio-and-delivery.md").read_text(encoding="utf-8"))
+    def test_legacy_workflow_keeps_the_series_and_general_defaults(self) -> None:
+        workflow = (TOOLKIT / "legacy-workflow.md").read_text(encoding="utf-8")
+        self.assertIn("references/chalk-tiktok-series.md", workflow)
+        self.assertIn("references/diagram-qa.md", workflow)
+        self.assertIn("must finish under 120 seconds", workflow)
+        self.assertIn("one TTS\ntake per sentence", workflow)
+        self.assertIn("af_heart or af_bella", workflow)
+        self.assertIn("-18 LUFS", (TOOLKIT / "references/audio-and-delivery.md").read_text(encoding="utf-8"))
 
     def test_series_reference_keeps_the_decided_numbers(self) -> None:
         text = SERIES.read_text(encoding="utf-8")
@@ -78,7 +78,7 @@ class ChalkTikTokSeriesTests(unittest.TestCase):
         self.assertIn("Jeffrey uploads to TikTok himself", text)
 
     def test_behavioral_cases_cover_the_series_and_its_boundary(self) -> None:
-        cases = json.loads((ROOT / "tests/behavioral/cases.json").read_text(encoding="utf-8"))
+        cases = json.loads((TOOLKIT / "behavioral-cases.json").read_text(encoding="utf-8"))
         found = {case["id"]: case for case in cases if case["id"] in CASE_IDS}
         self.assertEqual(set(CASE_IDS), set(found))
         for case in found.values():
@@ -204,11 +204,11 @@ class ChalkTikTokSeriesTests(unittest.TestCase):
     def test_new_guidance_has_no_dashes_or_private_paths(self) -> None:
         roots = (
             SERIES,
-            SKILL / "references/diagram-qa.md",
+            TOOLKIT / "references/diagram-qa.md",
             EXAMPLE,
             PIPELINE,
             BRAND,
-            SKILL / "assets/episode-tracker.csv",
+            TOOLKIT / "assets/episode-tracker.csv",
         )
         needles = ("/workspace/", "Z:\\", "C:\\Users", "C:\\dev", "\u2014", "\u2013")
         for root in roots:

@@ -15,7 +15,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / "skills/system-design-video"
+SKILL = ROOT / "tools/system-design-video"
 sys.path.insert(0, str(SKILL / "scripts"))
 try:
     import video_project as project_tools

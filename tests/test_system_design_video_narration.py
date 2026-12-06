@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "skills/system-design-video/scripts/narration_probe.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "tools/system-design-video/scripts/narration_probe.py"
 SPEC = importlib.util.spec_from_file_location("narration_probe", SCRIPT)
 probe_module = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(probe_module)

@@ -8,25 +8,18 @@ from pathlib import Path
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+TOOLKIT = "tools/system-design-video"
 BUNDLES = {
-    "system-design-video": ("scene-direction.md", "story-bridge-contract.md", "scene_bridge.py"),
-    "notebooklm-cinematic-video": (
-        "scene-direction.md", "notebooklm-workflow.md", "reference-history.md", "story-bridge-contract.md", "scene_bridge.py",
-    ),
-    "notebooklm-short-video": (
-        "scene-direction.md", "notebooklm-workflow.md", "reference-history.md", "story-bridge-contract.md", "scene_bridge.py",
+    "skills/video-production-brief": ("Production.md",),
+    "skills/notebooklm-video": ("Production.md",),
+    TOOLKIT: (
+        # The archived toolkit owns its local bridge and cover instructions.
+        "scene_bridge.py", "cover_style.py", "cover-references/manifest.json",
+        "cover-references/safe-rollbacks-tiktok-cover.png", "cover-references/logical-clocks-tiktok-cover.png",
+        "neon-chalk-systems.md", "cloudflare-cinematic-decomposition.md", "teaching-opening.md",
+        "production-context.md", "production-preflight.md", "production_context.py", "production-lessons.md",
     ),
 }
-COVER_RESOURCES = ("cover-style.md", "cover_style.py", "cover-references/manifest.json",
-                   "cover-references/safe-rollbacks-tiktok-cover.png", "cover-references/logical-clocks-tiktok-cover.png")
-STYLE_RESOURCES = ("neon-chalk-systems.md", "cloudflare-cinematic-decomposition.md", "teaching-opening.md")
-CONTEXT_RESOURCES = ("production-context.md", "production-preflight.md", "production_context.py")
-LESSON_RESOURCES = ("production-lessons.md",)
-BUNDLES = {
-    skill: (*resources, *COVER_RESOURCES, *STYLE_RESOURCES, *CONTEXT_RESOURCES, *LESSON_RESOURCES)
-    for skill, resources in BUNDLES.items()
-}
-BUNDLES.update({skill: LESSON_RESOURCES for skill in ("tiktok-copy-cover", "video-production-lessons")})
 
 
 def bundle(root: Path, *, check: bool = False) -> list[str]:
@@ -34,11 +27,11 @@ def bundle(root: Path, *, check: bool = False) -> list[str]:
     names = sorted({name for resources in BUNDLES.values() for name in resources})
     sources = {name: (root / "shared/video-production" / name).read_bytes() for name in names}
     problems = []
-    for skill, resources in BUNDLES.items():
+    for package, resources in BUNDLES.items():
         for name in resources:
-            directory = "assets" if name.startswith("cover-references/") else (
+            directory = "assets" if name == "Production.md" or name.startswith("cover-references/") else (
                 "scripts" if name.endswith(".py") else "references")
-            target = root / "skills" / skill / directory / name
+            target = root / package / directory / name
             actual = target.read_bytes() if target.exists() else None
             if actual == sources[name]:
                 continue

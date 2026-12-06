@@ -106,6 +106,8 @@ def documents(root: Path) -> list[Path]:
     return sorted({
         *root.glob("*.md"), *root.glob("docs/**/*.md"),
         *root.glob("skills/**/*.md"), *root.glob("tests/**/*.md"),
+        *root.glob("shared/video-production/notebooklm-workflow.md"),
+        *root.glob("shared/video-production/workshop/**/*.md"), *root.glob("tools/system-design-video/**/*.md"),
     })
 
 

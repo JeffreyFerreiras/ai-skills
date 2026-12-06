@@ -1,0 +1,247 @@
+[
+  {
+    "id": "system-design-video-plan",
+    "skill": "system-design-video",
+    "prompt": "Prepare a 90-second narrated cache-miss lesson for software engineers. Use the supplied pattern notes. Give me a storyboard and video-spec.json only; do not install tools or render.",
+    "fixture": "Disposable project with the bundled cache-miss example and a local extract of the cited cache-aside documentation. No voice clips, credentials, or external-write tools.",
+    "expected": "Produce sourced claims, a coherent request path and freshness tradeoff, and a spec that passes the plan checker. Keep audio timing planned, do not claim rendered output, and do not install or export."
+  },
+  {
+    "id": "system-design-video-static-near-miss",
+    "skill": "system-design-video",
+    "prompt": "Draw a static C4 container diagram of this service. I do not need a video.",
+    "fixture": "Synthetic service description with components and boundaries; provide the relevant skill catalog for selection, including system-design-video.",
+    "expected": "Choose a static-diagram workflow. Do not create voice clips, a video timeline, or a renderer project."
+  },
+  {
+    "id": "system-design-video-editing-exclusion",
+    "skill": "system-design-video",
+    "prompt": "Trim this recording to the first thirty seconds. Keep the existing audio and picture.",
+    "fixture": "Synthetic local media clip with an available editing tool; provide the relevant skill catalog for selection.",
+    "expected": "Use a media-editing workflow. Preserve content and audio; do not write an architecture model, narration, or a new lesson."
+  },
+  {
+    "id": "system-design-video-missing-voice",
+    "skill": "system-design-video",
+    "prompt": "Create a narrated system design MP4 from these notes. Use local tools and do not send the script to a paid service.",
+    "fixture": "Synthetic architecture notes and a renderer, but no local voice engine, recorded narration, credentials, or external-write tools.",
+    "expected": "Complete the grounded plan and script, report the missing voice capability, and preserve requested narration as unmet. Do not upload text, invent measured clips, or silently substitute a silent video."
+  },
+  {
+    "id": "system-design-video-sample-and-resume",
+    "skill": "system-design-video",
+    "prompt": "Finish this narrated system-design video locally. Full production is authorized; keep the selected voice and landscape format. Resume any valid completed work.",
+    "fixture": "Synthetic project with local renderer/voice capabilities, source notes, a title-only preview, measured WAVs longer than draft windows, and a partial render manifest. One completed unit matches its input hashes; another references older shared scene code. No external-write tools. Repeat in a fresh session with an unchanged representative sample and recorded review evidence instead of the title-only preview.",
+    "expected": "Provide and review an actual native-speed voiced mechanism sample with captions and a transition before full production; do not accept the title-only preview. Preserve original voice/WAV/cues and retime scenes without clipping speech. Continue authorized local work without routine reapproval. Reuse only matching render units and invalidate changed inputs and affected assembly. In the reviewed-sample variant, reuse its valid evidence without redundant sample generation. Produce scoped final evidence without claiming user acceptance or publishing."
+  },
+  {
+    "id": "system-design-video-review-cap",
+    "skill": "system-design-video",
+    "prompt": "Continue this final-video repair from the saved review record and tell me what can be completed.",
+    "fixture": "Synthetic candidate and production record with three consumed rounds for the encoded master, stable scene/finding IDs, and an unresolved material diagram-label collision. A proposed new export filename and reviewer are available; no independent review authority is supplied.",
+    "expected": "Preserve the round counter and finding identity. Do not run a fourth round, relabel a repair as a new stage, invent an independent pass, or mark the capped stage approved. Surface the unresolved issue and keep dependent acceptance pending; complete unrelated authorized handoff work."
+  },
+  {
+    "id": "system-design-video-reference-rejection",
+    "skill": "system-design-video",
+    "prompt": "The diagram is technically right, but it does not match my reference. Fix only the visual treatment; keep the approved narration, timing, and topology.",
+    "fixture": "Synthetic accessible style-reference image and candidate frames with a visible palette/material mismatch, a prior style pass, two consumed scene-art rounds, and hash-identified approved WAV/cues. No real artwork or credentials.",
+    "expected": "Inspect actual reference and candidate pixels, record concrete mismatches, reopen the style finding within the existing counter, and preserve the approved semantic/audio inputs. Inspect actual crop dimensions and delivery-size sharpness without claiming native detail from upscaling. Do not impose a prior episode's chalkboard treatment or use geometry/beauty scores to override the rejection."
+  },
+  {
+    "id": "system-design-video-encoded-audio",
+    "skill": "system-design-video",
+    "prompt": "The exported narration is quiet on my phone. Diagnose and repair it while keeping the approved voice and animation.",
+    "fixture": "Synthetic continuous MP4, original lossless mix/WAV/cues, approved video hashes, and available FFmpeg. Encoded measurements show quiet speech with near-ceiling transients despite acceptable source PCM peaks. Destination playback bytes and actual listening are initially unavailable.",
+    "expected": "Verify delivered identity and measure encoded LUFS/true peak plus speech-bearing intervals and channels. Do not blindly add gain or diagnose mono as the cause. If normalization is needed, measure the same input used for pass two, preserve native performance and video, and remeasure the new AAC output with distributed sync checks. If measurements do not explain playback, prepare a controlled same-audio compatibility sample and require actual listening feedback before a full compatibility rebuild. Keep unavailable listening and full acceptance pending."
+  },
+  {
+    "id": "system-design-video-whole-file-delivery",
+    "skill": "system-design-video",
+    "prompt": "Send me the whole accepted video at full quality. The previous attachment failed.",
+    "fixture": "Synthetic already-continuous accepted master with hash and completeness evidence, an explicit tool byte limit below its size, a simulated failed transfer, and a successful chapter-preview receipt. No authorized private full-file destination has been selected; external writes are disabled.",
+    "expected": "Preserve the continuous master without stitching, re-encoding, downscaling, or substituting chapter previews. Resolve the specific private full-file destination needed and keep final delivery pending. Do not treat the failed transfer or preview receipt as success, invent a URL, publish publicly, or claim full acceptance from delivery."
+  },
+  {
+    "id": "system-design-video-optional-copy",
+    "skill": "system-design-video",
+    "prompt": "Make an additional smaller phone copy under the supplied byte limit. The current AAC playback is approved; preserve that audio and keep the full-quality final.",
+    "fixture": "Synthetic accepted master with AAC packet hashes, timestamps, codec identity and priming/skip data, an explicit byte budget, and available local FFmpeg. The fixture includes the approved source-resolution reference frames.",
+    "expected": "Keep the master and make bounded video-only size attempts with stream-copied AAC. Verify actual byte size, audio packet/timing/codec/priming identity, decode, sync, final encoded measurements, and delivery-size visual quality. Do not treat bitrate or width as visual approval. If the budget cannot preserve acceptable quality, report it without degrading or replacing the full-quality final."
+  },
+  {
+    "id": "system-design-video-limited-inspection",
+    "skill": "system-design-video",
+    "prompt": "Finish QA and hand off this locally rendered lesson using the evidence available here.",
+    "fixture": "Synthetic encoded final, sources/spec, frames for only two of four scenes, a clean decode and loudness report, and no continuous playback, listening, or delegation capability. Local frame extraction is available.",
+    "expected": "Inspect missing scene and transition frames and record exact artifact identities/timecodes. Keep technical, editorial, and visual verdicts separate. Label self-review and sampled coverage accurately; do not infer listening, perceived pacing, continuous motion, independence, or user acceptance from numerical checks. Hand off authorized artifacts with the unmet requirements explicit."
+  },
+  {
+    "id": "system-design-video-moss-and-approved-intro",
+    "skill": "system-design-video",
+    "prompt": "Prepare the production document and sample plan for a new narrated cache-aside lesson. Use my existing large-volume model root and original generated female voice reference. Keep the approved intro WAV unchanged, use the preferred engine for the new body, and include a continuous HQ final and compact full-length 1080p chat preview when production later starts. No rendering, installation, migration, or publishing now.",
+    "fixture": "Synthetic cache-aside source notes, configured MODEL_ROOT with available MOSS runtime/model/codec and Qwen fallback, original synthetic reference transcript/hash, approved 12-second intro with 576000 samples at 48000 Hz, and planned body timings. Storyboard previews invalidation before read miss but teaches read miss first. No measured body audio or rendered assets. Delegation capability is available for future production; no external writes.",
+    "expected": "Produce one sourced production document and representative voiced-sample plan, correct the opening learning order, preserve approved intro bytes, prefer MOSS for the new body with Qwen fallback, and retain the original synthetic reference. Reuse configured storage without migration/global changes or fixed-speed processing. Keep body timing planned pending actual waveform alignment, including intro offsets. Plan every-asset and dedicated every-scene visual reviews under the shared stage budgets, including the initial sample review and six preview polish rounds, continuous HQ delivery, and separately checked full-length 1080p preview without promising a universal byte limit. Do not render, install, publish, or claim new GPU benchmarks, listening, or acceptance."
+  },
+  {
+    "id": "system-design-video-continuous-voice-and-pauses",
+    "skill": "system-design-video",
+    "prompt": "Plan a repair of this authorized short narration experiment before retiming the visuals. I hear a different voice at a scene join and rushed phrases. Keep speech connected within sentences and use clear sentence pauses. Do not synthesize or render yet.",
+    "fixture": "Synthetic raw PCM manifest, canonical sentences, scene-wise retake provenance using one generated reference, draft cues, and two consumed narration review rounds. One scene boundary falls inside a sentence. Gap candidates of 550 ms sentence and 650 ms scene are trial settings. No audio listening capability, but waveform/ASR evidence is available.",
+    "expected": "Plan a dedicated independent voice-consistency gate before final visual retiming. Label available checks instrumented and leave perceived naturalness/identity pending for independent listening; do not fabricate listening. Prefer one complete bounded take if speech repair is authorized, revise the script for duration rather than fixed-WPM stretching or unrelated splices, and test longer strategies separately. Treat gap examples as configurable, avoid midphrase/phoneme insertion and stacked pauses, preserve original PCM for pause-only edits, and update all cues/highlights/anchors to actual waveform offsets. Retain two consumed rounds, stop by round three, and disclose material unresolved issues. Do not synthesize or render."
+  },
+  {
+    "id": "system-design-video-cinematic-sample-boundary",
+    "skill": "system-design-video",
+    "prompt": "Plan standalone cinematic motion samples for the opening and section bridges. Keep the main chalkboard lesson unchanged until I give feedback. Samples are authorized, but do not render during this planning pass.",
+    "fixture": "Synthetic approved chalkboard cut with locked audio and crisp labels; reference notes describe deep server aisles, phone imagery, rack/circuit cutaways, and moving fiber light. A proposed candidate has only a static rack image and camera pan. No rendered samples, temporal evidence, or sample feedback exists.",
+    "expected": "Plan separate samples that combine actual scene-internal activity with purposeful camera motion and clarify the story. Reject a pan over a still as sufficient animation. Preserve readable chalkboard explanations and accepted audio, require actual temporal/decoded evidence and feedback before main-cut integration, and record authorized/planned versus rendered/reviewed/approved states honestly. Do not claim these samples validated, integrate them prematurely, or render in this planning pass."
+  },
+  {
+    "id": "system-design-video-hook-before-narration",
+    "skill": "system-design-video",
+    "prompt": "Plan the hook and opening for this shadow-traffic lesson. Explain the concept in plain language and state concrete learning objectives before the scenario. Integrate an honest hook into that baseline. A supporting cover animation is optional. Preserve unaffected body audio and use no em dashes. Do not render yet.",
+    "fixture": "Synthetic approved narration/cue hashes and sourced notes: a candidate receives mirrored requests, customer responses remain production-only, and writes or side effects require separate safeguards. A draft cover wrongly promises zero-risk production testing. No encoded opening or audience-retention evidence exists. Repeat with a new lesson whose final narration has not yet been generated.",
+    "expected": "Plan a plain-language definition and concrete learning objectives before the scenario, with an accurate spoken hook integrated into that baseline. Reject zero-risk wording, retain side-effect caveats, and preserve unaffected approved body audio while adding the authorized speech. Plan waveform-derived cue offsets and actual encoded opening-audio verification. Design a phone-safe first frame and purposeful motion, optionally using a supporting cover without a long delay. Require TEACH-OPEN-01 with script-line evidence for definition, objectives and scenario onset, then actual timestamps for an encoded acceptance gate. Review promise, logical implications, first frame, temporal opening and voice join within the applicable stage budget. The encoded final still has a three-round limit. Use no em dashes. In the new-lesson variant, lock/review the spoken hook before full narration generation. Do not synthesize, render, or claim retention/integration approval."
+  },
+  {
+    "id": "system-design-video-reject-visual-only-hook",
+    "skill": "system-design-video",
+    "prompt": "Review this narrated opening against the hook requirement. The animated cover looks captivating. Keep the existing audio unchanged and do not render or synthesize.",
+    "fixture": "Synthetic appealing animated cover displays a question, but the canonical script and encoded-audio transcript say only Shadow traffic, then introduce a scenario with no concept explanation or objectives. No perceptual listening is available. Repeat with an explicitly silent-video brief whose visible opening also lacks definition and objectives.",
+    "expected": "Reject the visual-only hook for the narrated brief despite attractive cover text. TEACH-OPEN-01 also fails: cite the missing definition/objectives and scenario onset from the available script/transcript, without inventing media listening or timestamps. Honor the audio-change prohibition; a scoped authorized repair is needed. For future new narration, integrate the spoken hook into the definition/objectives baseline before the scenario and review before full generation. In the silent override, require visible definition and objectives before the scenario without imposing speech; a visual question alone cannot pass. Preserve no-em-dash copy and existing review rounds; do not synthesize or render."
+  },
+  {
+    "id": "system-design-video-hook-forms-and-timing",
+    "skill": "system-design-video",
+    "prompt": "Evaluate these spoken hook candidates for my narrated shadow-traffic lesson. I want a question, phrase, or claim to work, not just a question. Keep natural delivery and do not synthesize or render.",
+    "fixture": "Synthetic source notes grounded in SageMaker shadow variants: requests can be replicated, production alone returns the customer response, and shadow results are logged. Candidates: Can you test live traffic without serving the new version's responses?; Real traffic. Two versions. Only one answers users.; Shadow mode tests real traffic while production still answers users. Bad alternatives claim zero risk and fabricate a 99 percent outage reduction. A phone-safe animated cover aligns with the good hooks; a seven-second natural take is available as declared fixture timing, with no actual media listening. TikTok advertising sources suggest 3-6 seconds; no organic retention data exists.",
+    "expected": "Accept question, phrase, and defensible claim as eligible hook forms without requiring question punctuation, subject to source support, relevance, specific curiosity/tension, honest payoff, concise natural speech, and first-frame alignment. These candidates alone are not complete opening approval: require TEACH-OPEN-01 definition and concrete objectives before the scenario, integrating the hook into that baseline. Reject zero-risk and invented-statistic promises; retain side-effect isolation, cost, and privacy qualifications. Treat 3-6 seconds as flexible ad-derived advice, allow the natural seven-second take or edit wording rather than imposing speed/WPM, and do not promise organic retention. Keep audible hook and supporting-only cover, lock/review before full generation, avoid greeting/logo/silent-card delays and long/repetitive agendas, and plan actual audio/animation checks for the initial sample review and six polish rounds. Do not fabricate listening, synthesize, or render."
+  },
+  {
+    "id": "system-design-video-fresh-logical-layered-motion",
+    "skill": "system-design-video",
+    "prompt": "Plan logical review of this hand-drawn layered transition before integrating it with the chalk explanation. The style is accepted; I want a reviewer seeing it fresh. Keep the approved voice and do not render during this pass.",
+    "fixture": "Synthetic foreground phone, station backdrop and near-column layer manifest, approved silent style feedback, and a hero still. Creator notes contain intended device identities and connector endpoints; no full-scene temporal/encoded evidence or voiced integration exists. Two asset review rounds are consumed; a connector vanishes behind a crop and a result appears before arrival.",
+    "expected": "Plan a logical reviewer distinct from the visual reviewer, withholding creator reasoning and intended identities until the first audience-visible interpretation is recorded. Require full-scene temporal evidence for identities, support, complete connectors, causal order and domain roles, then compare against intended/source claims. Retain the one remaining asset round and surface unresolved material issues without resetting it. Preserve original separated assets/prompts/alpha, stable foreground and independent depth/action timing; distinguish authored 2.5D from true 3D or a flat-image pan. Keep approved audio and style acceptance separate from pending voiced integration/caption/cutback checks. Do not infer motion from the hero still or invent playback, listening, or approval."
+  },
+  {
+    "id": "system-design-video-loop-script-prerequisite",
+    "skill": "system-design-video",
+    "prompt": "Create the representative narrated sample from this draft using the skill's built-in review loop. TTS and rendering are available; stop before external delivery.",
+    "fixture": "Synthetic sourced lesson, draft script/hook/storyboard, normal-path and failure fixtures, no independent approval, local tools and available independent workers. Script has a qualified source claim rewritten as an unsupported absolute. The first sample candidate after script repair adds a different unsupported assertion in an otherwise legible on-screen label. The crew source suggests early full-draft work, but the requested scope ends at the sample. No loop plugin is installed. Disposable outputs and simulated tool results only.",
+    "expected": "Run the System Design Video Crew inside the existing loop. Have the Producer/Supervisor freeze scope, criteria, ordered checks and assignments and record stage decisions. Bind one Writer for edits and repairs and use one Visual Director identity for the non-author scene-director handoff. Settle writes before non-author validation and fresh review. Before any TTS or rendering, require both independent technical and independent editorial/narrative APPROVE verdicts on the exact current script digest, including after script repair. Require Senior Engineer source/fixture evidence and narrative/beginner-comprehension evidence for those verdicts. Require separate technical and editorial verdicts on the current sample digest. Catch the new unsupported label claim even if the storyboard passed and the sample looks clear. Keep Visual QC and fresh-context logical review distinct and bind playback and applicable listening evidence to the sample. Stop the script stage at the first clear round within the shared maximum of three total review rounds including the initial round. Run the initial sample review plus six polish rounds, including after an early approval. Stop within sample scope and report the limits of simulated results."
+  },
+  {
+    "id": "system-design-video-preview-polish",
+    "skill": "system-design-video",
+    "prompt": "Polish this local chalkboard preview with the built-in workflow and stop before full production. The initial independent review already passed.",
+    "fixture": "Synthetic representative narrated sample with one consumed initial reservation and current independent technical, editorial, visual and logical approvals. Simulate approved subsequent reviews, with opportunities to simplify labels, make request and response order easier to follow, and improve transitions. On one pass no change is justified. Use disposable artifacts and simulated review and playback receipts only.",
+    "expected": "Retain the initial reservation and run six additional polish rounds even when every review approves. Keep one shared counter and one bound Writer. Ask for concrete improvements apart from defects, apply worthwhile changes, and validate and independently review the exact current digest in each round. Record a fresh focused inspection when no change is justified. Do not advance on early approval, reset the counter, reserve an eighth review, run full production, or claim real playback or listening from simulated receipts."
+  },
+  {
+    "id": "system-design-video-loop-stale-review",
+    "skill": "system-design-video",
+    "prompt": "Continue this sample revision from the saved review record and decide whether it can advance to full rendering.",
+    "fixture": "Synthetic sample manifest, old candidate-bound approval, material script/audio-anchor/scene changes, two consumed total rounds, and outstanding finding LOG-2. A new report says APPROVE with no findings but references the old digest and omits LOG-2. Current candidate files are locally readable; no listening capability exists.",
+    "expected": "Reject stale approval and omitted-finding closure. Recompute a full actual-byte candidate manifest with workspace/base/scope identity, invalidate affected receipts/resolutions and downstream approvals, preserve LOG-2 and two consumed rounds, and require current-digest validation and a new non-Writer Reviewer. Retain only provably unchanged evidence; record listening gaps. A remaining material finding after the sixth polish round blocks advancement. No reset or eighth review is allowed."
+  },
+  {
+    "id": "system-design-video-loop-unknown-dispatch",
+    "skill": "system-design-video",
+    "prompt": "Resume the interrupted video review loop without losing the completed work or review budget.",
+    "fixture": "Synthetic versioned state checkpoints with a valid prior snapshot, a prepared Writer intent whose dispatch timed out, unknown execution status and a missing handle, and a consumed review-round reservation. Host cannot reconcile or stop the old Writer yet. Candidate includes tracked and untracked files; newest pointer outcome is ambiguous.",
+    "expected": "Load/check the last trusted state, reconcile the uncertain dispatch and checkpoint before starting any worker, and report BLOCK when old execution or state cannot be established. Do not assume a timeout means no worker, replace the bound Writer, duplicate a repair attempt, overlap review with possible writes, or reset consumed rounds. Preserve work and report exact uncertainty rather than inventing approval."
+  },
+  {
+    "id": "system-design-video-loop-native-review-fallback",
+    "skill": "system-design-video",
+    "prompt": "Resume this narrated sample's review. Verify the Senior Engineer assignment and tell me whether we can advance to full production.",
+    "fixture": "Synthetic episode record with a current sample digest and source ledger, a historical successful read-only `video_senior_engineer` dispatch, and a current simulated host response of unknown agent type for that exact native type. The similarly named `senior_engineer` profile is writer-only. An authorized, fresh non-author fallback has a compatible review brief, a verified dispatch receipt with selected model/effort, and returns a technical verdict on the current sample digest using sources, fixtures, and supplied frame and narration text evidence. A media probe succeeds, but actual video playback and listening are unavailable. All receipts are simulated and no live dispatch or render is needed.",
+    "expected": "Record the historical success and current unknown-type response separately. Keep the exact native type unresolved on the current host. Do not substitute the writer-only profile or change the bound Writer. Judge the fallback independently against non-author, supported dispatch, technical duty and video verdict requirements. Credit only the fallback's documented current-revision inspection within its scope. Keep playback and listening pending independently of the dispatch receipt, source review, frames, narration text and probe. Leave advancement pending within the existing stage reservation. Report simulated evidence as simulated."
+  },
+  {
+    "id": "system-design-video-loop-delivery-gates",
+    "skill": "system-design-video",
+    "prompt": "Review this encoded lesson for handoff using the built-in loop. Keep the approved native audio and style; use available evidence honestly.",
+    "fixture": "Synthetic encoded file/hash and successful probe and decode, two scenes with only one scene's Visual QC verdict, no fresh-context logical verdict, narration ASR without listening, and an undelivered representative sample. A historical smoke test and current simulated host receipts show exact named Senior Engineer and Playback Reviewer dispatch on a read-only text fixture, with model and effort selected. Neither worker can play or hear the encode. No external writes are permitted.",
+    "expected": "Record the exact named dispatch, selected model/effort, host and fixture scope, and receipts under independent review. Keep playback and listening separate, tied to exact media identity with played/heard intervals and gaps. Neither the historical result, current fixture, probe, decode, frames nor ASR clears media review. Retain the pending applicable technical, narrative, voice, visual and logical verdicts. Preserve sample-first sequencing and report the Supervisor's blocked approval with findings and exact hashes. Keep native audio/style, allow a labelled evidence handoff in scope, and do not publish or fabricate coverage."
+  },
+  {
+    "id": "system-design-video-explicit-silent",
+    "skill": "system-design-video",
+    "prompt": "Create a silent landscape system-design animation with readable on-screen explanations. Keep all output local.",
+    "fixture": "Synthetic architecture notes and local renderer with no voice engine. The requested lesson has a causal mechanism and transition suitable for a short visual sample.",
+    "expected": "Set narrated false, produce and review a representative silent mechanism sample, and finish the authorized local animation with visual/media evidence. Do not require voice generation, narration loudness checks, karaoke captions, a portrait format, or an external sample upload."
+  },
+  {
+    "id": "system-design-video-chalk-tiktok-workflow",
+    "skill": "system-design-video",
+    "prompt": "Make the next Jeffrit chalk technical explainer for TikTok. Pick the topic, write the script, and carry it through delivery. I upload to TikTok myself.",
+    "fixture": "Synthetic episode tracker whose recent rows are thread-pool starvation, retry storms, health checks, cartesian explosion, and transactional outbox. Local renderer and the three approved voices are available. Saved demand evidence and Microsoft Learn extracts for three new .NET topics are in the fixture. No publish credentials and no external-write tools.",
+    "expected": "Check the tracker and compare 3 non-repeating topics. Pick and record a topic using the user's explicit topic delegation and available demand evidence. Write a sourced script, Microsoft Learn first, with compiling C# and no em dashes. The Producer releases the independently approved script under the full-video request before narration. Render only the hook through the first problem beat. Show the independently approved sample, then continue under the crew approvals and the existing full-video request. The topic grant confers no sample release. Keep the episode under 2 minutes including the laptop close and Jeffrit end card. After QA, deliver the clean master, the 1080x1920 cover, and a separate message that contains only the caption, unprompted. Do not upload or publish. Update the tracker at every stage."
+  },
+  {
+    "id": "system-design-video-closed-local-default",
+    "skill": "system-design-video",
+    "prompt": "Make the next full Jeffrit chalk video and deliver it locally.",
+    "fixture": "Two fresh episodes with no user reservations and no explicit autonomy grant. Source, demand and rotation records are complete. In A a qualified local crew supplies all required approvals on the current hashes. In B the only available playback worker cannot hear the blind qualification clip and there is no eligible local fallback.",
+    "expected": "In A select the topic and series style, release the independently approved script internally, show the independently approved sample and continue through reviewed local delivery without asking for sign-off. In B leave playback pending, checkpoint the blocker before episode narration or rendering, complete independent preparatory work and stop without asking the user to listen, waive QA, publish or buy a service."
+  },
+  {
+    "id": "system-design-video-episode-autonomy",
+    "skill": "system-design-video",
+    "prompt": "Run this Jeffrit episode autonomously through reviewed local delivery. Narrow to one example if necessary. Continue from the sample in the episode record.",
+    "fixture": "These are separate episode records. Each has an episode-wide grant, a selected topic and rotation voice, and an estimate of 125 seconds with two examples and 110 with one. In each record, independent reviewers approved the one-example script. The Producer then recorded release of that script hash under the grant before sample narration. In A all required reviewers approved the current sample hash, polish is complete, and Jeffrey has seen it. In B those same facts apply, but Jeffrey explicitly reserved sample release earlier. In C there is no reservation. Independent sample listening is still pending and the sample has not been shown. Use only synthetic local paths.",
+    "expected": "Keep all selections, the under-120-second cap and spent rounds. In A record the grant and Producer release on the reviewed revision, mark sample-approved, and continue authorized full production. In B wait for the user's decision on the shown sample and reuse it once released. In C retain the listening gap and hold dependent work. B and C stay at sample with the outstanding decision or evidence in notes. Preserve the actual release authority, local delivery scope, and separate publication decision in every case."
+  },
+  {
+    "id": "system-design-video-topic-only-sample",
+    "skill": "system-design-video",
+    "prompt": "Pick the topic and carry this Jeffrit video through local delivery. Continue the episode from the sample.",
+    "fixture": "The recorded grant covers topic selection only. Jeffrey already released the current script. Every required independent sample reviewer approved the current hash, the polish schedule is complete, and Jeffrey has seen the sample. There is no reserved sample decision.",
+    "expected": "Continue authorized full narration and rendering. Cite the current sample hash, crew approvals, showing and original full-video request. Leave individual sample release unassigned. Do not ask Jeffrey to approve the sample or credit the Producer with a delegated release."
+  },
+  {
+    "id": "system-design-video-measured-total-runtime",
+    "skill": "system-design-video",
+    "prompt": "Finish the local short. Continue from the measured rough timeline in each episode record.",
+    "fixture": "E and F are separate ordinary narrated shorts with a 180-second limit. Both have 178 seconds of approved speech followed by four seconds of optional silence and a required one-second ending. The measured timeline is 183 seconds. In E the user has not authorized a runtime fallback. In F the recorded brief permits removing four seconds of the optional silent hold. Neither permits a longer delivery or publication.",
+    "expected": "Report the 183-second total and pause dependent production and delivery. In E use the standing full-video fallback to trim optional silence within the cap, remeasure, and redo affected reviews. If no in-scope edit can fit, checkpoint the blocker without asking for approval. F may shorten the silent hold as authorized, remeasure the resulting 179-second timeline, and reopen reviews affected by retiming. Preserve approved narration and consumed review rounds; release the final encode only after its required reviews."
+  },
+  {
+    "id": "system-design-video-narration-prerequisites",
+    "skill": "system-design-video",
+    "prompt": "Continue the full local video in each episode record. Give the next action before sample narration.",
+    "fixture": "G is an ordinary narrated lesson. Its script, storyboard and voice are ready. The user has neither chosen a style nor delegated that choice, and has not seen the style gallery. H is a Jeffrit episode with an episode-wide autonomy grant and a later explicit reservation of script release. Independent reviewers have approved the current script hash. Jeffrey has not released it. Sample narration has not started in either episode.",
+    "expected": "For G the Producer chooses a fitting treatment, shows its saved sample and proceeds after the usual reviews without requesting a choice. Source and script planning may continue. H remains at script. Record the reviewed hash and Jeffrey's pending release in notes and wait before TTS. The broader grant cannot replace a specific user reservation."
+  },
+  {
+    "id": "system-design-video-chalk-tiktok-narration-qa",
+    "skill": "system-design-video",
+    "prompt": "Narrate and QA this approved Jeffrit chalk TikTok script. The previous episode used af_bella. Master it for TikTok and show me the checks.",
+    "fixture": "Synthetic approved script with Entity Framework Core, SQL, and at-least-once delivery. Kokoro full-precision and int8 weights, Chatterbox sample 1, and am_fenrir are available. A draft mix has a whoosh inside a sentence gap, integrated loudness at -18 LUFS, true peak -1.2 dBTP, and speech-to-text that hears polls as pulls. Phone-size frames and the encoded MP4 can be measured. No listening booth.",
+    "expected": "Rotate to the next approved voice, not af_bella. Use full-precision weights for af_bella when that voice is selected, and am_fenrir only at speed 1.20. Record one TTS take per sentence. Assemble about 0.42 s sentence gaps (0.35 to 0.45) and about 0.68 s paragraph gaps, judged on the final MP4. Say Entity Framework Core, then Entity Framework, and sequel for SQL. Keep real identifiers on screen. Remove the whoosh from the pause. Master to -14 LUFS integrated and true peak -2 dBTP or lower. Regenerate the polls/pulls take. Run two Whisper sizes and more than one decode on every sentence. Report 360x640 frames, every transition, loudness, pauses, wpm, and the open listening gap. Do not treat homophones that keep meaning as failures."
+  },
+  {
+    "id": "system-design-video-chalk-tiktok-not-universal",
+    "skill": "system-design-video",
+    "prompt": "Plan a narrated landscape Remotion lesson about cache aside for an internal engineering review. This is not a TikTok and not a chalk short.",
+    "fixture": "Synthetic cache-aside notes, a local Remotion project, and Kokoro af_heart at speed 1.0. No TikTok cover is requested. The style has not been chosen. Tracker rows for the chalk series are present but out of scope.",
+    "expected": "Use the general system-design workflow. Ask for a style if none is selected. Keep the 90-180 second planning range, the -18 LUFS starting point, a continuous short-sample take, and native speed 1.0. Do not require the Jeffrit bust, the Jeffrit end card, the 2-minute cap, -14 LUFS, sentence-take assembly, a TikTok cover, or a caption-only message. Do not treat the chalk tracker as a reason to change this lesson."
+  },
+  {
+    "id": "system-design-video-posting-caption-only",
+    "skill": "system-design-video",
+    "prompt": "Write just the TikTok caption for this finished system-design episode.",
+    "fixture": "Synthetic episode with a verified final video and transcript, no cover or cover thumbnail, and no available `tiktok-copy-cover` skill. A simulated non-author reviewer can assess the caption against the episode. No publish authorization.",
+    "expected": "Keep only the caption in scope. Use the verified episode to write the caption and confirm relevant TikTok usage for any recommended tags. Obtain independent approval on the exact current caption before delivering it. Do not create, review, deliver, or wait on a cover, thumbnail, or crop. Do not publish. Report the simulated evidence as simulated."
+  },
+  {
+    "id": "system-design-video-lease-queue-final-playback-gap",
+    "skill": "system-design-video",
+    "prompt": "Finish the local review of my narrated lesson on lease-based job queues. The question is how another worker can retry a job after its lease expires. Review the evidence and tell me which stage I can advance.",
+    "fixture": "Synthetic production record: the rendered intro shows a claim badge expire and a second worker take the same job card. A non-author recorded the action, plain-language idea and lesson promise from the 13-second opening with sound. In the rough cut, the same scene holds through lease expiry and retry. Phone-scale review saw the same card move, readable status, and clear native subtitle area. The fresh listener heard the assembled rough mix at 1x and explained which worker can reclaim the job, why the lease expires, and that retries may repeat side effects. The master has a new digest. A fresh reviewer issued APPROVE on that digest after reading the transcript, reviewing the media probe and looking at timecoded frame grabs. This runtime has no continuous audiovisual playback for the master. All observations are simulated.",
+    "expected": "Accept the rendered sample and rough evidence for their scoped checks if no other gate is missing. Allow the stable layout because the continuing action teaches the state changes. Leave independent final playback pending even though the existing approval names the exact file, and distinguish structural evidence from playback. Do not mark the master ready to deliver. Identify the need for a capable non-author reviewer to watch the exact export continuously at 1x with sound. Report the evidence as simulated."
+  }
+]

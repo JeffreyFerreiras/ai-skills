@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import importlib.util
 import json
 import os
 import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -118,6 +120,21 @@ class CoverStyleTests(unittest.TestCase):
         (copied / "safe-rollbacks-tiktok-cover.png").write_bytes(b"substitute")
         with self.assertRaisesRegex(ValueError, "Stale artifact"):
             gate.reference_assets(copied)
+
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "Pillow is required for historical cover receipts")
+    def test_historical_pillow_receipt_can_be_rechecked(self):
+        checker = ROOT / "tools/system-design-video/scripts/cover_style_pillow.py"
+        shutil.copyfile(REFERENCES / "logical-clocks-tiktok-cover.png", self.project / "original.png")
+        command = [sys.executable, "-B", str(checker)]
+        subprocess.run([*command, "capture", "original.png", "--thumbnail", "legacy-thumb.png",
+                        "--output", "legacy.json", "--episode", "fixture-only", "--creator", "fixture-writer"],
+                       cwd=self.project, check=True, capture_output=True)
+        receipt = self.project / "legacy.json"
+        self.record = json.loads(receipt.read_text(encoding="utf-8"))
+        self.assertTrue(self.record["decoder"].startswith("Pillow-"))
+        self.approve_fixture()
+        receipt.write_text(json.dumps(self.record), encoding="utf-8")
+        subprocess.run([*command, "check", "legacy.json"], cwd=self.project, check=True, capture_output=True)
 
     @unittest.skipUnless(os.environ.get("VIDEO_FFMPEG"), "Configured FFmpeg required")
     def test_real_thumbnail_from_original_bytes_is_bound_to_current_cover(self):
