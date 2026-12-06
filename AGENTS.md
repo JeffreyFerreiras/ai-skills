@@ -18,7 +18,7 @@ without requesting permission already granted.
   worktree is clean, and each remaining task branch still points to the task
   branch's recorded head commit for that merge. Preserve uncommitted or newer work
   and report a blocked cleanup. Never force-remove a dirty worktree or delete
-  unmerged work unles the user instructs.
+  unmerged work unless the user instructs.
 - Run removal from outside the target worktree. Verify its directory, Git worktree
   registration, and local and remote branch refs are gone. Report any failed step.
 
