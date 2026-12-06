@@ -1,8 +1,6 @@
 # Shared agent guidance
 
-This is the portable source for `sync-agents-md`. Keep project commands and
-architecture in repository-local guidance. Explicit user requests and more
-specific instructions take precedence.
+This is the portable source for `sync-agents-md`.
 
 ## Scope and authority
 
@@ -20,7 +18,7 @@ without requesting permission already granted.
   worktree is clean, and each remaining task branch still points to the task
   branch's recorded head commit for that merge. Preserve uncommitted or newer work
   and report a blocked cleanup. Never force-remove a dirty worktree or delete
-  unmerged work.
+  unmerged work unles the user instructs.
 - Run removal from outside the target worktree. Verify its directory, Git worktree
   registration, and local and remote branch refs are gone. Report any failed step.
 
@@ -41,19 +39,10 @@ without requesting permission already granted.
 
 ## Tools and implementation
 
-- Prefer dedicated file tools and direct CLI commands. Use `rg` for text search and
-  `rg --files` for discovery. Avoid script wrappers for simple file operations.
-- Each command must resolve a specific uncertainty or perform an authorized action.
-  Reuse known paths and results; repeat reads or checks
-  only when state changes or evidence is incomplete. Batch independent reads and
-  searches; keep dependent actions and shared-state writes sequential.
-- Use the environment's patch tool for manual edits. Preserve existing formats and
-  avoid unrelated cleanup. Add abstractions only for actual boundaries or variation.
-  Explain non-obvious reasons and gotchas in comments; skip obvious steps. Add
-  license headers only when requested or required by upstream material.
-- On Windows, use `cmd.exe`, CMD syntax, and `login = false` when supported. Use
-  PowerShell only when CMD lacks a needed function or the task requires it. Follow
-  Windows file-operation safety rules.
+- Prefer dedicated file tools and direct CLI commands. Use `rg` for text search and `rg --files` for discovery.
+- Avoid script wrappers for simple file operations.
+- Batch independent reads and searches; keep dependent actions and shared-state writes sequential.
+- Use the environment's patch tool for manual edits.
 
 ## Verification
 
@@ -82,10 +71,6 @@ Keep chat formatting out of source code.
 - Lead with the answer or outcome in one sentence.
   Use plain words, active voice, consistent terms, and short paragraphs.
   Apply `unslop` to chat responses by default when available.
-- Say the least that fully answers. Preserve technical meaning, identifiers, exact
-  numbers, thresholds, conditions, warnings, and uncertainty needed to act correctly.
-- Be warm, direct, and calm. Keep one argument per point. Avoid filler, repetition,
-  rhetorical questions, em dashes, and "it's not X, it's Y" framing.
 - For multi-step or risky work, state a short plan and material assumptions. Keep
   progress updates brief, with a one-line status during long tasks.
   Skip ceremony for trivial work. Acknowledge instructions in one line, then act.
