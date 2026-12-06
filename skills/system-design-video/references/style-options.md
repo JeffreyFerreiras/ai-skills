@@ -1,8 +1,8 @@
 # 3D and pixel-art styles
 
 Use these optional treatments when selected or when the user asks for creative
-style choices. Use the [visual style picker](style-gallery.md) to show saved
-samples and obtain the user's choice. Keep [Neon Chalk Systems](neon-chalk-systems.md)
+style choices. Use the [visual style picker](style-gallery.md) for its saved
+samples and decision rules. Keep [Neon Chalk Systems](neon-chalk-systems.md)
 and [Dark drafting desk](dark-drafting-desk.md) available. Preserve an episode's
 chosen style unless the brief changes it.
 
@@ -18,8 +18,8 @@ Use one primary treatment per episode. A contextual bridge can use a different
 treatment when the shift helps the explanation. Preserve object identities,
 semantic colors and the return to the mechanism. Record the selected treatment,
 reason, actual rendering method and inspected sample in the production document.
-For an open brief, recommend a treatment and wait for the user's choice through
-the picker. Do not infer a choice from silence or from a different episode.
+For full local production, select a treatment that fits the brief and show its
+saved sample. If the user reserved the choice, use the picker and wait.
 
 ## Sculpted studio
 

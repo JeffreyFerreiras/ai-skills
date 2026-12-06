@@ -17,8 +17,9 @@ evidence and record verified lessons when current memory-write rules permit.
 Keep the shared journal separate from this episode's recovery state and approvals.
 
 Use the [visual style picker](references/style-gallery.md) for an open style
-choice. If style is [delegated](SKILL.md#episode-autonomy) and unreserved, select
-a treatment and show its saved sample. Otherwise show the gallery and wait for the user's
+choice. For a full video or a [delegated style choice](SKILL.md#episode-autonomy), select
+a treatment and show its saved sample unless the user reserved the choice. For a
+reserved choice, or an open style choice outside those scopes, show the gallery and wait for the user's
 choice before committing to visual direction, generating narration or rendering.
 Use an explicit style in the brief or a recorded choice for this episode,
 including on resume. A general preference or a previous
@@ -35,7 +36,7 @@ the master. The same checklist lives at
 `/workspace/brand/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt`. Every master must
 also pass the TikTok safe-zone check (`final` profile, the documented default, `check_safe_zone.py`;
 see the series reference). That series already selects the chalk treatment, the Jeffrit bust, and a default end card. Do
-not ask for a style. Its length, loudness, narration, sample, cover, caption,
+not ask for a style unless the user expressly reserved an unresolved style choice. Its length, loudness, narration, sample, cover, caption,
 and delivery rules override the general defaults where that reference says so.
 Other briefs keep the style picker and the defaults below.
 
@@ -61,8 +62,10 @@ or motion-review gates.
 Read the user's sources, existing project, and applicable instructions. Resolve
 the teaching question, audience, requested deliverable, length, aspect ratio,
 language, voice, and output location from the request and project conventions.
-Ask only for missing information that materially changes the result. Otherwise
-state defaults: a roughly 90-second, 1080x1920, 9:16 vertical, 30 fps concept lesson
+For a full local video, resolve open choices from the sources and series rules,
+record reasonable defaults, and proceed. Honor explicit reservations. For
+other requests, clarify missing information only when it materially changes
+the deliverable. The default is a roughly 90-second, 1080x1920, 9:16 vertical, 30 fps concept lesson
 with narration and a separate subtitle track. Treat 90 seconds as a planning
 estimate. Fit an explicit duration by editing the lesson, not by cutting or accelerating approved
 speech. Honor explicit format overrides and silent-video requests.
@@ -76,13 +79,16 @@ Estimate the whole short at a natural teaching pace, including pauses, visual
 holds and the ending. If it needs more than 180 seconds, report the estimate
 and reason. Apply a recorded fallback that covers the overrun, such as narrowing to one example
 within the teaching objective. A longer runtime or split requires explicit
-authority for that outcome. If no grant covers it, wait for the user's choice
-before TTS or rendering. Planning may continue. Record the scope and runtime decision.
+authority for that outcome. For a full local video without a recorded fallback,
+trim optional holds or omit secondary examples while preserving the teaching
+objective, approved speech and required ending. If the limit still cannot be
+met, record the overrun and block dependent work. For a narrower request, keep
+any runtime or scope decision outside the brief pending.
 
 Check measured runtime as soon as it is available, from the speech or timed
 scenes through the whole timeline and final encode. If any measurement already
 exceeds the authorized duration, pause dependent production and delivery,
-report it, and apply the same fallback or approval rule. Keep approved speech
+report it, and apply the same runtime rule. Keep approved speech
 for visual-only edits. Retain consumed rounds and reopen the reviews affected
 by any change to scope, speech or timing.
 
@@ -109,27 +115,32 @@ artifact-bound records. Plan-only work does not require rendering capabilities.
 A request for a script or storyboard ends with that artifact. A request for a
 video includes its local render or export unless the user selects preview-only
 work. Publishing, account changes, and external sharing require corresponding
-user intent. Do not add approval checkpoints beyond the requested style choice
-to already-authorized local work.
+user intent. Routine local production needs no user sign-off.
 
 ### Episode autonomy
 
-An explicit episode-wide grant, such as "run this episode autonomously," delegates
-routine topic selection within the brief, any open style or approved voice choice,
-and script and sample release to the Producer within the requested deliverable.
-A grant naming only some decisions covers only those decisions.
-Use the normal workflow for the rest. Honor the episode's fixed choices, series
-rules, and any decisions the user reserves. On resume, carry the recorded grant
-and reservations forward until the user explicitly changes them.
+A full local video request starts closed production by default, including for
+Jeffrit. The Producer chooses any open topic within the brief, style and approved
+voice, coordinates independent reviews and repairs, and delivers locally. No
+special autonomy phrase or personal sign-off is required. Use supplied choices
+and the series defaults first. A decision explicitly reserved for the user stays
+theirs. Carry episode-specific restrictions and reviewed hashes forward on resume.
+An older checklist's personal script sign-off is not a user reservation. If
+the record contains only that old default, release the current script internally
+after verifying its reviews. Never backfill a user approval.
+Plans and previews still end at the requested artifact.
 
-In the [production record](assets/production-record.md), cite the user's grant,
+In the [production record](assets/production-record.md), cite the actual brief or explicit grant and its authorized deliverable,
 the decisions they kept, any authorized runtime fallback, and the local delivery
 destination. For example, "Choose the style, narrow to one example if needed,
 and release the script after crew review. Show me the sample and wait for my decision."
 Record each release against the artifact hash and completed independent reviews.
 If the user reserved script release, wait for their decision on the reviewed
-script before narration. With no reservation, a grant covering script release
-lets the Producer release that hash. Otherwise use the format's usual script gate.
+script before narration. Reuse a release only for the same hash and within its recorded scope. A later full-video request can authorize a new release after verifying current independent reviews. An explicit script-release grant covers the requested scope. Otherwise, for a full video the Producer records release
+of the independently approved script hash under the local production workflow.
+For a requested narrated preview, the Producer may release the independently
+reviewed script for that preview alone. Record the release against its hash.
+Record separately any explicit delegation. For narrower requests, stay within scope.
 
 For a full video, show the independently approved sample and use the first
 applicable rule in the production record:
@@ -138,7 +149,10 @@ applicable rule in the production record:
 2. If the episode grant covers sample release, the Producer records their release.
 3. Otherwise, cite the crew approvals and the user's full-video request and continue.
 
-Missing playback or other required evidence keeps the affected gate pending.
+When evidence is missing, try eligible local independent reviewers and permitted
+repairs within the existing round budget. If the gate still cannot pass, checkpoint
+the exact artifact, missing evidence and next local action as blocked. Continue
+independent work. Never route a failed review to the user for an audition or waiver.
 Spending, external transfer, and publishing retain their own authorization.
 
 ## Run the built-in review loop
@@ -466,7 +480,9 @@ Keep output in the chosen
 project, outside the installed skill. Record exact runtime versions, commands,
 source locators, clip durations, and any remaining defects in the report. Preserve
 existing work and use new versioned output names for revisions. Resolve final
-video storage from the configured user destination; do not hard-code a drive or
+video storage from the configured user destination. When none is set, use a
+versioned output in the episode folder. If an explicitly required destination is
+unavailable, preserve the staged files and checkpoint the pending handoff. Do not hard-code a drive or
 copy source bundles there unless requested. Workflow or preference updates do
 not authorize rerendering completed videos.
 Use [the production record](assets/production-record.md) in the project, or add

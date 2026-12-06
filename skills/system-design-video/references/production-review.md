@@ -54,8 +54,9 @@ materially changed later revision.
 - Voice consistency: use a dedicated independent reviewer before final visual
   retiming. Follow [local narration](local-narration.md#independent-voice-consistency-gate)
   for rushing/dragging, midphrase pauses, identity/timbre/energy, and neighboring
-  joins. Record actual listening coverage separately from instrumented checks;
-  leave perceived naturalness pending for user audition when listening is absent.
+  joins. Record actual listening coverage separately from instrumented checks.
+  If listening is unavailable, try a qualified independent listener. If none
+  can hear the recording, leave perceived naturalness pending and checkpoint it.
   Verify that a narrated final's actual encoded opening audio contains the hook
   and leads into the explanation; cover text and subtitles alone cannot pass it.
 - Visual: cover every scene and boundary transition, including the actual encoded

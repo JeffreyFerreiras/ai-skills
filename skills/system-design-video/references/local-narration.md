@@ -94,9 +94,10 @@ remain; constant WPM or equal sentence lengths are not the goal.
 Record each finding's phrase/scene, audio time range, observed issue, consequence,
 specific repair, and both neighboring-join checks. Use timing, speech-region
 rates, pause lengths, and loudness to locate outliers, never to certify naturalness.
-State exactly which intervals were heard. If listening is unavailable, label the
-review instrumented and leave naturalness/identity judgment pending for user
-audition; ASR correctness cannot substitute for a perceptual pass.
+State exactly which intervals were heard. If the assigned reviewer cannot hear
+the recording, log the instrumented results and try a qualified independent
+listener. Keep naturalness and identity pending until that listener hears the
+required intervals. The Producer owns this follow-up.
 
 Use at most three coordinated review/fix rounds per authorized narration
 experiment/asset, stopping at the first clear round. The voice role shares the

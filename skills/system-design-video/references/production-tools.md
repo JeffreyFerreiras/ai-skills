@@ -113,7 +113,9 @@ turns green at 00:02). Withhold the expected events and ask what they saw and
 heard, and when. Record the fixture SHA-256 and the playback evidence above.
 Both observations are required to mark the path available. If the session
 omits audio or picture, log the missing interval and have an authorized local
-non-author reviewer repeat the test in the local player, if available. Keep
+independent playback worker repeat the test in a supported local player, if available.
+In closed production, record a capability block when no worker qualifies.
+Never request the user's audition as a fallback. Keep
 playback pending until a path passes. The fixture establishes capability only
 and uses no episode review round.
 

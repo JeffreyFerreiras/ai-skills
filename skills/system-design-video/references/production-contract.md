@@ -3,7 +3,7 @@
 Use `video-spec.json` when scenes share an architecture or have narration-driven
 events. This is a renderer-independent input contract. The bundled checker
 validates references, declared evidence, causal order, scene coverage, and audio
-fit. Human review must still establish source truth, teaching quality, visual
+fit. Independent reviewers establish source truth, teaching quality, visual
 readability, and whether the renderer obeys the spec.
 
 ## Fields

@@ -49,8 +49,9 @@ Assign broader judgments about teaching, pacing, composition and combined
 picture and sound to capable reviewers who can perceive the required media
 in the current runtime. Give each reviewer the exact cut and require an
 artifact timestamp and observation for material findings and approvals.
-The Producer resolves routine review assignments and repairs. Involve the
-user for a reserved decision or a material change in scope.
+The Producer resolves routine review assignments and repairs. In closed local
+production, involve the user only for an explicitly reserved decision. If local delivery would require a
+material scope change, checkpoint the blocker and stay within the brief.
 
 Use an exact native agent type when its host assignment and compatibility with
 the crew duty are verified. Check trusted role instructions or host metadata
@@ -150,9 +151,10 @@ correction requested after delivery; never reset consumed rounds or backdate QA.
 A silent lesson retains script and scene review and skips voice and TTS checks.
 A standalone visual or motion study with no lesson content requires independent
 review of its frozen visual plan and applicable criteria before rendering.
-A plan-only request ends at its reviewed plan. Sharing a clearly labelled sample
-for user audition or a blocked-work handoff is allowed within the brief; it does
-not establish final QA approval or permission to publish.
+A plan-only request ends at its reviewed plan. Share a labelled sample if the
+brief calls for one. For blocked work, report the missing evidence and the
+Producer's next action. A sample handoff does not establish final QA or publishing
+authority.
 
 For chalk episodes, complete the applicable [checklist](READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt)
 items before sharing an audition. If sample or master checks are pending, hand
