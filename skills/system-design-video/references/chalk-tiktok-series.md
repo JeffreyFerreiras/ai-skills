@@ -2,7 +2,7 @@
 
 Canonical workflow for Jeffrey's chalk-style technical explainer TikToks. Use it when the request is one of these videos, a continuation of one, or a cover, caption, or repair for one. The recent episodes this was learned from are thread-pool starvation, retry storms, health checks, cartesian explosion, and transactional outbox.
 
-This series selects the chalk treatment, the Jeffrit bust, and a default end card. Use the fixed style unless the user expressly reserved an unresolved style choice. A different brief still uses the style picker and the general defaults in `SKILL.md`. Do not force this series onto a landscape Remotion lesson, a NotebookLM packet, a silent animation, or a video whose style was explicitly chosen as something else.
+This series selects the chalk treatment, the Jeffrit bust, and a default end card. Do not ask for a style unless the user expressly reserved an unresolved style choice. A different brief still uses the style picker and the general defaults in `SKILL.md`. Do not force this series onto a landscape Remotion lesson, a NotebookLM packet, a silent animation, or a video whose style was explicitly chosen as something else.
 
 Where this page names a number, that number is the series rule. The worked episode is [transactional outbox](examples/transactional-outbox/README.md). Its measured values show what one accepted master actually did. They do not loosen the rule.
 
