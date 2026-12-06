@@ -11,4 +11,6 @@ Use the existing episode's `Production.md`, inspected video, or facts supplied b
 
 **Cover.** Inspect the selected workshop cover examples and actual series assets. Build one readable composition with a short hook and a dominant image. Use the episode's subject and intended cover crop. Check the exported image at thumbnail size and supply the actual 1080x1920 PNG plus the editable source when available. If no workshop is supplied, use the user's references or a simple original composition.
 
+When a new version replaces an existing episode's posting asset, update that asset's current path or version under `## Handoff` in `Production.md`. Keep the previous file and all other entries intact. A same-path edit keeps its existing pointer. For standalone copy or a topic without an episode, deliver the requested asset directly.
+
 Deliver only the requested caption, hashtags, cover, or combination. Posting, account changes and broader sharing require separate user intent.

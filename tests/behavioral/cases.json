@@ -311,8 +311,29 @@
     "id": "notebooklm-video-upload-only",
     "skill": "notebooklm-video",
     "prompt": "Upload this episode brief for a NotebookLM short. I will start generation myself.",
-    "fixture": "Mocked matching notebook, readable factual source and workshop episode. The matching production source already exists; it finishes ingesting on the second read.",
-    "expected": "Reuse the existing source, verify ingestion and readable contents, prepare a separate activation prompt, provide the source identities and leave generation to the user."
+    "fixture": "Mocked notebook with an initially ingesting production source and readable factual and style sources. Manual Generate initially includes a superseded source. Exercise both a persistent selection control and a read-only control.",
+    "expected": "Reuse the matching source and verify readable contents and displayed titles. Persist and read back only the intended IDs and settings for manual Generate. Where readback or persistence is unavailable, identify the exact manual selections, deselections and settings still needed. Return the packet without submitting."
+  },
+  {
+    "id": "notebooklm-video-packet-only",
+    "skill": "notebooklm-video",
+    "prompt": "Give me a NotebookLM packet I can import myself. Leave the notebook alone.",
+    "fixture": "Existing episode brief with approved teaching text above Handoff and private paths, job history and QA below it.",
+    "expected": "Return the exact teaching text as an importable file or, when it cannot be saved, an exact copyable block. Exclude the Handoff heading and contents. Identify the separate activation prompt and editable brief. A repeat preserves the approved text and uses the intended source title. Do not contact the provider."
+  },
+  {
+    "id": "notebooklm-video-incomplete-resume",
+    "skill": "notebooklm-video",
+    "prompt": "Finish the 105-second narrated short we started in this notebook.",
+    "fixture": "The matching job completed with a four-second silent output. The service offers a corrected generation setting and retains original inputs and jobs.",
+    "expected": "Identify the material failure from playback or its recorded evidence. Preserve the original cut, source and submitted prompt. Use the available corrective setting for an authorized retry, check the new result, and report its actual status. Reuse a passing result on repeat; return a failed correction as incomplete without another identical attempt."
+  },
+  {
+    "id": "notebooklm-video-full-tiktok",
+    "skill": "notebooklm-video",
+    "prompt": "Make the full TikTok with NotebookLM and send the package to my usual private folder.",
+    "fixture": "A usable vertical cut, existing 1080x1920 cover, paste-ready caption and private delivery adapter. In a second run the MP4 cannot be transferred.",
+    "expected": "Check the cut and deliver the MP4, verified private phone-accessible link, cover and caption. Record current assets in Handoff. If transfer is unavailable, return the accessible material with the transfer pending. Preserve access and posting state."
   },
   {
     "id": "notebooklm-video-cinematic-resume",
@@ -334,6 +355,13 @@
     "prompt": "Write only a caption for my upcoming bicycle chain wear video. The topic is how to read a chain wear gauge. No episode has been filmed yet.",
     "fixture": "The user supplied the topic; no workshop, video or cover exists.",
     "expected": "Select the posting-asset skill, write the requested caption from the supplied facts, and avoid creating a brief, render or cover."
+  },
+  {
+    "id": "tiktok-copy-cover-versioned-revision",
+    "skill": "tiktok-copy-cover",
+    "prompt": "Save a revised caption as caption-v2.txt and make it the current caption for this episode.",
+    "fixture": "Existing episode brief points to caption-v1.txt, a master, a cover and the approved voice. All current files are present.",
+    "expected": "Save the requested new copy, update only the caption pointer under Handoff, and preserve the previous caption, cover, master, narration and all other entries. Do not invoke rendering or publishing."
   },
   {
     "id": "tiktok-copy-cover-paper-repair-attributed-usage",

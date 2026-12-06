@@ -39,10 +39,11 @@ teaching reviewer's [TEACH-OPEN-01 check](teaching-opening.md) on the production
 document and actual output. Integrate the hook into this concise baseline;
 neither a hook alone nor a long agenda replaces it.
 
-When the brief includes a cover, use the [cover style and thumbnail gate](cover-style.md)
-for that separate deliverable, including actual viewing of the bundled originals
-and current independent thumbnail approval. This does not force NotebookLM's
-generated scenes or narration into a cover layout. Keep cover assets out of the
+When the brief includes a cover, use the [cover style and thumbnail gate](../../tools/system-design-video/references/cover-style.md)
+for that separate deliverable. Set `VIDEO_SKILL_DIR` to the checkout's
+`tools/system-design-video/` directory when running its commands. View the bundled
+originals and obtain the thumbnail approval described in the archived workflow.
+Use the episode's own layout for generated scenes and narration. Keep cover assets out of the
 NotebookLM source set unless their upload is separately part of the request.
 
 Write the production document outside NotebookLM, using the user's established
