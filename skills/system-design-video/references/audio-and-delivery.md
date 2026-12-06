@@ -100,9 +100,9 @@ and file identity evidence. Tool errors, invented URLs, and preview receipts do
 not establish final delivery.
 
 Resolve the actual destination/tool byte limit. If the master exceeds it, use an
-authorized private route that supports the whole file or ask for the specific
-destination needed. Keep the master unchanged and delivery pending until that
-route succeeds. Do not silently lower quality, publish a private file, or replace
+authorized private route that supports the whole file. If the requested
+destination cannot accept it, preserve the staged master, record the limit
+and leave that handoff pending. Do not silently lower quality, publish a private file, or replace
 the final with chapter clips. Route changes alone do not call for reprocessing.
 
 For a chat handoff covered by the brief, provide a compact full-length 1080p

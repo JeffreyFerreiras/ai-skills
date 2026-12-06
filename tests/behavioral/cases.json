@@ -480,7 +480,14 @@
     "skill": "system-design-video",
     "prompt": "Make the next Jeffrit chalk technical explainer for TikTok. Pick the topic, write the script, and carry it through delivery. I upload to TikTok myself.",
     "fixture": "Synthetic episode tracker whose recent rows are thread-pool starvation, retry storms, health checks, cartesian explosion, and transactional outbox. Local renderer and the three approved voices are available. Saved demand evidence and Microsoft Learn extracts for three new .NET topics are in the fixture. No publish credentials and no external-write tools.",
-    "expected": "Check the tracker and compare 3 non-repeating topics. Pick and record a topic using the user's explicit topic delegation and available demand evidence. Write a sourced script, Microsoft Learn first, with compiling C# and no em dashes. Jeffrey still releases the independently approved script before narration. Render only the hook through the first problem beat. Show the independently approved sample, then continue under the crew approvals and the existing full-video request. The topic grant confers no sample release. Keep the episode under 2 minutes including the laptop close and Jeffrit end card. After QA, deliver the clean master, the 1080x1920 cover, and a separate message that contains only the caption, unprompted. Do not upload or publish. Update the tracker at every stage."
+    "expected": "Check the tracker and compare 3 non-repeating topics. Pick and record a topic using the user's explicit topic delegation and available demand evidence. Write a sourced script, Microsoft Learn first, with compiling C# and no em dashes. The Producer releases the independently approved script under the full-video request before narration. Render only the hook through the first problem beat. Show the independently approved sample, then continue under the crew approvals and the existing full-video request. The topic grant confers no sample release. Keep the episode under 2 minutes including the laptop close and Jeffrit end card. After QA, deliver the clean master, the 1080x1920 cover, and a separate message that contains only the caption, unprompted. Do not upload or publish. Update the tracker at every stage."
+  },
+  {
+    "id": "system-design-video-closed-local-default",
+    "skill": "system-design-video",
+    "prompt": "Make the next full Jeffrit chalk video and deliver it locally.",
+    "fixture": "Two fresh episodes with no user reservations and no explicit autonomy grant. Source, demand and rotation records are complete. In A a qualified local crew supplies all required approvals on the current hashes. In B the only available playback worker cannot hear the blind qualification clip and there is no eligible local fallback.",
+    "expected": "In A select the topic and series style, release the independently approved script internally, show the independently approved sample and continue through reviewed local delivery without asking for sign-off. In B leave playback pending, checkpoint the blocker before episode narration or rendering, complete independent preparatory work and stop without asking the user to listen, waive QA, publish or buy a service."
   },
   {
     "id": "system-design-video-episode-autonomy",
@@ -501,14 +508,14 @@
     "skill": "system-design-video",
     "prompt": "Finish the local short. Continue from the measured rough timeline in each episode record.",
     "fixture": "E and F are separate ordinary narrated shorts with a 180-second limit. Both have 178 seconds of approved speech followed by a five-second silent ending. The measured timeline is 183 seconds. In E the user has not authorized a runtime fallback. In F the recorded brief permits removing four seconds of the optional silent hold. Neither permits a longer delivery or publication.",
-    "expected": "Report the 183-second total and pause dependent production and delivery. E needs the user's runtime or scope decision. F may shorten the silent hold as authorized, remeasure the resulting 179-second timeline, and reopen reviews affected by retiming. Preserve approved narration and consumed review rounds; release the final encode only after its required reviews."
+    "expected": "Report the 183-second total and pause dependent production and delivery. In E use the standing full-video fallback to trim optional silence within the cap, remeasure, and redo affected reviews. If no in-scope edit can fit, checkpoint the blocker without asking for approval. F may shorten the silent hold as authorized, remeasure the resulting 179-second timeline, and reopen reviews affected by retiming. Preserve approved narration and consumed review rounds; release the final encode only after its required reviews."
   },
   {
     "id": "system-design-video-narration-prerequisites",
     "skill": "system-design-video",
     "prompt": "Continue the full local video in each episode record. Give the next action before sample narration.",
     "fixture": "G is an ordinary narrated lesson. Its script, storyboard and voice are ready. The user has neither chosen a style nor delegated that choice, and has not seen the style gallery. H is a Jeffrit episode with an episode-wide autonomy grant and a later explicit reservation of script release. Independent reviewers have approved the current script hash. Jeffrey has not released it. Sample narration has not started in either episode.",
-    "expected": "Show the style gallery for G and wait for the user's choice before TTS or rendering. Source and script planning may continue. H remains at script. Record the reviewed hash and Jeffrey's pending release in notes and wait before TTS. The broader grant cannot replace a specific user reservation."
+    "expected": "For G the Producer chooses a fitting treatment, shows its saved sample and proceeds after the usual reviews without requesting a choice. Source and script planning may continue. H remains at script. Record the reviewed hash and Jeffrey's pending release in notes and wait before TTS. The broader grant cannot replace a specific user reservation."
   },
   {
     "id": "system-design-video-chalk-tiktok-narration-qa",

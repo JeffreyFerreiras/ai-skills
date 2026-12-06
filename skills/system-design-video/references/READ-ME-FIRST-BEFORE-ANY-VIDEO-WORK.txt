@@ -20,7 +20,7 @@ BEFORE STARTING
 [ ] Tracker row updated (and at every stage after this)
 
 SCRIPT AND CODE
-[ ] Current script passed independent review. Before narration, record Jeffrey's release of the reviewed hash if he reserved script release or did not delegate it. Otherwise record the Producer's release under the episode grant.
+[ ] Current script passed independent review. Before narration, record the Producer's release of the reviewed hash under the full-video request. Only an explicitly reserved script release needs Jeffrey's decision.
 [ ] No spoken acronyms ("Entity Framework Core", not "EF Core")
 [ ] Method names spoken as separate words ("To List", "I Queryable")
 [ ] All code reviewed and APPROVED by the crew's Senior Engineer

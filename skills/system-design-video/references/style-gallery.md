@@ -1,6 +1,8 @@
 # Visual style picker
 
-For a new episode without a chosen style, show the saved samples below and ask
+For full local production, the Producer chooses an open style and shows its
+saved sample. Use the picker below when the user reserved the style decision
+or requested a choice. For an open style decision requiring user input, ask
 one question: "Which style should this video use?" Keep the labels and names
 beside their images so the user can answer by letter or name. You may recommend
 one with a short teaching reason, but wait for the user's answer before visual

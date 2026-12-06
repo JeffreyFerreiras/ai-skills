@@ -21,7 +21,7 @@ checks pending; remove branches outside the requested deliverable.
 - Hook form (question/phrase/claim), relevance and specific interest, claim sources,
   payoff, natural landing time, picture alignment, ad-evidence versus workflow scope:
 - Requested deliverable, format, duration constraint, style/reference identities:
-- Episode delegation: user's instruction or locator, delegated and reserved
+- Episode authority: full local video request or explicit grant, delegated and reserved
   decisions, authorized runtime fallback, and local destination. Reuse on resume:
 - Style picker: sample labels and paths/hashes shown, who chose the style,
   selected treatment and light/dark variant, or pending choice:
@@ -52,8 +52,9 @@ checks pending; remove branches outside the requested deliverable.
   waveform boundaries, original PCM checks, sample-offset edit map, new cue hashes:
 - Configurable model/runtime/cache roots, any scoped relocation/junction tests
   and rollback evidence; configured finished-video destination:
-- Script: reviewed hash, independent approvals and, when required, the user's
-  or delegated Producer's release or pending decision:
+- Script: reviewed hash, independent approvals, and Producer release under the
+  full-video request or explicit grant. If the user reserved release, record
+  their decision or pending status:
 - Sample: hash, independent reviews and when shown. Record the applicable
   basis for full production: the user's reserved decision (pending or given),
   the Producer's delegated release, or crew approvals and the full-video request:
@@ -164,7 +165,7 @@ Repeat per deliverable stage, retaining previous rounds and finding IDs.
   coverage, focused revision and affected approvals to reopen:
 - Independent voice-consistency reviewer, heard intervals versus instrumented
   checks, cadence/identity/energy/join findings, independent Sound/Playback
-  findings, round count, user-audition gaps:
+  findings, round count, unheard intervals and next independent listening action:
 - Record the assembled mix identity and intended playback pace, the fresh
   listener's observation across an edit, and the brief-specific questions and
   first answers about who acts, why, and with what consequence.

@@ -130,7 +130,7 @@ def main():
         else:
             record = json.loads(project_path(project, arguments.record).read_text(encoding="utf-8"))
             check(record, project, Path(__file__).resolve().parents[1] / "assets/cover-references", arguments.ffmpeg)
-            print("Current cover evidence and recorded independent verdict verified; semantic judgment remains human review.")
+            print("Verified current cover evidence and the independent reviewer's recorded visual verdict.")
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
     return 0
