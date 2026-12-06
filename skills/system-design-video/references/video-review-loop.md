@@ -49,8 +49,8 @@ Assign broader judgments about teaching, pacing, composition and combined
 picture and sound to capable reviewers who can perceive the required media
 in the current runtime. Give each reviewer the exact cut and require an
 artifact timestamp and observation for material findings and approvals.
-The Producer resolves routine review assignments and repairs. Involve the
-user only for an explicitly reserved decision. If delivery would require a
+The Producer resolves routine review assignments and repairs. In closed local
+production, involve the user only for an explicitly reserved decision. If local delivery would require a
 material scope change, checkpoint the blocker and stay within the brief.
 
 Use an exact native agent type when its host assignment and compatibility with

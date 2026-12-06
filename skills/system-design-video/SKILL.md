@@ -138,6 +138,8 @@ Record each release against the artifact hash and completed independent reviews.
 If the user reserved script release, wait for their decision on the reviewed
 script before narration. Reuse a valid release on the same hash. An explicit script-release grant covers the requested scope. Otherwise, for a full video the Producer records release
 of the independently approved script hash under the local production workflow.
+For a requested narrated preview, the Producer may release the independently
+reviewed script for that preview alone. Record the release against its hash.
 Record separately any explicit delegation. For narrower requests, stay within scope.
 
 For a full video, show the independently approved sample and use the first
