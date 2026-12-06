@@ -20,7 +20,7 @@ BEFORE STARTING
 [ ] Tracker row updated (and at every stage after this)
 
 SCRIPT AND CODE
-[ ] Current script passed independent review. Before requested narration, honor reserved release first. Otherwise reuse a current release or record Producer release under an explicit grant, full-video request or request for that narrated preview alone. Keep narrower work within its brief.
+[ ] Current script passed independent review. Before requested narration, honor reserved release first. Otherwise reuse a current release within its recorded scope or record Producer release under an explicit grant, full-video request or request for that narrated preview alone. Keep narrower work within its brief.
 [ ] No spoken acronyms ("Entity Framework Core", not "EF Core")
 [ ] Method names spoken as separate words ("To List", "I Queryable")
 [ ] All code reviewed and APPROVED by the crew's Senior Engineer

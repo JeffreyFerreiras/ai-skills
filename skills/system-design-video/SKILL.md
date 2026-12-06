@@ -130,13 +130,13 @@ the record contains only that old default, release the current script internally
 after verifying its reviews. Never backfill a user approval.
 Plans and previews still end at the requested artifact.
 
-In the [production record](assets/production-record.md), cite the full-video request or explicit grant,
+In the [production record](assets/production-record.md), cite the actual brief or explicit grant and its authorized deliverable,
 the decisions they kept, any authorized runtime fallback, and the local delivery
 destination. For example, "Choose the style, narrow to one example if needed,
 and release the script after crew review. Show me the sample and wait for my decision."
 Record each release against the artifact hash and completed independent reviews.
 If the user reserved script release, wait for their decision on the reviewed
-script before narration. Reuse a valid release on the same hash. An explicit script-release grant covers the requested scope. Otherwise, for a full video the Producer records release
+script before narration. Reuse a release only for the same hash and within its recorded scope. A later full-video request can authorize a new release after verifying current independent reviews. An explicit script-release grant covers the requested scope. Otherwise, for a full video the Producer records release
 of the independently approved script hash under the local production workflow.
 For a requested narrated preview, the Producer may release the independently
 reviewed script for that preview alone. Record the release against its hash.

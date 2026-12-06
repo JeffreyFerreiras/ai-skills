@@ -21,7 +21,7 @@ checks pending; remove branches outside the requested deliverable.
 - Hook form (question/phrase/claim), relevance and specific interest, claim sources,
   payoff, natural landing time, picture alignment, ad-evidence versus workflow scope:
 - Requested deliverable, format, duration constraint, style/reference identities:
-- Episode authority: full local video request or explicit grant, delegated and reserved
+- Episode authority: actual brief or explicit grant, authorized deliverable, delegated and reserved
   decisions, authorized runtime fallback, and local destination. Reuse on resume:
 - Style picker: sample labels and paths/hashes shown, who chose the style,
   selected treatment and light/dark variant, or pending choice:
@@ -53,7 +53,7 @@ checks pending; remove branches outside the requested deliverable.
 - Configurable model/runtime/cache roots, any scoped relocation/junction tests
   and rollback evidence; configured finished-video destination:
 - Script: reviewed hash, independent approvals, and Producer release under the
-  full-video request or explicit grant. If the user reserved release, record
+  actual brief or grant with its scope (preview alone or full video). Reuse only within that scope on the same hash. If the user reserved release, record
   their decision or pending status:
 - Sample: hash, independent reviews and when shown. Record the applicable
   basis for full production: the user's reserved decision (pending or given),
