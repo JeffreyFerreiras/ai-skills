@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "skills/system-design-video/scripts"
+SCRIPTS = Path(__file__).resolve().parents[1] / "tools/system-design-video/scripts"
 sys.path.insert(0, str(SCRIPTS))
 try:
     import cut_review

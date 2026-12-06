@@ -1,8 +1,6 @@
 # NotebookLM production source and activation
 
-Read the selected format's SKILL.md for scope and pacing. This common procedure
-is bundled into both NotebookLM skills so either works as a standalone install.
-It does not require the local code-rendering or Kokoro pipeline.
+This file preserves the production procedure for episodes made with the former short and cinematic skills. For a new episode, use the [NotebookLM video skill](../../skills/notebooklm-video/SKILL.md) and its format references.
 
 ## Establish the episode and its evidence
 
@@ -156,7 +154,7 @@ at the cap block dependent acceptance, not an automatic fourth generation.
 If NotebookLM cannot repair a part, describe the limitation and available
 authorized remedy without discarding useful outputs or regenerating blindly.
 When the actual output can be downloaded, capture/recheck its bridge samples with
-the bundled `scripts/scene_bridge.py` and obtain blind audience interpretation
+the [retained scene bridge checker](../../tools/system-design-video/scripts/scene_bridge.py) and obtain blind audience interpretation
 before creator intent, followed by distinct visual/logical acceptance. For
 NotebookLM, the implementation source is the exact uploaded production document
 and storyboard with observed output scene mapping, not invented rendering code.

@@ -215,7 +215,7 @@ class StoryBridgeTests(unittest.TestCase):
         self.assertTrue(gate.check_spec_mapping(self.record, spec))
 
     def test_media_check_cli_requires_bridge_gate_instead_of_technical_only_success(self):
-        script = ROOT / "skills/system-design-video/scripts/video_project.py"
+        script = ROOT / "tools/system-design-video/scripts/video_project.py"
         result = subprocess.run([sys.executable, "-B", str(script), "media-check", "missing.json", "missing.mp4"],
                                 capture_output=True, text=True)
         self.assertEqual(2, result.returncode)

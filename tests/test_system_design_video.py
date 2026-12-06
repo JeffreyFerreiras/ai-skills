@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-SKILL_ROOT = REPOSITORY_ROOT / "skills/system-design-video"
+SKILL_ROOT = REPOSITORY_ROOT / "tools/system-design-video"
 SCRIPT = SKILL_ROOT / "scripts/check_video_spec.py"
 EXAMPLE = SKILL_ROOT / "assets/cache-miss-example.json"
 SPEC = importlib.util.spec_from_file_location("check_video_spec", SCRIPT)

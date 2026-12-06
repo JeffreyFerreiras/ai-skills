@@ -50,44 +50,16 @@ for subagents in normal Codex chats, plus optional advisory lifecycle hooks.
 It has a separate installer; model weights, tokens,
 environments, logs, and machine configuration stay outside this repository.
 
-## Vertical system design videos
+## Video production
 
-Use [`system-design-video`](skills/system-design-video/SKILL.md) to teach one system mechanism in a phone-friendly **9:16 video**, normally **1080x1920 at 30 fps**. About **90 seconds** is a planning estimate; scene lengths follow the measured narration. A request for only a script or storyboard stops at that artifact.
+Use the [Video Production workshop](shared/video-production/workshop/00_START_HERE.md) for a one-turn local render or a revision. Each new episode gets an editable `Episodes/<title>/Production.md`.
 
-```mermaid
-flowchart TD
-    A["Sources + teaching question"] --> B["Grounded lesson + architecture<br/>Actors, success path, failure or tradeoff"]
-    B --> J["Lock and review the spoken hook<br/>Accurate promise, first frame, immediate payoff"]
-    J --> K{"Independent script approval<br/>Technical truth + narrative flow"}
-    K -->|"Repair within 3 total rounds"| B
-    K -->|"Blocked or unresolved at cap"| X
-    K -->|"Current revision approved"| C["Record narration and measure timing<br/>Align events and subtitles to speech"]
-    C --> D["Narrated vertical sample<br/>Show a real state change and transition"]
-    D --> E{"Independent asset reviews<br/>Voice, visual, logical + media/story"}
-    E -->|"Repair within the shared 3-round cap"| D
-    E -->|"Unresolved at cap"| X["Report findings and limits"]
-    E -->|"Applicable checks pass"| F["Full timeline + local render<br/>Requests follow real directed relationships"]
-    F --> G["Inspect encoded video<br/>Readability, playback, audio and sync"]
-    G --> H["Deliver one continuous video<br/>Subtitles + editable source + QA evidence"]
-    classDef plan fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e;
-    classDef review fill:#fef3c7,stroke:#b45309,color:#78350f;
-    classDef output fill:#dcfce7,stroke:#15803d,color:#14532d;
-    class A,B,J,C plan;
-    class K,E,G,X review;
-    class H output;
-```
+- [Video production brief](skills/video-production-brief/SKILL.md) writes `Production.md` for handoff.
+- [NotebookLM video](skills/notebooklm-video/SKILL.md) prepares a packet, verifies uploads, or generates a short or cinematic lesson.
+- [TikTok caption and cover](skills/tiktok-copy-cover/SKILL.md) makes the requested posting assets for an existing episode or a supplied topic.
+- [Video production Drive cleanup](skills/video-production-drive-cleanup/SKILL.md) handles a separately requested inventory or cleanup.
 
-**Read the diagram from top to bottom:** the sourced lesson determines the narration; measured speech determines animation timing. The sample tests whether the explanation works before the full render. Blue boxes prepare the lesson, amber boxes show review or evidence limits, and green marks delivery.
-
-Each scene must show a meaningful change, such as a request arriving before its response leaves. Reviews record what was actually inspected: sampled frames and automated media checks cannot establish continuous watching or listening. Delivery does not imply viewer acceptance or permission to publish. See the [production review](skills/system-design-video/references/production-review.md) and [audio and delivery](skills/system-design-video/references/audio-and-delivery.md) guides.
-
-Start with a production document and an opening that explains the problem, relevance, solution, and learning points in lesson order. Default new local narration to [Kokoro/OpenVINO on explicit CPU](skills/system-design-video/references/kokoro-narration.md), with a configured voice, isolated runtime and bounded worker. Keep MOSS-TTS Local Transformer v1.5 and Qwen3-TTS as explicit alternatives; preserve approved recordings. A model choice does not approve a particular voice or authorize regenerating episodes. Use authentic chalkboard scenes with crisp drawn diagrams, varied causal action, upright labels, and high word highlighting. Review every asset and assign a dedicated visual reviewer to every scene within the shared stage budget. Chat handoffs covered by the brief include a separate full-length 1080p review copy alongside the continuous HQ master. See [local narration and its measured limits](skills/system-design-video/references/local-narration.md).
-
-Before final visual timing, a dedicated voice reviewer checks cadence, sentence pauses, identity, energy, and joins. Short samples prefer one continuous take; pause-only edits preserve PCM speech and refresh downstream cues. New cinematic directions start as standalone motion samples with internal activity and camera motion, then await feedback before integration. Instrumented checks do not count as perceptual listening or style approval.
-
-Lock and review a captivating spoken question, punchy phrase, or defensible claim before full narration. It must appear in a narrated video's first seconds and lead into the explanation; an on-screen question or optional animated cover supports it and cannot replace it. Preserve unaffected approved audio when adding missing speech, and verify the actual encoded opening audio. The sourced relevance/curiosity/payoff rubric treats roughly 3-6 seconds as flexible advertising guidance, not a voice-speed target or retention guarantee. Pair chalk explanations with the accepted hand-drawn layered-depth transition direction, and use a separate fresh-context logical reviewer to check object roles and complete causal paths through temporal evidence. Keep all reviewers within the existing asset budget. User-facing copy uses no em dashes. See [hook development](skills/system-design-video/references/hook-development.md).
-
-The review loop is built into the video skill: one bound Writer, validation of the exact artifact revision, fresh independent Reviewers, explicit finding dispositions, and recoverable state. Independent technical and narrative script approval comes before TTS or rendering; voice consistency and every-scene visual/logical gates precede final delivery approval. Local visual previews receive six polish rounds after the initial review, even if already approved. Other stages stop when clear within three total rounds. Material changes invalidate affected approvals. See [the built-in video loop](skills/system-design-video/references/video-review-loop.md).
+The [local video tools](tools/system-design-video/README.md) preserve the renderer examples, narration and media checks for existing projects.
 
 ## Skill catalog
 
@@ -127,8 +99,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [leetcode](skills/leetcode/SKILL.md) | Solve and review coding interview problems |
 | [little-helper](skills/little-helper/SKILL.md) | Free OpenCode first, then MiniMax M4 or GLM-5.4 |
 | [mcp-builder](skills/mcp-builder/SKILL.md) | Build MCP servers for APIs and services |
-| [notebooklm-cinematic-video](skills/notebooklm-cinematic-video/SKILL.md) | Prepare and activate longer NotebookLM lessons |
-| [notebooklm-short-video](skills/notebooklm-short-video/SKILL.md) | Prepare and activate digestible NotebookLM shorts |
+| [notebooklm-video](skills/notebooklm-video/SKILL.md) | Prepare or generate a short or cinematic NotebookLM video |
 | [opencode-go-compare](skills/opencode-go-compare/SKILL.md) | Compare OpenCode Go models on speed, cost, and benchmarks |
 | [orchestrator-mode](skills/orchestrator-mode/SKILL.md) | Choose a helper model and orchestrate while the primary only thinks |
 | [paginate](skills/paginate/SKILL.md) | Explain topics one short page at a time |
@@ -143,14 +114,13 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [supervisor-mode](skills/supervisor-mode/SKILL.md) | Coordinate work across separate Codex chats |
 | [sync-agent-skills](skills/sync-agent-skills/SKILL.md) | Sync user-profile skills without repository copies |
 | [sync-agents-md](skills/sync-agents-md/SKILL.md) | Audit and reconcile agent instructions |
-| [system-design-video](skills/system-design-video/SKILL.md) | Create narrated vertical system design videos, including Jeffrit chalk TikToks |
 | [teach](skills/teach/SKILL.md) | Explain what a system is, how it works, and why |
 | [theme-factory](skills/theme-factory/SKILL.md) | Apply consistent colors and fonts to artifacts |
 | [tiktok-copy-cover](skills/tiktok-copy-cover/SKILL.md) | Write TikTok captions and matching covers |
 | [to-tickets](skills/to-tickets/SKILL.md) | Draft verifiable tickets with explicit blockers |
 | [unslop](skills/unslop/SKILL.md) | Remove AI phrasing and filler from writing |
+| [video-production-brief](skills/video-production-brief/SKILL.md) | Write an editable episode brief for handoff |
 | [video-production-drive-cleanup](skills/video-production-drive-cleanup/SKILL.md) | Archive and clean video Drive files safely |
-| [video-production-lessons](skills/video-production-lessons/SKILL.md) | Reuse verified lessons across video productions |
 | [why](skills/why/SKILL.md) | Trace design decisions and tradeoffs to the project record |
 | [word-documents](skills/word-documents/SKILL.md) | Create and verify .docx files |
 | [writing-loop](skills/writing-loop/SKILL.md) | Refine prose with a reducer, editor, and English teacher |

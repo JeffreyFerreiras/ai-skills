@@ -12,7 +12,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / "skills/system-design-video"
+SKILL = ROOT / "tools/system-design-video"
 SERIES = SKILL / "references/chalk-tiktok-series.md"
 BRAND = SKILL / "assets/brand/jeffrit"
 EXAMPLE = SKILL / "references/examples/transactional-outbox"
@@ -65,7 +65,7 @@ class ChalkTikTokSeriesTests(unittest.TestCase):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("references/chalk-tiktok-series.md", skill)
         self.assertIn("references/diagram-qa.md", skill)
-        self.assertIn("capped under 2 minutes", skill)
+        self.assertIn("must finish under 120 seconds", skill)
         self.assertIn("one TTS\ntake per sentence", skill)
         self.assertIn("af_heart or af_bella", skill)
         self.assertIn("-18 LUFS", (SKILL / "references/audio-and-delivery.md").read_text(encoding="utf-8"))
@@ -78,7 +78,7 @@ class ChalkTikTokSeriesTests(unittest.TestCase):
         self.assertIn("Jeffrey uploads to TikTok himself", text)
 
     def test_behavioral_cases_cover_the_series_and_its_boundary(self) -> None:
-        cases = json.loads((ROOT / "tests/behavioral/cases.json").read_text(encoding="utf-8"))
+        cases = json.loads((SKILL / "behavioral-cases.json").read_text(encoding="utf-8"))
         found = {case["id"]: case for case in cases if case["id"] in CASE_IDS}
         self.assertEqual(set(CASE_IDS), set(found))
         for case in found.values():

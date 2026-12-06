@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "skills/system-design-video/scripts/kokoro_narration.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "tools/system-design-video/scripts/kokoro_narration.py"
 SPEC = importlib.util.spec_from_file_location("kokoro_narration", SCRIPT)
 narration = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(narration)

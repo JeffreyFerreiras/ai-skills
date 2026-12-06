@@ -72,7 +72,7 @@ python -m unittest discover -s tests -v
 
 | Gate | Scope and limits |
 | --- | --- |
-| Documentation builder | Regenerates only the marked README catalog. Check mode is read-only. Checks local Markdown links/anchors and HTML image paths in root Markdown and all Markdown under `docs/`, `skills/`, and `tests/`. It does not fetch external URLs or render images. |
+| Documentation builder | Regenerates only the marked README catalog. Check mode is read-only. Checks local Markdown links/anchors and HTML image paths in root Markdown and Markdown under `docs/`, `skills/`, `tests/`, the video workshop and the retained video toolkit. It does not fetch external URLs or render images. |
 | Skill doctor | Parses metadata, checks required UI fields and bundled references, compiles Python sources without bytecode, checks catalog membership and optional mirror/profile parity. Trigger overlap is lexical evidence, not semantic evaluation. |
 | Repository tests | Exercise helper behavior, sync safeguards, fixtures, and documentation drift. They use local disposable data; they do not run live agent scenarios. |
 | Discovery check | Checks an optional Cursor copy; absent copy and absent manifest is valid. It never installs or restores skills in check mode. |
@@ -90,27 +90,9 @@ The design lookup in `clean-code` and `clean-code-review` has one canonical sour
 
 Each installed skill owns its bundled runtime script and manifest; neither needs a sibling skill or this repository. The shared source directory and generator are authoring tools only. The existing `review` filenames, schema, and Python names remain for compatibility with the review CLI. See [shared source ownership](../shared/design-graph/README.md). Deterministic tests establish packaging and search contracts, not live-model choices about when a pattern applies.
 
-Video guidance has one canonical source under `shared/video-production/`.
-Edit shared scene direction, NotebookLM workflow or reference history there, then
-run `python scripts/bundle-video-guidance.py` and its `--check` mode. The generator
-bundles scene direction, its story-bridge contract and checker into all three
-video skills, with workflow/history references also bundled into each NotebookLM
-skill. Standalone installs need no sibling skill.
-The shared production-lessons protocol is bundled into those three skills,
-`tiktok-copy-cover` and the `video-production-lessons` companion for workflows
-such as OpenArt. Live journals stay in the configured runtime home, outside this
-repository and installed skills. Edit the shared protocol and regenerate its
-copies; do not commit production lessons or private evidence.
-Cover style, its checker and the two unchanged original PNGs with provenance
-manifest are also canonical under `shared/video-production` and bundled into
-each video skill. Edit shared files, then regenerate; do not edit generated
-copies or replace reference originals with recreated illustrations.
-The shared teaching-opening rubric is also bundled into all three skills; its
-behavioral fixtures and hidden-answer evaluation protocol live under
-`tests/behavioral/video-openings`. A packaging pass cannot establish that the
-reviewer rejects an inadequate opening. Run
-`python -m unittest discover -s tests -p test_video_guidance_bundle.py` for drift,
-read-only checking, missing-source handling and standalone reference coverage.
+The [video workshop](../shared/video-production/workshop/00_START_HERE.md) is the entry point for local rendering and revision. Runtime assets, episode examples and the lessons log belong in the user's workshop. Keep its private records outside this repository.
+
+Edit the [production brief template](../shared/video-production/Production.md) once. Run `python scripts/bundle-video-guidance.py` to copy it into the two independently installable brief and NotebookLM skills. The same command keeps the retained local toolkit's shared helper files current. Add `--check` to report drift without writing. The former production graph is available under [tools/system-design-video](../tools/system-design-video/README.md) for older jobs. After accepting the migration, use the profile owner's normal sync process to retire the old entries.
 
 For graph changes, use the scoped commands and runtime requirements in the [graph validation section](../skills/software-engineering-graph/README.md#contributor-validation). Its standard-library engine supports Python 3.9+, while repository tooling requires 3.12+ for filesystem APIs. Graph documentation-only changes do not require its engine suite. Keep the graph's separate hygiene check last when its contributor instructions require it.
 
