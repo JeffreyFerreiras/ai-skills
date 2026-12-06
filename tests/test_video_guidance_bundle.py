@@ -66,6 +66,10 @@ class VideoGuidanceBundleTests(unittest.TestCase):
         retired = {"system-design-video", "notebooklm-short-video", "notebooklm-cinematic-video", "video-production-lessons"}
         catalog = {entry.parent.name for entry in (ROOT / "skills").glob("*/SKILL.md")}
         self.assertEqual(expected, catalog & (expected | retired))
+        toolkit = ROOT / bundler.TOOLKIT
+        self.assertFalse((toolkit / "SKILL.md").exists())
+        self.assertFalse((toolkit / "agents/openai.yaml").exists())
+        self.assertFalse((toolkit / "legacy-workflow.md").read_text(encoding="utf-8").startswith("---"))
         for name in ("00_START_HERE.md", "02_WORKFLOW.md"):
             guide = (ROOT / "shared/video-production/workshop" / name).read_text(encoding="utf-8")
             self.assertIn("Production.md", guide)

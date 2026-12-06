@@ -92,7 +92,7 @@ reconciliation before removal; do not blindly delete it after interruption.
 Use the same installed config for serial production. Separate configs are not a
 global scheduler and can run concurrently if invoked independently.
 
-From the actual installed skill directory:
+Run the narration command from `tools/system-design-video/` in your checkout.
 
 ```powershell
 & $NarrationPython scripts/kokoro_narration.py --text-file $ReviewedText --voice af_heart --output-dir $NewTakeDirectory

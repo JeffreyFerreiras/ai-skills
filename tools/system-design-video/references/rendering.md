@@ -4,7 +4,8 @@ Choose a backend from the existing project and the lesson's visual needs. Resolv
 tools and versions from its package files and command help. Keep one rendering
 engine for a simple lesson; use an independently rendered Manim insert only when
 its mathematics or algorithm choreography justifies stitching.
-For lesson production, require current independent technical and narrative
+New episodes follow the [workshop workflow](../../../shared/video-production/workshop/02_WORKFLOW.md).
+When reproducing the [legacy workflow](../legacy-workflow.md), require independent technical and narrative
 approval of the script and storyboard before rendering. For a standalone
 visual study with no lesson content, obtain independent approval of the frozen
 visual plan and applicable criteria. Use the

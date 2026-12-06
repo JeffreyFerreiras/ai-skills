@@ -1,11 +1,8 @@
----
-name: system-design-video
-description: Create local code-rendered vertical system design explainer videos, including Jeffrit chalk TikTok lessons, with sourced architecture, narrated timelines and media checks. Use for animated technical lessons, not NotebookLM production packets, static diagrams or footage editing alone.
----
+# Legacy system design video workflow
 
-Read [READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt](references/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt) before any video work.
+Use this procedure to reproduce an episode made with the former production graph. For a new episode, start with the [workshop workflow](../../shared/video-production/workshop/02_WORKFLOW.md).
 
-# System design video
+For a legacy job, read the [original production checklist](references/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt) before starting.
 
 Produce an editable vertical video that teaches how a system works. Keep the
 architecture, spoken explanation, and visible events consistent. Deliver the
@@ -17,7 +14,7 @@ evidence and record verified lessons when current memory-write rules permit.
 Keep the shared journal separate from this episode's recovery state and approvals.
 
 Use the [visual style picker](references/style-gallery.md) for an open style
-choice. For a full video or a [delegated style choice](SKILL.md#episode-autonomy), select
+choice. For a full video or a [delegated style choice](#episode-autonomy), select
 a treatment and show its saved sample unless the user reserved the choice. For a
 reserved choice, or an open style choice outside those scopes, show the gallery and wait for the user's
 choice before committing to visual direction, generating narration or rendering.
@@ -327,7 +324,7 @@ python "$SYSTEM_DESIGN_VIDEO_SKILL_DIR/scripts/check_video_spec.py" video-spec.j
 python "$SYSTEM_DESIGN_VIDEO_SKILL_DIR/scripts/check_video_spec.py" video-spec.json --ready
 ```
 
-Resolve `SYSTEM_DESIGN_VIDEO_SKILL_DIR` from this installed `SKILL.md` location.
+Set `SYSTEM_DESIGN_VIDEO_SKILL_DIR` to the absolute path of `tools/system-design-video` in your checkout.
 The first command checks a plan. `--ready` also requires measured PCM WAV clips
 for narrated scenes and verifies their declared duration and fit. It checks
 inputs for animation, not the final movie or the truth of the architecture.
@@ -476,8 +473,7 @@ Provide the requested video or preview, subtitles when narrated, editable scene
 source, script, `video-spec.json`, and a short QA report. For the Jeffrit chalk
 series, deliver the clean master and any posting assets together. Give the
 caption in a caption-only message when it is included.
-Keep output in the chosen
-project, outside the installed skill. Record exact runtime versions, commands,
+Keep output in the chosen episode project. Record exact runtime versions, commands,
 source locators, clip durations, and any remaining defects in the report. Preserve
 existing work and use new versioned output names for revisions. Resolve final
 video storage from the configured user destination. When none is set, use a

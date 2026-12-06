@@ -17,7 +17,7 @@ selected treatment and show its saved sample.
 
 ## Show the images when asking
 
-Resolve these files relative to the installed skill, inspect the actual pixels,
+Resolve these files relative to the toolkit directory, inspect the actual pixels,
 and display the previews in the user-visible conversation immediately before
 the question. Use image attachments or inline image output that the host
 supports. Agent-only image inspection, style names, filenames and download links

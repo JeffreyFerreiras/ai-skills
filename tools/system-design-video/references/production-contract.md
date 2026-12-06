@@ -85,7 +85,7 @@ global cues and should be aligned to the track; a scene `caption` still supplies
 the per-scene label when burned captions are off. Silent plans and v1 or per-scene
 v2 plans keep their existing behavior.
 
-Resolve the skill directory from the installation, then run:
+Set `SYSTEM_DESIGN_VIDEO_SKILL_DIR` to the toolkit directory in your checkout and run the validator.
 
 ```bash
 python "$SYSTEM_DESIGN_VIDEO_SKILL_DIR/scripts/check_video_spec.py" video-spec.json --ready --json
