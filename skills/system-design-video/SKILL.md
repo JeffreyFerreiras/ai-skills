@@ -36,7 +36,7 @@ the master. The same checklist lives at
 `/workspace/brand/READ-ME-FIRST-BEFORE-ANY-VIDEO-WORK.txt`. Every master must
 also pass the TikTok safe-zone check (`final` profile, the documented default, `check_safe_zone.py`;
 see the series reference). That series already selects the chalk treatment, the Jeffrit bust, and a default end card. Do
-not ask for a style. Its length, loudness, narration, sample, cover, caption,
+not ask for a style unless the user expressly reserved an unresolved style choice. Its length, loudness, narration, sample, cover, caption,
 and delivery rules override the general defaults where that reference says so.
 Other briefs keep the style picker and the defaults below.
 
@@ -136,7 +136,7 @@ destination. For example, "Choose the style, narrow to one example if needed,
 and release the script after crew review. Show me the sample and wait for my decision."
 Record each release against the artifact hash and completed independent reviews.
 If the user reserved script release, wait for their decision on the reviewed
-script before narration. Otherwise, for a full video the Producer records release
+script before narration. Reuse a valid release on the same hash. An explicit script-release grant covers the requested scope. Otherwise, for a full video the Producer records release
 of the independently approved script hash under the local production workflow.
 Record separately any explicit delegation. For narrower requests, stay within scope.
 

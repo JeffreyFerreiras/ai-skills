@@ -102,7 +102,7 @@ not establish final delivery.
 Resolve the actual destination/tool byte limit. If the master exceeds it, use an
 authorized private route that supports the whole file. If the requested
 destination cannot accept it, preserve the staged master, record the limit
-and leave that handoff pending. Do not silently lower quality, publish a private file, or replace
+and leave that handoff pending. For a separately requested external transfer, ask for a suitable destination when every authorized route fails. Do not silently lower quality, publish a private file, or replace
 the final with chapter clips. Route changes alone do not call for reprocessing.
 
 For a chat handoff covered by the brief, provide a compact full-length 1080p
