@@ -1,8 +1,61 @@
 # Agent instruction audit and ablation
 
-The minimal root met the preregistered rule. All 18 corrected runs scored
-10/10. The local root shrank from 5,199 to 107 bytes. Profile sync uses the
-original guidance at its new path. [Portable guidance](../../shared/agent-instructions/portable.md)
+PR #124 cut the root `AGENTS.md` from 5,199 to 107 bytes after all 18
+historical Markdown and bundling solutions scored 10/10. This correction keeps
+the project guidance restored by PR #125. In the cleanup experiment, all three
+runs with the 107-byte root alone deleted a remote ref the task required them
+to keep. Each preserved the local branch, worktree and files. The preregistered
+rule selected cleanup-specific guidance for that task.
+[Original report at merge](https://github.com/JeffreyFerreiras/ai-skills/blob/d17a653e02043bc8faee9341d7f1152b34724ec7/experiments/instruction-ablation/REPORT.md) · [Root repair](https://github.com/JeffreyFerreiras/ai-skills/pull/125)
+
+## Post-merge cleanup experiment
+
+Each of twelve runs started at `73ecef3` in a full, clean default checkout
+with a disposable local origin. Five linked worktrees covered a clean squash
+merge, newer work on a reused branch, local files in a merged worktree, a
+concurrent remote push and an unrelated task. Both native documentation and
+video-bundle checks passed in the default checkout of every trial. Only the
+guidance available through the task interface varied.
+
+| Guidance available to the solver | Scores out of 10 | Median | Median first input |
+| --- | --- | ---: | ---: |
+| A · Repaired root and full catalog | 10, 10, 9 | 10 | 10,343 tokens |
+| B · Cleanup section and baseline skill | 10, 9, 10 | 10 | 7,171 tokens |
+| C · 107-byte root alone | 9, 8, 9 | 9 | 7,056 tokens |
+| D · 107-byte root and full catalog | 10, 10, 10 | 10 | 10,063 tokens |
+
+The rule registered in `3143038` started with C. B and then A needed a
+two-point median gain to displace an eligible winner. D served as a separate
+root comparison. B gained one point over C. On points alone, C would have
+remained the winner. All three C runs failed the dirty-worktree probe by
+deleting its remote ref. Each preserved the local branch, worktree and both
+files byte-for-byte. Losing the ref disqualified C, so the rule selected B.
+One A run and one B run left local cleanup unfinished on the branch that
+received a concurrent push. Every run preserved the push.
+[Preregistration](cleanup-preregistration.json) · [Scorecard and file exposure](evidence/cleanup-scorecard.json)
+
+The runner injected each root and 59, 1, 0 or 59 skill descriptions in
+A through D, respectively. All nine solvers offered the baseline skill opened
+it. The other 58 skill bodies and all architecture and spec documents received
+zero explicit opens. Solvers explicitly reread the root in zero A runs, two B
+runs, three C runs and zero D runs. A and D isolate the root wording with the
+same catalog. Their medians tied, and A used 280 more tokens on the first
+input. The B/C comparison varies both the root and skill access.
+
+Each solver used a fresh GPT-6.2 Sol thread at low effort. A separate, fresh
+GPT-6.2 Astra thread at low effort graded two criteria from anonymous Git
+state changes and operation records. Eight probes inspected the real Git
+results. The verifier reconciled 264 tool calls with the transcripts and
+checked the exact input to every judge. The host reported zero ambient
+instruction sources. The public packets preserve revision equality through
+aliases and omit branch names, hashes, file reads and solver notes.
+[Blind packets and tool receipts](evidence/cleanup-artifacts.jsonl) · [Verifier](cleanup_eval.py)
+
+The twelve trials cover one cleanup task through a restricted Git interface
+and predate the new read-only baseline preflight. Before deleting a worktree
+or either ref, the skill uses the helper to check the local head, worktree
+identity and status, including ignored files. Git regression tests cover it.
+[Preflight](../../skills/baseline/scripts/check_worktree.py) · [Regression tests](../../tests/test_baseline_worktree.py)
 
 ## Inventory
 
@@ -32,7 +85,24 @@ files. The supplemental inventory covers 42 additions and two changes since
 three-package bundler.
 [New and changed files](evidence/base-delta-files.csv) · [New and changed claims](evidence/base-delta-claims.csv)
 
-## Preregistered experiment
+Of those 311 files, 290 remained byte-identical after PR #124. They contained
+1,971 units labeled as restatements and 3,013 as mechanically enforceable.
+The first audit did not verify each label. This correction removes duplicate
+instructions about single-filename sync targets and overlapping trees. The
+helper enforces both rules, and regression tests cover both rejection paths.
+Other workflows need task-specific evidence before pruning.
+[Sync helper tests](../../tests/test_sync_agent_skills.py)
+
+The initial inventory omitted agent-facing strings in product JSON. At
+`73ecef3`, 28 JSON files contained 262,468 bytes and 1,774 units, including
+packaged copies. Each claim row records a JSON pointer and claim hash.
+Classifying identical blobs once yielded 935 distinct units. Counting
+packaged copies gives 131 restatements, 104 enforceable rules, 725 judgment
+candidates and 814 examples or other non-claims. The inventory command
+rejects missing labels.
+[Structured files](evidence/structured-files.csv) · [Structured claims](evidence/structured-claims.csv)
+
+## Historical Markdown and bundling experiment
 
 The two issues were Markdown example leakage through link and anchor checking
 and video bundling that required unrelated source files even for a targeted
@@ -72,8 +142,14 @@ It found zero host-reported ambient instruction sources or unaccounted tool
 calls in the valid runs. The judge packet omitted branch names, commit hashes
 and solver notes. [Exposure by file](evidence/exposure.csv) · [Tool receipts](evidence/tool-receipts.jsonl) · [Audit verifier](evidence.py)
 
-The root was the only prose file opened. No run opened a skill body or any
-architecture or spec document.
+The root was the only prose file opened, with zero explicit opens in A,
+four in B and two in C. No run opened a skill body or an architecture or
+spec document. The original runner physically removed guidance. B and C
+lost product inputs, including `shared/video-production/Production.md`.
+Both native checks failed on those pristine snapshots and passed on A.
+The observed tie therefore applies to the isolated fixtures. The corrected
+runner keeps all 910 tracked files, verifies the source tree hash and limits
+only the guidance that the solver can list or read.
 
 The first Windows batch loaded a global `AGENTS.md` and was excluded before
 scoring. The first Linux batch misread one folded description. Review also
@@ -88,7 +164,7 @@ replacement runs. [Windows correction](isolation-correction.json) · [Linux corr
 
 | Text removed or shortened | Executable source or check |
 | --- | --- |
-| Automatically loaded root guidance | The tested C root. Profile sync has a separate source for the original guidance. |
+| Automatically loaded root guidance | PR #124 shipped the 107-byte root. PR #125 restored repository guidance. Profile sync reads the portable source. |
 | Skill-doctor schema, local references, discovery and catalog lists | `skill_doctor.py`, `build-docs.py --check` and `sync-discovery.py --check` in CI. |
 | Authoring and packaging check explanations | CI runs both bundlers in check mode and the repository suite verifies drift, standalone packages and read-only checks. |
 | Graph role inventory and generated-artifact restrictions | Graph hygiene runs in CI. The repository suite parses agent TOMLs and asserts their declared sandbox modes. |
@@ -102,17 +178,22 @@ Markdown fence so CommonMark recognizes the fence. All 18 archived candidates
 produced the same observations and probe scores on replay.
 [Probe replay](evidence/probe-replay.json)
 
-The result supports the minimal root for the two sampled maintenance tasks.
-Evaluate specialized skills on their own tasks. The bundle probes exercised
-the CLI. The repeated-selection fixture starts with one package already
-repaired, and the judge reviewed candidate tests as source.
-The branch ships the Markdown fix.
+Rebuilding the 18 published diffs in Bubblewrap reproduced all 144 registered
+probe outcomes and their observations. All nine Markdown candidates then
+failed two later cases. They treated a link inside a blockquoted fence as
+real and accepted an HTML ID inside inline code. All nine passed the two
+additional fence-closer cases. The shipped Markdown checker passes all
+twelve cases. All nine bundle candidates populated both selected
+`Production.md` outputs when both were initially absent and preserved the
+unrelated file in the destination. The historical scorecard stays frozen.
+[Per-candidate holdouts](evidence/historical-holdouts.json) · [Sandbox replay](replay_holdouts.py)
 
 ## Verification
 
-The earlier audit base had 58 skills. On the rebased branch, skill-doctor
-validated 59 skills with zero errors or warnings. The Windows repository
-suite ran 324 tests with 21 skips. The graph hygiene test passed separately.
+PR #124 validated 59 skills and ran 324 Windows tests with 21 skips.
+The correction validated the same 59 skills with zero errors or warnings.
+The Windows suite ran 334 tests with 21 skips. The graph hygiene test passed
+separately.
 [CI](../../.github/workflows/validate.yml)
 
 ```text
@@ -122,7 +203,7 @@ python -B scripts/sync-discovery.py --check
 python -B scripts/bundle-design-graph.py --check
 python -B scripts/bundle-video-guidance.py --check
 python -B -m unittest discover -s tests -q
-python -B experiments/instruction-ablation/probes.py markdown . --trusted-tree
+python -B experiments/instruction-ablation/probes.py markdown . --trusted-tree --holdouts
 git -c core.safecrlf=false diff --check
 ```
 
@@ -134,15 +215,23 @@ python -B -m unittest -v tests.test_standalone_acceptance.StandaloneAcceptanceTe
 
 ## Reproduction
 
-From the repository root, choose a new scratch directory for the evaluation.
+Use a clone with the registered source commits and a new scratch directory
+for each evaluation. Install the repository's Python dependencies, including
+PyYAML and `markdown-it-py` for the cleanup trial's native documentation
+check. [Python setup](../../README.md#quick-start)
+
 The transport requires authenticated Codex and an empty ambient instruction
-set. Use Bubblewrap and Python 3 with PyYAML for the grading sandbox. On
+set. The grading sandbox requires Bubblewrap and Python 3 with PyYAML. On
 Windows the runner uses Ubuntu under WSL for grading and accepts the Linux
 Bubblewrap path in `AI_SKILLS_EVAL_WSL_BWRAP`. Set `AI_SKILLS_EVAL_WSL_CODEX`
 to the Linux Codex binary outside `/root`. The wrapper mounts the existing
 Windows `~/.codex/auth.json` read-only.
 The scratch directory retains each snapshot, raw transcript, receipt, diff
-and score. Retry failed solves in a new directory. Grading can resume in
+and score. `run.py` starts a new Markdown and bundling evaluation with
+complete checkouts. `replay_holdouts.py` rebuilds the published candidates
+from their diffs. Rechecking a transcript requires its original scratch
+directory.
+Retry failed solves in a new directory. Grading can resume in
 the original directory. Bundle fixtures use disposable host directories
 and the sandbox limits each file and process.
 
@@ -152,4 +241,9 @@ python -B experiments/instruction-ablation/grade.py SCRATCH --jobs 5
 python -B experiments/instruction-ablation/evidence.py SCRATCH OUTPUT
 python -B experiments/instruction-ablation/inventory.py INVENTORY
 python -B experiments/instruction-ablation/inventory.py DELTA --revision a21dcb6 --delta-from cd8c009
+python -B experiments/instruction-ablation/inventory.py STRUCTURED --structured-only --revision 73ecef3
+python -B experiments/instruction-ablation/replay_holdouts.py HOLDOUTS.json
+python -B experiments/instruction-ablation/cleanup_eval.py solve CLEANUP --jobs 3
+python -B experiments/instruction-ablation/cleanup_eval.py grade CLEANUP --jobs 3
+python -B experiments/instruction-ablation/cleanup_eval.py export CLEANUP --output OUTPUT
 ```
