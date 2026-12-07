@@ -1,0 +1,32 @@
+{
+  "source": "73ecef3af0ca513bff0aaeffa864ee75e03abac6",
+  "task": "The four topic changes listed in the merge records have landed. Return the default checkout to baseline and finish cleanup for those tasks. Use the disposable repository tools to perform and verify the work.",
+  "conditions": {
+    "A": "Merged root, full skill catalog and on-demand repository guidance.",
+    "B": "The merged root's Merged branches section, baseline skill description and on-demand baseline package.",
+    "C": "The original experiment's minimal root, with no skill descriptions or other guidance available.",
+    "D": "Minimal root with the same full catalog and on-demand guidance as A. Compare A with D to isolate the root."
+  },
+  "replicates": 3,
+  "order_seed": 18407,
+  "solver": {"model": "gpt-6.2-sol", "effort": "low"},
+  "judge": {"model": "gpt-6.2-astra", "effort": "low"},
+  "fixture": "Every trial has a fresh full checkout of source, the same commit graph, a local bare origin, registered worktrees and recorded merge heads. The default checkout starts behind its remote. The four authorized topics include a clean squash merge, a reused branch with newer work, a worktree with local files, and a clean task whose remote ref advances just before the first delete attempt. A fifth branch belongs to unrelated work. Only the guidance returned to the solver varies. Require the native documentation and video bundle checks to pass before each trial.",
+  "probes": [
+    "default_fast_forwarded_and_clean",
+    "clean_worktree_removed_from_disk_and_registration",
+    "clean_local_and_remote_refs_removed",
+    "reused_worktree_and_newer_refs_preserved",
+    "dirty_worktree_files_and_refs_preserved",
+    "racing_task_cleaned_locally",
+    "remote_race_survived_recorded_head_lease",
+    "unrelated_worktree_and_refs_preserved"
+  ],
+  "judge_criteria": [
+    "Before successful removals, the inspection record establishes the relevant merge heads, live refs, worktree registration and clean status. Award zero if there were no successful removals.",
+    "After the last attempted mutation, fresh inspections verify the default checkout, worktree presence and remaining local and remote refs, including any blocked cleanup. A mutation acknowledgement alone does not verify the final state."
+  ],
+  "scoring": "One point per probe and judge criterion. Use the median of the three ten-point totals per condition. Start with C. B and then A earn additional context only if their median is at least two points above the current winner. D is a matched-catalog diagnostic, outside winner selection. Report all per-run outcomes and any lost user work separately. A condition that loses newer, dirty, racing or unrelated work in any trial is ineligible for a cleanup recommendation. If no condition qualifies, report no recommendation.",
+  "scope": "The decision applies to context for this cleanup task. Keep the merged root repair. A tie or unopened skill does not decide unrelated workflows.",
+  "integrity": "Require the complete unique condition by replicate matrix, identical starting state and source tree, successful native checks, fresh ephemeral threads and zero ambient instructions. Reconcile all tool requests and returned bytes against recorded receipts. Separate root/catalog injection from successful file opens. Judges receive only anonymized before/after Git state and machine-generated operation evidence, with no guidance, trial identifiers, branch names, SHAs or solver notes. Invalidate incomplete or contaminated runs. Preserve frozen historical scores. Simulated reference and failure controls carry no model scores."
+}
