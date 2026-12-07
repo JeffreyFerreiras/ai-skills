@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlsplit
 
 import yaml
 from markdown_it import MarkdownIt
+from markdown_it.common.utils import unescapeAll
 from markdown_it.token import Token
 
 
@@ -56,7 +57,7 @@ def replace_catalog(content: str, generated: str) -> str:
 def prose(content: str, tokens: list[Token]) -> str:
     lines = content.split("\n")
     for token in tokens:
-        if token.type == "fence" and token.map is not None:
+        if token.type in {"fence", "html_block"} and token.map is not None:
             start, end = token.map
             lines[start:end] = [""] * (end - start)
     return "\n".join(lines)
@@ -116,8 +117,10 @@ def check_links(root: Path, paths: list[Path]) -> list[str]:
         targets = re.findall(r"\]\(<?([^\s)>]+)>?(?:\s+\"[^\"]*\")?\)", content)
         targets.extend(re.findall(r"^\s*\[[^\]]+\]:\s*<?([^\s>]+)", content, re.MULTILINE))
         media = parse_html(tokens)
-        for target in targets + media.targets:
-            parts = urlsplit(target)
+        destinations = [(target, unescapeAll(target)) for target in targets]
+        destinations.extend((target, target) for target in media.targets)
+        for target, destination_text in destinations:
+            parts = urlsplit(destination_text)
             if parts.scheme or parts.netloc:
                 continue
             destination = (document.parent / unquote(parts.path)).resolve() if parts.path else document

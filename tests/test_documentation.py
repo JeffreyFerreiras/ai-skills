@@ -103,7 +103,10 @@ class DocumentationTests(unittest.TestCase):
                 "> ```md\n> [another example](hidden.md)\n> ```\n\n"
                 "One\u2028two\u2028three [real](also-missing.md)\n\n"
                 "```md\n[another example](hidden.md)\n```\n\n"
-                "# ![Status](badge.svg) Setup\n\n[heading](#status-setup)\n",
+                "# ![Status](badge.svg) Setup\n\n[heading](#status-setup)\n\n"
+                "<a id='a&amp;b'></a>\n\n[jump](#a&amp;b)\n\n"
+                "<div>\n```text\n[literal text](hidden.md)\n```\n"
+                "<img src='badge.svg'>\n</div>\n",
                 encoding="utf-8",
             )
             (root / "badge.svg").touch()

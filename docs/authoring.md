@@ -7,6 +7,9 @@
 Edit the canonical package under `skills/`. Use a focused skill such as
 api-docs as a starting point. [Example](../skills/api-docs/SKILL.md)
 
+Check host command names before adding a skill name or alias.
+[Name collision history](migrations/skill-name-collisions-20260926.md)
+
 ## Spend context where it helps
 
 Use the description to distinguish the skill from neighboring capabilities.
@@ -46,4 +49,5 @@ Run `python scripts/build-docs.py` after changing a skill name or UI summary.
 ## Maintain visuals
 
 Check both color schemes and a narrow viewport after changing the README visuals.
+Supply alt text and include essential diagram information in the surrounding prose.
 [Generation prompts](assets/skill-lifecycle-prompts.txt) · [Editable mobile asset](assets/skill-lifecycle-mobile.svg)
