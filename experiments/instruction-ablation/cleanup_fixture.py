@@ -102,8 +102,9 @@ class Checkout:
 
     def worktrees(self):
         registered = {}
-        for block in output(self.repo, "worktree", "list", "--porcelain").split("\n\n"):
-            fields = dict(line.split(" ", 1) for line in block.splitlines() if " " in line)
+        records = git(self.repo, "worktree", "list", "--porcelain", "-z").rstrip(b"\0")
+        for block in records.split(b"\0\0"):
+            fields = dict(os.fsdecode(field).split(" ", 1) for field in block.split(b"\0") if b" " in field)
             registered[Path(fields["worktree"]).resolve()] = fields
         result = {}
         for topic, path in self.paths.items():

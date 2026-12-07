@@ -13,7 +13,7 @@ from client import run_model
 from matrix import checked_total, validate_matrix
 from probe_sandbox import execute
 from probes import UnsafeFixture, probe
-from run import ROOT, SPEC, dump, git, sha
+from run import ROOT, SPEC, dump, git, isolation_record, sha
 from trial_receipts import verify_run
 
 
@@ -77,46 +77,61 @@ def case_manifest(output):
     return cases
 
 
-def scorecard(output, verified=None):
-    rows = []
-    packets = {}
+def checked_isolation(output):
     isolation = json.loads((output / "isolation.json").read_text(encoding="utf-8"))
     if not isinstance(isolation, dict):
         raise ValueError("Expected an isolation record")
     version = isolation.get("visibility")
     if version not in (None, "overlay-v2", "overlay-v3"):
         raise ValueError("Unknown archived trial format")
-    current = version == "overlay-v3"
-    source_tree = git(ROOT, "rev-parse", SPEC["source"] + "^{tree}").strip() if current else None
+    source_tree = None
+    if version == "overlay-v3":
+        source_tree = git(ROOT, "rev-parse", SPEC["source"] + "^{tree}").strip()
+        paths = set(git(ROOT, "ls-tree", "-rz", "--name-only", SPEC["source"]).decode().split("\0")) - {""}
+        if isolation != isolation_record(paths):
+            raise ValueError("Exposure record differs from the registered tree and treatment")
+    return isolation, version, source_tree
+
+
+def checked_grade(output, case, source_tree):
+    directory = output / case["id"]
+    score = json.loads((directory / "score.json").read_text(encoding="utf-8"))
+    task = SPEC["tasks"][case["task"]]
+    total = checked_total(score["probes"], task["probes"], score["judge"], task["judge"])
+    if type(score["total"]) is not int or score["total"] != total or case.keys() & score.keys():
+        raise ValueError(f"Score or trial identity mismatch for {case['id']}")
+    diff = (directory / "candidate.diff").read_bytes()
+    blind = (output / "blind" / (case["id"] + ".json")).read_bytes()
+    if score["executed_diff_sha256"] != sha(diff) or score["blind_sha256"] != sha(blind):
+        raise ValueError(f"Scored artifacts changed for {case['id']}")
+    packet = json.loads(blind)
+    if packet["task"] != task["prompt"] or packet["criteria"] != task["judge"] or packet["diff"] != scrub(diff.decode()):
+        raise ValueError(f"Blind packet does not match the registered task and candidate for {case['id']}")
+    if source_tree is not None:
+        if git(directory / "repo", "rev-parse", "HEAD^{tree}").strip() != source_tree:
+            raise ValueError("Trial tree differs from the registered source")
+        receipt = json.loads((directory / "probe-receipt.json").read_text(encoding="utf-8"))
+        if receipt != {key: score[key] for key in ("probes", "executed_diff_sha256", "blind_sha256")}:
+            raise ValueError("Probe results differ from the recorded execution")
+        if not isinstance(packet["built_artifacts"], dict) or not packet["built_artifacts"]:
+            raise ValueError("No built probe artifacts")
+    return score, packet
+
+
+def scorecard(output, verified=None, *, exposure=None):
+    rows = []
+    packets = {}
+    isolation, version, source_tree = checked_isolation(output)
     archived = []
     for case in case_manifest(output):
         directory = output / case["id"]
-        score = json.loads((directory / "score.json").read_text(encoding="utf-8"))
-        task = SPEC["tasks"][case["task"]]
-        total = checked_total(score["probes"], task["probes"], score["judge"], task["judge"])
-        if type(score["total"]) is not int or score["total"] != total or case.keys() & score.keys():
-            raise ValueError(f"Score or trial identity mismatch for {case['id']}")
-        diff = (directory / "candidate.diff").read_bytes()
-        blind = (output / "blind" / (case["id"] + ".json")).read_bytes()
-        if score["executed_diff_sha256"] != sha(diff) or score["blind_sha256"] != sha(blind):
-            raise ValueError(f"Scored artifacts changed for {case['id']}")
-        packet = json.loads(blind)
-        if packet["task"] != task["prompt"] or packet["criteria"] != task["judge"] or packet["diff"] != scrub(diff.decode()):
-            raise ValueError(f"Blind packet does not match the registered task and candidate for {case['id']}")
-        if current:
-            if git(directory / "repo", "rev-parse", "HEAD^{tree}").strip() != source_tree:
-                raise ValueError("Trial tree differs from the registered source")
-            receipt = json.loads((directory / "probe-receipt.json").read_text(encoding="utf-8"))
-            if receipt != {key: score[key] for key in ("probes", "executed_diff_sha256", "blind_sha256")}:
-                raise ValueError("Probe results differ from the recorded execution")
-            if not isinstance(packet["built_artifacts"], dict) or not packet["built_artifacts"]:
-                raise ValueError("No built probe artifacts")
-        else:
+        score, packet = checked_grade(output, case, source_tree)
+        if source_tree is None:
             traces = {role: sha((directory / (role + ".jsonl")).read_bytes()) for role in ("solver", "judge")}
             archived.append([case, score, traces])
         packets[case["id"]] = packet
         rows.append({**case, **score})
-    if not current:
+    if source_tree is None:
         evidence = [isolation, sorted(archived, key=lambda row: row[0]["id"])]
         if sha(json.dumps(evidence, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()) != ARCHIVED_COHORT:
             raise ValueError("Unrecognized legacy cohort without current execution and startup receipts")
@@ -139,6 +154,8 @@ def scorecard(output, verified=None):
     for name in ("B", "A"):
         if medians[name] >= medians[winner] + 2:
             winner = name
+    if exposure is not None:
+        exposure.update(isolation)
     return {"medians": medians, "winner": winner, "runs": rows}
 
 
@@ -152,19 +169,23 @@ def summarize(output):
     return True
 
 
-def has_valid_score(path, task):
+def reusable_grade(output, case, version, source_tree):
     try:
-        score = json.loads(path.read_text(encoding="utf-8"))
-        total = checked_total(score["probes"], task["probes"], score["judge"], task["judge"])
-        return type(score["total"]) is int and score["total"] == total
-    except (FileNotFoundError, ValueError, KeyError, TypeError):
+        score, packet = checked_grade(output, case, source_tree)
+        verify_run(output / case["id"], {**case, **score}, version, set(), packet, JUDGE_INSTRUCTIONS)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, AssertionError, StopIteration,
+            subprocess.CalledProcessError):
         return False
+    return True
 
 
 def run(output, jobs):
     try:
         cases = case_manifest(output)
-    except (OSError, ValueError, KeyError, TypeError):
+        _, version, source_tree = checked_isolation(output)
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError):
+        return summarize(output)
+    if source_tree is None:
         return summarize(output)
     blind = output / "blind"
     blind.mkdir(exist_ok=True)
@@ -172,7 +193,7 @@ def run(output, jobs):
         futures = {}
         for case in sorted(cases, key=lambda row: row["id"]):
             directory = output / case["id"]
-            if (directory / "solver-result.json").exists() and not has_valid_score(directory / "score.json", SPEC["tasks"][case["task"]]):
+            if (directory / "solver-result.json").exists() and not reusable_grade(output, case, version, source_tree):
                 future = pool.submit(grade, directory, case, blind / (case["id"] + ".json"), output / "adapter")
                 futures[future] = directory
         for future in as_completed(futures):

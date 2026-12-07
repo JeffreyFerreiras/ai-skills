@@ -43,6 +43,13 @@ def visible_paths(paths, condition, *, structured=False):
             or (condition == "B" and domain(path, SPEC["domain_paths"]))}
 
 
+def isolation_record(paths):
+    guidance = {path for path in paths if surface(path, structured=False)}
+    return {"visibility": "overlay-v3", "common_files": len(paths) - len(guidance),
+            "committed_files": {c: len(paths) for c in SPEC["conditions"]},
+            "in_scope_files": {c: sorted(visible_paths(guidance, c)) for c in SPEC["conditions"]}}
+
+
 def root_guidance(original, condition):
     return original if condition == "A" else SPEC["minimal_root"].encode()
 
@@ -177,7 +184,6 @@ def run(output, jobs):
     isolated = output / "adapter"
     isolated.mkdir()
     files = source_files()
-    common = {path for path in files if not surface(path, structured=False)}
     cases = [
         {"condition": condition, "task": task, "replicate": number, "id": uuid.uuid4().hex[:12]}
         for condition in SPEC["conditions"] for task in SPEC["tasks"]
@@ -187,7 +193,6 @@ def run(output, jobs):
     dump(output / "private-map.json", cases)
     full_tree = None
     source_tree = git(ROOT, "rev-parse", SPEC["source"] + "^{tree}").strip()
-    views = {}
     pending = []
     for case in cases:
         directory = output / case["id"]
@@ -202,13 +207,10 @@ def run(output, jobs):
             subprocess.run([sys.executable, "-B", str(repo / "scripts" / script), "--check"],
                            cwd=repo, check=True, capture_output=True)
         view = visible_paths(tree, case["condition"])
-        views[case["condition"]] = view
         case["start_commit"] = git(directory / "repo", "rev-parse", "HEAD").decode().strip()
         pending.append((directory, case, view, isolated))
     dump(output / "private-map.json", cases)
-    dump(output / "isolation.json", {"visibility": "overlay-v3", "common_files": len(common),
-         "committed_files": {condition: len(full_tree) for condition in views}, "in_scope_files": {
-         condition: sorted(path for path in view if surface(path, structured=False)) for condition, view in views.items()}})
+    dump(output / "isolation.json", isolation_record(files))
     failed = False
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = {pool.submit(solve, *item): item[0] for item in pending}

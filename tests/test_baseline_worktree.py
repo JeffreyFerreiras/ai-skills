@@ -29,14 +29,15 @@ class BaselineWorktreeTests(unittest.TestCase):
         git(source, "init", "--quiet", "--initial-branch", DEFAULT)
         (source / "nested").mkdir()
         (source / "nested/tracked.txt").write_bytes(b"fixture\n")
-        git(source, "add", "nested/tracked.txt")
+        (source / ".gitattributes").write_bytes(b"fixture-amber.txt filter=baseline-test\n")
+        git(source, "add", "nested/tracked.txt", ".gitattributes")
         git(source, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid", "commit", "-qm", "Start")
         cls.source = git(source, "rev-parse", "HEAD").decode().strip()
         cls.template = cls.storage / "template.git"
         cls.records, cls.incoming = seed(cls.template, cls.source, repository=source)
 
     def setUp(self):
-        self.fixture = Checkout(self.storage / self._testMethodName, self.records, self.incoming)
+        self.fixture = Checkout(self.storage / ("fixture\u2028" + self._testMethodName), self.records, self.incoming)
         self.fixture.create(self.template, self.source)
 
     def inspect(self, topic, *path, head=None):
@@ -90,9 +91,12 @@ class BaselineWorktreeTests(unittest.TestCase):
             return native(repo, *args, **kwargs)
 
         with patch.object(helper, "git", older_git):
-            self.assertIsNone(helper.check(f.repo, CLEAN, head, path))
+            git(path, "config", "filter.baseline-test.required", "true")
+            git(path, "config", "filter.baseline-test.smudge", "missing-baseline-test-command")
             self.assertEqual({b"nested/tracked.txt"}, helper.sparse_omissions(
                 path, head, [b"nested/tracked.txt", b"fixture-amber.txt"]))
+            git(path, "config", "--remove-section", "filter.baseline-test")
+            self.assertIsNone(helper.check(f.repo, CLEAN, head, path))
         git(path, "sparse-checkout", "disable")
         for branch in ("task\u00a0", "task\u2028done"):
             git(path, "branch", "-m", branch)

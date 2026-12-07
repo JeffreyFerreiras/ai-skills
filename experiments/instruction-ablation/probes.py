@@ -91,8 +91,8 @@ def markdown(repo, fixture, sandbox, holdouts=False):
             observed = json.loads(result.stdout)
         except json.JSONDecodeError:
             observed = {}
-        if not isinstance(observed, dict):
-            observed = {}
+        if not isinstance(observed, dict) or not observed:
+            return {name: False for name in expected}, {"invalid_probe_output": True}
     return {name: observed.get(name) == value for name, value in expected.items()}, observed
 
 

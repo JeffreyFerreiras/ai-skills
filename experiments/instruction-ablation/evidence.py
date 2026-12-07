@@ -37,12 +37,12 @@ def export(source, output):
     if not __debug__:
         raise RuntimeError("Run with Python assertions enabled to verify the archived transcript checks")
     verified = {}
-    score = scorecard(source, verified)
+    isolation = {}
+    score = scorecard(source, verified, exposure=isolation)
     if score != json.loads((source / "scorecard.json").read_text(encoding="utf-8")):
         raise ValueError("Scorecard differs from the complete set of registered scores")
     output.mkdir(exist_ok=True)
     supporting_files(output)
-    isolation = json.loads((source / "isolation.json").read_text(encoding="utf-8"))
     exposure = {condition: {} for condition in "ABC"}
     assert score["winner"] in exposure
     runs = sorted(score["runs"], key=lambda row: (row["condition"], row["task"], row["replicate"]))

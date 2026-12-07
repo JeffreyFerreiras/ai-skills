@@ -29,7 +29,11 @@ def sparse_omissions(path, head, missing):
             checkout = scratch / "worktree"
             checkout.mkdir()
             env = {**os.environ, "GIT_INDEX_FILE": str(scratch / "index")}
-            config = ("--work-tree=" + str(checkout), "-c", "core.splitIndex=false", "-c", "index.sparse=false")
+            config = ["--work-tree=" + str(checkout), "-c", "core.splitIndex=false", "-c", "index.sparse=false"]
+            keys = git(path, "config", "--null", "--name-only", "--list").split(b"\0")
+            for key in keys:
+                if key.startswith(b"filter.") and key.rsplit(b".", 1)[-1] in (b"process", b"smudge", b"required"):
+                    config.extend(["-c", os.fsdecode(key) + ("=false" if key.endswith(b".required") else "=")])
             git(path, *config, "read-tree", "-mu", head, env=env)
             entries = git(path, *config, "ls-files", "-t", "-z", env=env).split(b"\0")
             return set(missing) & {entry[2:] for entry in entries if entry.startswith(b"S ")}

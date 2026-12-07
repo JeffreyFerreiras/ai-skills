@@ -1,6 +1,7 @@
 import csv
 import json
 from pathlib import Path
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -15,6 +16,7 @@ try:
     import client
     import grade
     import inventory
+    import probes
     from matrix import validate_matrix
     import run
 finally:
@@ -51,7 +53,8 @@ class GradeTests(unittest.TestCase):
             for case in cases:
                 case["start_commit"] = run.git(shared, "rev-parse", "HEAD").decode().strip()
             run.dump(output / "private-map.json", cases)
-            run.dump(output / "isolation.json", {"visibility": "overlay-v3"})
+            isolation = run.isolation_record(files)
+            run.dump(output / "isolation.json", isolation)
             (output / "blind").mkdir()
             for case in cases:
                 root = output / case["id"]
@@ -117,13 +120,20 @@ class GradeTests(unittest.TestCase):
             judge_trace.unlink()
             self.assertFalse(grade.summarize(output))
             self.assertIsNone(json.loads((output / "scorecard.json").read_text())["winner"])
+            def restore_judge(directory, trial, blind_path, adapter):
+                self.assertEqual(case["id"], trial["id"])
+                (directory / "judge.jsonl").write_bytes(original)
+
+            with patch.object(grade, "grade", side_effect=restore_judge) as retry:
+                self.assertTrue(grade.run(output, 1))
+            retry.assert_called_once()
             judge_trace.write_bytes(original.split(b"\n", 1)[1])
             self.assertFalse(grade.summarize(output))
-            for changed in ({"visibility": "overlay-v2"}, []):
+            for changed in ({"visibility": "overlay-v2"}, [], {**isolation, "common_files": 99}):
                 run.dump(output / "isolation.json", changed)
                 self.assertFalse(grade.summarize(output))
                 self.assertIsNone(json.loads((output / "scorecard.json").read_text())["winner"])
-            run.dump(output / "isolation.json", {"visibility": "overlay-v3"})
+            run.dump(output / "isolation.json", isolation)
             judge_trace.write_bytes(original)
             with patch.dict(grade.SPEC, {"source": run.git(shared, "hash-object", "-t", "tree", "-w", "--stdin", input=b"").decode().strip()}):
                 self.assertFalse(grade.summarize(output))
@@ -131,7 +141,8 @@ class GradeTests(unittest.TestCase):
             run.dump(root / "score.json", {**score, "probes": points, "total": 9})
             self.assertFalse(grade.summarize(output))
             run.dump(root / "score.json", {**score, "judge": {"scores": [True, True], "evidence": ["", "diff"]}})
-            self.assertFalse(grade.has_valid_score(root / "score.json", task))
+            tree = run.git(shared, "rev-parse", "HEAD^{tree}").strip()
+            self.assertFalse(grade.reusable_grade(output, case, "overlay-v3", tree))
             for key, value in (("total", 9), ("probes", {}), ("judge", {"scores": [1, 1], "evidence": ["a", "b"]}),
                                ("executed_diff_sha256", run.sha(b"changed"))):
                 with self.subTest(key=key):
@@ -157,6 +168,15 @@ class GradeTests(unittest.TestCase):
             self.assertTrue(all(tree == trees[0] for tree in trees))
             for key in "ABC":
                 self.assertEqual(files, {name: (root / key / "repo" / name).read_bytes() for name in files})
+            fixture = root / "probe"
+            fixture.mkdir()
+            (root / "A/repo/scripts/build-docs.py").write_bytes(b"")
+            scores, observations = probes.markdown(root / "A/repo", fixture,
+                lambda *_: subprocess.CompletedProcess([], 0, stdout=b"debug line\n{}"))
+            self.assertFalse(any(scores.values()))
+            self.assertEqual({"invalid_probe_output": True}, observations)
+            (root / "A/repo/scripts/build-docs.py").unlink()
+            for key in "ABC":
                 case = {"condition": key, "task": "markdown"}
                 location = root / key
                 # Use the ordinary solver entrypoint with a local stand-in for transport.

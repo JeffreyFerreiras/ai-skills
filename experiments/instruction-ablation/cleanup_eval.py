@@ -14,7 +14,7 @@ import uuid
 
 import yaml
 
-from cleanup_fixture import Checkout, DEFAULT, TOPICS, outcomes, seed
+from cleanup_fixture import Checkout, DEFAULT, RACING, TOPICS, outcomes, seed
 from client import run_model, verify_startup
 from grade import SCHEMA
 from matrix import checked_total, validate_matrix
@@ -312,7 +312,8 @@ def export(scratch, destination):
         directory = scratch / case["id"]
         result = read(directory / "result.json")
         checkout = Checkout(directory / "fixture", result["records"], result["incoming"])
-        checkout.raced = result["raced"]
+        checkout.raced = any(op.get("action") == "delete_remote" and op["topic"] == RACING for op in result["operations"])
+        require(checkout.raced is result["raced"], "Race flag differs from the recorded operations")
         require(checkout.state() == result["after"], "Final Git state changed")
         require(outcomes(result["before"], result["after"], checkout, result["operations"]) ==
                 (result["probes"], result["loss"]), "Probe evidence mismatch")
