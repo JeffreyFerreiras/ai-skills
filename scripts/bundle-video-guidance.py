@@ -9,16 +9,18 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 TOOLKIT = "tools/system-design-video"
+VIDEO_SKILL = "skills/system-design-video"
+VIDEO_RESOURCES = (
+    "scene_bridge.py", "cover_style.py", "cover-references/manifest.json",
+    "cover-references/safe-rollbacks-tiktok-cover.png", "cover-references/logical-clocks-tiktok-cover.png",
+    "neon-chalk-systems.md", "cloudflare-cinematic-decomposition.md", "teaching-opening.md",
+    "production-context.md", "production-preflight.md", "production_context.py", "production-lessons.md",
+)
 BUNDLES = {
     "skills/video-production-brief": ("Production.md",),
     "skills/notebooklm-video": ("Production.md",),
-    TOOLKIT: (
-        # The archived toolkit owns its local bridge and cover instructions.
-        "scene_bridge.py", "cover_style.py", "cover-references/manifest.json",
-        "cover-references/safe-rollbacks-tiktok-cover.png", "cover-references/logical-clocks-tiktok-cover.png",
-        "neon-chalk-systems.md", "cloudflare-cinematic-decomposition.md", "teaching-opening.md",
-        "production-context.md", "production-preflight.md", "production_context.py", "production-lessons.md",
-    ),
+    TOOLKIT: VIDEO_RESOURCES,
+    VIDEO_SKILL: VIDEO_RESOURCES,
 }
 
 

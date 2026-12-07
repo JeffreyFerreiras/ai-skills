@@ -1068,6 +1068,10 @@ class CutReviewTests(unittest.TestCase):
         output = json.loads(result.stdout)
         self.assertFalse(output["independent_cut_verdicts_verified"])
         evidence = output["evidence"]
+        skill_entry = Path(__file__).resolve().parents[1] / "skills/system-design-video/scripts/video_project.py"
+        skill_result = self.cli(*args, entrypoint=skill_entry)
+        self.assertEqual(0, skill_result.returncode, skill_result.stderr)
+        self.assertEqual(evidence["samples"], json.loads(skill_result.stdout)["evidence"]["samples"])
         self.assertEqual(file_hash(video), evidence["video_sha256"])
         self.assertEqual(45, evidence["editorial_frame"])
         self.assertIn("45", evidence["samples"])

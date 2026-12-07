@@ -61,9 +61,9 @@ class VideoGuidanceBundleTests(unittest.TestCase):
                 bundler.bundle(root)
             self.assertFalse((root / "skills").exists())
 
-    def test_workshop_and_four_active_video_skills_are_discoverable(self) -> None:
-        expected = {"video-production-brief", "notebooklm-video", "tiktok-copy-cover", "video-production-drive-cleanup"}
-        retired = {"system-design-video", "notebooklm-short-video", "notebooklm-cinematic-video", "video-production-lessons"}
+    def test_workshop_and_active_video_skills_are_discoverable(self) -> None:
+        expected = {"system-design-video", "video-production-brief", "notebooklm-video", "tiktok-copy-cover", "video-production-drive-cleanup"}
+        retired = {"notebooklm-short-video", "notebooklm-cinematic-video", "video-production-lessons"}
         catalog = {entry.parent.name for entry in (ROOT / "skills").glob("*/SKILL.md")}
         self.assertEqual(expected, catalog & (expected | retired))
         toolkit = ROOT / bundler.TOOLKIT
@@ -74,14 +74,15 @@ class VideoGuidanceBundleTests(unittest.TestCase):
             guide = (ROOT / "shared/video-production/workshop" / name).read_text(encoding="utf-8")
             self.assertIn("Production.md", guide)
         cases = json.loads((ROOT / "tests/behavioral/cases.json").read_text(encoding="utf-8"))
+        self.assertIn("system-design-video", {case["skill"] for case in cases})
         self.assertFalse({case["skill"] for case in cases} & retired)
 
     def test_video_installs_have_no_sibling_reference_dependencies(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             for package in bundler.BUNDLES:
-                standalone = Path(directory) / Path(package).name
+                standalone = Path(directory) / package
                 shutil.copytree(ROOT / package, standalone)
-                if package != bundler.TOOLKIT:
+                if package not in (bundler.TOOLKIT, bundler.VIDEO_SKILL):
                     for document in standalone.rglob("*.md"):
                         for link in re.findall(r"\]\(([^)]+)\)", document.read_text(encoding="utf-8")):
                             if "://" not in link:
@@ -97,7 +98,7 @@ class VideoGuidanceBundleTests(unittest.TestCase):
                 self.assertEqual(0, result.returncode, result.stderr)
                 result = subprocess.run([sys.executable, "-B", str(standalone / "scripts/cover_style.py"), "--help"], capture_output=True, text=True)
                 self.assertEqual(0, result.returncode, result.stderr)
-                project = Path(directory) / "toolkit-project"
+                project = standalone.parent / "video-project"
                 project.mkdir()
                 data = "synthetic café".encode("utf-8")
                 (project / "source.txt").write_bytes(data)

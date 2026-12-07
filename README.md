@@ -55,6 +55,7 @@ environments, logs, and machine configuration stay outside this repository.
 Use the [Video Production workshop](shared/video-production/workshop/00_START_HERE.md) for a one-turn local render or a revision. Each new episode gets an editable `Episodes/<title>/Production.md`.
 
 - [Video production brief](skills/video-production-brief/SKILL.md) writes `Production.md` for handoff.
+- Invoke [`$system-design-video`](skills/system-design-video/SKILL.md) for crew-reviewed, narrated system design videos.
 - [NotebookLM video](skills/notebooklm-video/SKILL.md) prepares a packet, verifies uploads, or generates a short or cinematic lesson.
 - [TikTok caption and cover](skills/tiktok-copy-cover/SKILL.md) makes the requested posting assets for an existing episode or a supplied topic.
 - [Video production Drive cleanup](skills/video-production-drive-cleanup/SKILL.md) handles a separately requested inventory or cleanup.
@@ -115,6 +116,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [supervisor-mode](skills/supervisor-mode/SKILL.md) | Coordinate work across separate Codex chats |
 | [sync-agent-skills](skills/sync-agent-skills/SKILL.md) | Sync user-profile skills without repository copies |
 | [sync-agents-md](skills/sync-agents-md/SKILL.md) | Audit and reconcile agent instructions |
+| [system-design-video](skills/system-design-video/SKILL.md) | Create narrated vertical system design videos, including Jeffrit chalk TikToks |
 | [teach](skills/teach/SKILL.md) | Explain what a system is, how it works, and why |
 | [theme-factory](skills/theme-factory/SKILL.md) | Apply consistent colors and fonts to artifacts |
 | [tiktok-copy-cover](skills/tiktok-copy-cover/SKILL.md) | Write TikTok captions and matching covers |

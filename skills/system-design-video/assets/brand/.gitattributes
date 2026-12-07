@@ -1,0 +1,4 @@
+# The Jeffrit manifest identifies the bytes delivered with the artwork.
+jeffrit/*.md text eol=lf
+jeffrit/*.py text eol=lf
+jeffrit/layers/*.txt text eol=lf

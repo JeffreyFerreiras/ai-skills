@@ -1,0 +1,106 @@
+STOP. READ THIS BEFORE ANY VIDEO WORK. Skipping it caused real regressions.
+================================================================
+
+This checklist covers the Jeffrit chalk series. For other formats, follow the
+brief and the stage table in video-review-loop.md.
+Complete every applicable sample check before showing the sample. Run the
+final-master and delivery checks on the actual master before showing it.
+
+BEFORE STARTING
+[ ] Record any episode grant and reserved decisions. On resume, reuse the current episode's choices.
+[ ] Topic picked from TikTok search demand, with evidence saved
+[ ] Facts sourced from Microsoft Learn first
+[ ] Voice picked from the rotation (next one in line):
+    - Kokoro af_bella fp32, speed 1.0 (female)
+    - Chatterbox male, sample 1
+    - Kokoro am_fenrir, speed 1.20 (male)
+[ ] Character matches voice:
+    - male voice = Jeffrit gigachad bust
+    - female voice = wife bust, next in ROTATION.md (wife-1 > wife-2 > wife-3)
+[ ] Tracker row updated (and at every stage after this)
+
+SCRIPT AND CODE
+[ ] Current script passed independent review. Before requested narration, honor reserved release first. Otherwise reuse a current release within its recorded scope or record Producer release under an explicit grant, full-video request or request for that narrated preview alone. Keep narrower work within its brief.
+[ ] No spoken acronyms ("Entity Framework Core", not "EF Core")
+[ ] Method names spoken as separate words ("To List", "I Queryable")
+[ ] All code reviewed and APPROVED by the crew's Senior Engineer
+[ ] Every code line on screen is 34 characters or fewer
+[ ] Code card is sized to its content (it can shrink as well as grow), centered, and keeps one constant size through its scene from the first visible character
+[ ] No em dashes anywhere (script, captions, cover, caption text)
+
+NARRATION
+[ ] Before full narration, show Jeffrey the independently approved sample and record its hash. A reservation requires Jeffrey's decision. With no reservation, record the Producer's release if delegated, or cite the crew approvals and the full-video request.
+[ ] Listen to the sample assembly at intended pace. After sample approval, review the full assembled narration, joins and listener comprehension before final visual timing.
+[ ] ~0.42 s between sentences, ~0.68 s between paragraphs
+[ ] No padded extra beats
+[ ] Whisper check passes
+[ ] One TTS take per sentence; measure the 0.42 s / 0.68 s gaps and overall WPM on the final MP4 (Fenrir 1.20 ~171 wpm; 1.32 was too fast)
+[ ] Test difficult technical terms with phonetic spellings in the sample listen
+[ ] If speech-to-text mishears a word in a way that changes meaning, regenerate that word
+[ ] Dip the music before each paragraph so soft first words are not buried
+
+VISUALS (the regressions: check twice)
+[ ] MULTIPLE SCENES: at least 6 materially distinct compositions for a full
+    chalk cut. Choose shots by teaching purpose. No single set held longer than ~20 s.
+[ ] Real transitions between scenes
+[ ] Laptop has no hands or arms
+[ ] Code is typed in, syntax-highlighted, readable on a phone (360x640)
+[ ] Typed-code renderer counts every newline when advancing the char index. Crop every fully typed multi-line card and confirm highlights sit on the keywords, not shifted along the line
+[ ] A type-on never starts while a scene fade is still clearing, so the first thing seen is not a partly faded line that reads as clipping
+[ ] Data flow is animated cause and effect
+[ ] Animation obeys narration causality: zero motion in hold or recap beats, and a result appears only after the code or action that causes it has finished
+[ ] Count chips (measured numbers): large (about 65 px text on a dark plate), held still at least 1.5 s, shown only after the code they measure has finished typing
+[ ] Overlay marks (X, arrows, badges) and tags never cover code glyphs or each other: place them beside or below the card with a gap, fade them out with their card, and measure the gap on encoded frames after any scale or ease
+[ ] No scene ID or track labels on ANY copy, drafts included
+[ ] Visual sample shown to Jeffrey before the full render
+[ ] Show the stakes or consequence early and resolve them on screen
+[ ] Watch the rough cut at normal speed with sound before the full-quality render, then again on the final encode
+[ ] Database demos use concrete, recognizable rows (real log or table rows with a verb and a value, never bare placeholder strokes)
+[ ] Labels explain the current action and clear as the scene advances
+[ ] Style matches the chosen references; keep a consistent visual theme
+[ ] No sudden zooms or scale jumps; camera moves are smooth and motivated
+[ ] Every scene balanced: content group centered horizontally within the safe zone (x 123-957 above y 840, x 123-780 below it), not shoved left by the bust slot
+[ ] TIKTOK SAFE ZONE, 'final' profile (the documented default; brand/tiktok-safe-zone/SAFE-ZONE.md, safe_zone.json, overlay.png): all text, code, captions, labels, key diagram parts and faces inside x 123-957, y 249-1260, and out of the right-side icon rail (x 780-1080, y 840-1260). Only background chalk texture and faint lighting (luminance 140 or lower, no saturated strokes) in the keep-out areas. The earlier 'measured' profile (y 249-1404, rail x 833-1080, y 941-1404) is SUPERSEDED
+[ ] Narration captions sit at about y 1090-1236 and at most 657 px wide (x 123-780); nothing important at y 1260 or lower. The old caption band at y 1560-1770, the old 'marks inside x < 912' rule, and the briefly used 'measured' caption band (y 1250-1390, 710 px) are RETIRED
+
+SOUND (the regressions: check twice)
+[ ] SOUND EFFECTS PRESENT: chalk writes, code type-in ticks,
+    transition whooshes, data/row hits, payoff hit, lid close,
+    outro sting. Audible but ducked under narration.
+[ ] No rumble or buzz
+[ ] No SFX cue inside the tail of a whoosh: place short cues after the whoosh file has actually ended (or duck its last ~150 ms) and measure the cue's isolated rise on the encoded mix
+[ ] Last 80 ms of the audio is a fade to silence at the end of the file (not a hard zero), with no click at the old zero point
+[ ] -14 LUFS integrated, true peak at or below -2 dBTP
+[ ] Once Jeffrey picks opening sounds, keep them in later takes
+[ ] If the export misses loudness or speech targets, fail the check and keep the previous master
+
+ENDING
+[ ] Jeffrit chalk gigachad outro is the LAST thing in the video
+[ ] Total length under 2:00
+[ ] Crossfade into the end card; music resolves on a final chord (no abrupt cut)
+
+DELIVERY (all in one go, without being asked)
+[ ] FINAL GATE: cut ran through $generic-loop (ai-skills/skills/generic-loop + system-design-video/references/video-review-loop.md): same maker repairs, a FRESH independent reviewer every pass, max 3 repairs, APPROVE required before the cut is final or sent to Jeffrey.
+[ ] Reviewer findings are verified on the encoded frames BEFORE a repair is spent: decode the exact timestamp, then every frame in a tight window around it, and save crops. If every frame passes, dispute the finding with the crops and do not use a repair slot. A mid-type prefix or a scene crossfade is not an overflow or a jump
+[ ] Video · Senior Engineer frame-checks the encoded master (cards, highlights, overlay marks, chips), not only the code text
+[ ] Independent review by Video · Reviewer (fresh eyes, full playback) passed BEFORE sending to Jeffrey. Self-QA by the maker does not count.
+[ ] SAFE-ZONE GATE: run `python3 /workspace/brand/tiktok-safe-zone/check_safe_zone.py FINAL_MASTER.mp4 --profile final --exempt END_START-END_END` on every final master (`final` is the documented default). Zero violations outside the Jeffrit end card (exempt only that range, by timestamp). Attach the report to the QA report
+[ ] Clean master (never the review copy)
+[ ] TikTok cover: art inside y 240-1670 of the 1080x1920 file (centered 1080x1440 band, bottom 250 px clear); no right-rail clearance needed (the cover is a grid/search thumbnail); verify with check_safe_zone.py --cover
+[ ] Female-voice episode: wife bust on the cover too
+[ ] Caption as its own message, text only, lowercase hashtags
+[ ] Caption and cover are saved in each final-vN/publish/ folder so they travel with the master
+[ ] Hashtags picked from real TikTok research (post/view counts, source + date), not gut; see /workspace/research/tiktok-hashtags/
+[ ] Never publish. Jeffrey uploads.
+[ ] Cover has no added labels or commentary; never swap an illustrated cover for a text-only one
+[ ] If the cover needs to be larger, zoom the original drawing so it fills the frame
+[ ] Review notes refer to moments by timestamp (mm:ss)
+[ ] Watch and listen to the finished master in continuous playback before delivery
+[ ] Keep approved narration fixed when only the visuals are being revised
+
+AFTER APPROVAL
+[ ] Janitor verifies the authorized archive after confirmed publication under the chalk series workflow
+[ ] Lessons Keeper prepares supported lessons for authorized writes under the chalk series workflow
+[ ] Advance the voice and wife rotation for the next episode
+[ ] Verify final file hashes after cleanup, and before removing originals
+[ ] When Jeffrey sends a new TikTok screenshot, run calibrate_mapping.py against the matching source frame and re-run make_assets.py (brand/tiktok-safe-zone/)
