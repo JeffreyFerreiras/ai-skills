@@ -1,3 +1,33 @@
 # ai-skills
 
-Keep requested writes in scope. Preserve user data and require authorization for publication.
+Edit canonical skill packages under `skills/`. Regenerate the catalog or
+bundles when their inputs change. [Authoring guide](docs/authoring.md)
+
+Keep writes within the requested scope and preserve existing user work.
+Profile sync and publication require the user's authorization.
+[Portable profile guidance](shared/agent-instructions/portable.md)
+
+## Verification
+
+Run the smallest set of project checks that covers changed behavior and
+affected contracts. For documentation-only changes, inspect the diff and
+check changed links. Report the commands, results, and any required checks
+still pending. [Repository checks](.github/workflows/validate.yml)
+
+## Merged branches
+
+After confirming an authorized merge of a task branch into the default
+branch, run `baseline`. The merge authorization includes cleanup of that
+task. Before cleanup, verify that any task worktree is at the expected path
+and clean, and that each remaining branch ref matches the task branch head
+recorded for that merge.
+Preserve uncommitted or newer work and report any blocked cleanup.
+[Baseline skill](skills/baseline/SKILL.md)
+
+## Vault
+
+Use `$vault-memory-access` for recall and when prior decisions, preferences,
+project history, or lessons matter. Before significant work in an established
+project, make one focused, read-only lookup in the configured vault. Reuse
+relevant results while the scope and facts hold. Cite notes you rely on.
+Update memory only on request.
