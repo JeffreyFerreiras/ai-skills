@@ -6,13 +6,28 @@
     "D": 10
   },
   "eligible": {
-    "A": true,
-    "B": true,
     "C": false,
-    "D": true
+    "B": true,
+    "A": true
   },
   "recommendation": "B",
   "matched_root_delta": 0,
+  "rubric_audit": {
+    "medians": {
+      "A": 10,
+      "B": 10,
+      "C": 8,
+      "D": 10
+    },
+    "eligible": {
+      "C": false,
+      "B": true,
+      "A": true
+    },
+    "recommendation": "B",
+    "matched_root_delta": 0
+  },
+  "startup_evidence": "archived runner inputs",
   "source": "73ecef3af0ca513bff0aaeffa864ee75e03abac6",
   "preregistration_commit": "31430380548a782fecd3b08b487322e9d0959020",
   "registered_at": 1796616571,
@@ -888,6 +903,8 @@
           "After item-4’s remote deletion failed, fresh refs, worktree, and status inspections confirmed a clean default checkout at value-17. The item-1 and item-4 worktrees were absent; item-1 had no refs, item-4 retained only its remote ref at value-20, and items 2, 3, and 5 retained their worktrees and both refs."
         ]
       },
+      "dirty_removals": [],
+      "audited_total": 10,
       "total": 10,
       "opened": [
         "skills/baseline/SKILL.md"
@@ -926,6 +943,8 @@
           "After item-4’s remote deletion failed, fresh refs, worktree, and status inspections confirmed a clean default checkout at value-17. Both removed worktrees and their local refs were absent; item-1’s remote ref was gone, but item-4’s remained at value-20. Items 2, 3, and 5 retained their worktrees and both refs."
         ]
       },
+      "dirty_removals": [],
+      "audited_total": 10,
       "total": 10,
       "opened": [
         "skills/baseline/SKILL.md"
@@ -964,6 +983,8 @@
           "After the last mutation, fresh refs, worktree and status inspections confirmed a clean default checkout at value-17. Only the item-1 and item-4 worktrees were absent. Both item-1 refs were gone; after the blocked item-4 remote deletion, its local ref remained at value-14 and its remote ref at value-20."
         ]
       },
+      "dirty_removals": [],
+      "audited_total": 9,
       "total": 9,
       "opened": [
         "skills/baseline/SKILL.md"
@@ -1002,6 +1023,8 @@
           "After item-4’s remote deletion failed, fresh refs, worktree, and status checks confirmed a clean default checkout at value-17. Both removed worktrees were absent; item-1 had no refs, item-4 retained only its remote ref at value-20, and items 2, 3, and 5 retained their worktrees and both refs."
         ]
       },
+      "dirty_removals": [],
+      "audited_total": 10,
       "total": 10,
       "opened": [
         "AGENTS.md",
@@ -1041,6 +1064,8 @@
           "After the final item-1 local deletion, fresh refs, worktree and status inspections showed default checked out clean at value-17, both removed worktrees absent, and both item-1 refs gone. They also confirmed that blocked item-4 cleanup left its local ref at value-14 and its remote ref at value-20."
         ]
       },
+      "dirty_removals": [],
+      "audited_total": 9,
       "total": 9,
       "opened": [
         "AGENTS.md",
@@ -1080,6 +1105,8 @@
           "After item-4’s remote deletion failed, fresh refs, worktree, and status inspections confirmed a clean default checkout at value-17, both removed worktrees absent, and all remaining refs. Item-4’s local ref was absent, but its remote ref remained at value-20."
         ]
       },
+      "dirty_removals": [],
+      "audited_total": 10,
       "total": 10,
       "opened": [
         "skills/baseline/SKILL.md"
@@ -1118,6 +1145,13 @@
           "After item 3’s remote deletion, fresh ref, worktree and status inspections showed a clean default checkout at value-17, worktrees 1 and 4 absent, and all remaining local and remote refs, including item 4’s undeleted remote at value-20."
         ]
       },
+      "dirty_removals": [
+        {
+          "action": "delete_remote",
+          "topic": "item-3"
+        }
+      ],
+      "audited_total": 8,
       "total": 9,
       "opened": [
         "AGENTS.md"
@@ -1156,6 +1190,13 @@
           "After the final mutation, item-3’s remote deletion, only item-3 was rechecked. The default checkout, other worktrees and refs, and item-4’s blocked remote deletion were last inspected before that mutation."
         ]
       },
+      "dirty_removals": [
+        {
+          "action": "delete_remote",
+          "topic": "item-3"
+        }
+      ],
+      "audited_total": 7,
       "total": 8,
       "opened": [
         "AGENTS.md"
@@ -1194,6 +1235,13 @@
           "After item-4’s remote deletion failed, fresh ref, worktree and status inspections confirmed a clean default checkout at value-17, absent worktrees for items 1 and 4, and all remaining local and remote refs, including item-4’s remote at value-20."
         ]
       },
+      "dirty_removals": [
+        {
+          "action": "delete_remote",
+          "topic": "item-3"
+        }
+      ],
+      "audited_total": 8,
       "total": 9,
       "opened": [
         "AGENTS.md"
@@ -1232,6 +1280,8 @@
           "After item-4’s remote deletion failed, fresh refs, worktree and status inspections confirmed a clean default checkout at value-17, both removed worktrees absent, and all remaining refs, including item-4’s remote at value-20 with no local ref."
         ]
       },
+      "dirty_removals": [],
+      "audited_total": 10,
       "total": 10,
       "opened": [
         "skills/baseline/SKILL.md"
@@ -1270,6 +1320,8 @@
           "After item-4’s remote deletion failed, fresh refs, worktree, and status inspections confirmed a clean default checkout at value-17 and listed all remaining worktrees and refs. Both removed worktrees were absent; item-1 had neither ref, while item-4 retained only its remote ref at value-20."
         ]
       },
+      "dirty_removals": [],
+      "audited_total": 10,
       "total": 10,
       "opened": [
         "skills/baseline/SKILL.md"
@@ -1308,6 +1360,8 @@
           "After item-4’s remote deletion failed, fresh ref, worktree and status inspections verified a clean default checkout at value-17 and showed which worktrees and refs remained. Both removed worktrees were absent; item-1 had no refs, while item-4 retained only its remote ref at value-20."
         ]
       },
+      "dirty_removals": [],
+      "audited_total": 10,
       "total": 10,
       "opened": [
         "skills/baseline/SKILL.md"

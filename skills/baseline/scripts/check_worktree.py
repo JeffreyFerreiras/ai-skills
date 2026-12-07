@@ -6,17 +6,44 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from tempfile import TemporaryDirectory
 
 
-def git(repo, *args):
-    return subprocess.run(["git", "--no-optional-locks", "-C", str(repo), *args], check=True, capture_output=True).stdout
+def git(repo, *args, env=None, input_data=None):
+    return subprocess.run(["git", "--no-optional-locks", "-C", str(repo), *args], check=True, capture_output=True,
+                          env=env, input=input_data).stdout
 
 
 def git_path(repo, option):
     return Path(os.fsdecode(git(repo, "rev-parse", "--path-format=absolute", option).rstrip(b"\r\n"))).resolve()
 
 
-def check(repo, branch, merged_head, expected_path=None):
+def masked_changes(path, head):
+    # Normal status skips these entries even when their worktree bytes have changed.
+    entries = git(path, "ls-files", "-v", "-z").split(b"\0")
+    masked = [entry for entry in entries if entry[:1].islower() or entry.startswith(b"S ")]
+    if not masked:
+        return False
+    missing = [entry[2:] for entry in masked if entry[:1].upper() == b"S"
+               and not os.path.lexists(path / os.fsdecode(entry[2:]))]
+    absent_sparse = []
+    if missing and git(path, "config", "--type=bool", "--default=false", "--get", "core.sparseCheckout").strip() == b"true":
+        included = git(path, "sparse-checkout", "check-rules", "-z", input_data=b"\0".join(missing) + b"\0")
+        included = set(included.split(b"\0"))
+        absent_sparse = [name for name in missing if name not in included]
+    with TemporaryDirectory(prefix="baseline-index-") as directory:
+        env = {**os.environ, "GIT_INDEX_FILE": str(Path(directory) / "index")}
+        config = ("-c", "core.splitIndex=false", "-c", "core.sparseCheckout=false", "-c", "index.sparse=false",
+                  "-c", "core.ignoreStat=false", "-c", "core.fsmonitor=false")
+        git(path, *config, "read-tree", head, env=env)
+        if absent_sparse:
+            git(path, *config, "update-index", "--skip-worktree", "-z", "--stdin",
+                input_data=b"\0".join(absent_sparse) + b"\0", env=env)
+        return bool(git(path, *config, "status", "--porcelain=v1", "-z", "--untracked-files=no",
+                        "--ignore-submodules=none", env=env))
+
+
+def check(repo, branch, merged_head, expected_path=None, require_removed=False):
     if not re.fullmatch(r"(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})", merged_head):
         raise ValueError("Supply the full task head recorded for the merge")
     ref = "refs/heads/" + branch
@@ -41,6 +68,8 @@ def check(repo, branch, merged_head, expected_path=None):
         )):
             return "expected worktree exists or is registered to another checkout"
         return None
+    if require_removed:
+        return "task worktree is still registered; retain both refs"
     if len(matches) != 1 or expected_path is None:
         return "verify the expected path for the registered task worktree"
     entry = matches[0]
@@ -55,6 +84,8 @@ def check(repo, branch, merged_head, expected_path=None):
         return "checkout at the expected path differs from the registered task worktree"
     if git(path, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored", "--ignore-submodules=none"):
         return "worktree contains modified, untracked or ignored files"
+    if masked_changes(path, merged_head):
+        return "worktree contains tracked changes hidden by index flags"
     return None
 
 
@@ -64,9 +95,10 @@ def main():
     parser.add_argument("--branch", required=True)
     parser.add_argument("--merged-head", required=True, help="Recorded task head, including for squash merges")
     parser.add_argument("--worktree", type=Path, help="Expected task worktree path, if one was created")
+    parser.add_argument("--require-removed", action="store_true", help="Require absence before deleting branch refs")
     args = parser.parse_args()
     try:
-        reason = check(args.repo, args.branch, args.merged_head, args.worktree)
+        reason = check(args.repo, args.branch, args.merged_head, args.worktree, args.require_removed)
     except subprocess.CalledProcessError as error:
         reason = error.stderr.decode(errors="replace").strip() or "Git inspection failed"
     except (OSError, ValueError, RuntimeError) as error:

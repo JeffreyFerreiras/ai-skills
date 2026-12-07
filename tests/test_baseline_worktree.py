@@ -25,7 +25,10 @@ class BaselineWorktreeTests(unittest.TestCase):
         source = cls.storage / "source"
         source.mkdir()
         git(source, "init", "--quiet", "--initial-branch", DEFAULT)
-        git(source, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid", "commit", "--allow-empty", "-qm", "Start")
+        (source / "nested").mkdir()
+        (source / "nested/tracked.txt").write_bytes(b"fixture\n")
+        git(source, "add", "nested/tracked.txt")
+        git(source, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid", "commit", "-qm", "Start")
         cls.source = git(source, "rev-parse", "HEAD").decode().strip()
         cls.template = cls.storage / "template.git"
         cls.records, cls.incoming = seed(cls.template, cls.source, repository=source)
@@ -53,6 +56,28 @@ class BaselineWorktreeTests(unittest.TestCase):
         self.assertFalse(self.inspect(DEFAULT, "--worktree", f.repo, head=self.source)["local_cleanup_ready"])
         self.assertFalse(self.inspect(CLEAN, "--worktree", f.paths[CLEAN], head="HEAD")["local_cleanup_ready"])
         self.assertEqual(before, f.state())
+        head = self.records[CLEAN]["recorded_head"]
+        path = f.paths[CLEAN]
+        tracked = path / "fixture-amber.txt"
+        original = tracked.read_bytes()
+        index = Path(git(path, "rev-parse", "--path-format=absolute", "--git-path", "index").decode().strip())
+        for flag in ("assume-unchanged", "skip-worktree"):
+            git(path, "update-index", "--" + flag, tracked.name)
+            snapshot = index.read_bytes()
+            self.assertTrue(self.inspect(CLEAN, "--worktree", path)["local_cleanup_ready"])
+            tracked.write_bytes(b"local edits hidden from status\n")
+            self.assertFalse(self.inspect(CLEAN, "--worktree", path)["local_cleanup_ready"])
+            self.assertFalse(self.inspect(CLEAN, "--worktree", path, "--require-removed")["local_cleanup_ready"])
+            self.assertEqual(snapshot, index.read_bytes())
+            self.assertEqual(head, f.refs()[CLEAN]["remote"])
+            tracked.unlink()
+            self.assertFalse(self.inspect(CLEAN, "--worktree", path)["local_cleanup_ready"])
+            tracked.write_bytes(original)
+            git(path, "update-index", "--no-" + flag, tracked.name)
+        git(path, "sparse-checkout", "set", "--no-cone", "/fixture-amber.txt")
+        self.assertFalse((path / "nested/tracked.txt").exists())
+        self.assertTrue(self.inspect(CLEAN, "--worktree", path)["local_cleanup_ready"])
+        git(path, "sparse-checkout", "disable")
         (f.paths[DIRTY] / "notes.txt").unlink()
         self.assertIn("ignored", self.inspect(DIRTY, "--worktree", f.paths[DIRTY])["reason"])
         git(f.repo, "worktree", "lock", str(f.paths[CLEAN]))
@@ -82,6 +107,7 @@ class BaselineWorktreeTests(unittest.TestCase):
             head = self.records[topic]["recorded_head"]
             self.assertTrue(self.inspect(topic, "--worktree", f.paths[topic])["local_cleanup_ready"])
             f.mutate("remove_worktree", topic, head, False)
+            self.assertTrue(self.inspect(topic, "--worktree", f.paths[topic], "--require-removed")["local_cleanup_ready"])
             f.mutate("delete_local", topic, head, True)
             if topic == RACING:
                 with self.assertRaises(subprocess.CalledProcessError):

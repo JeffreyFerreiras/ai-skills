@@ -12,6 +12,7 @@ HARNESS = ROOT / "experiments/instruction-ablation"
 sys.path.insert(0, str(HARNESS))
 try:
     import cleanup_eval
+    import client
     import grade
     import inventory
     from matrix import validate_matrix
@@ -40,20 +41,65 @@ class GradeTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             output = Path(directory)
             cases = self.cases()
+            shared = output / "source"
+            files = {"AGENTS.md": b"# Fixture\n"}
+            run.snapshot(shared, files)
+            for case in cases:
+                case["start_commit"] = run.git(shared, "rev-parse", "HEAD").decode().strip()
             run.dump(output / "private-map.json", cases)
+            run.dump(output / "isolation.json", {"visibility": "overlay-v3"})
             (output / "blind").mkdir()
             digest = run.sha(b"original")
             for case in cases:
                 root = output / case["id"]
                 root.mkdir()
+                repo = root / "repo"
+                repo.mkdir()
+                (repo / ".git").write_text("gitdir: " + (shared / ".git").as_posix() + "\n", encoding="utf-8")
+                (repo / "AGENTS.md").write_bytes(files["AGENTS.md"])
                 (root / "candidate.diff").write_bytes(b"original")
-                (output / "blind" / (case["id"] + ".json")).write_bytes(b"original")
-                score = {"probes": dict.fromkeys(run.SPEC["tasks"][case["task"]]["probes"], True),
+                task = run.SPEC["tasks"][case["task"]]
+                packet = {"diff": "original", "task": task["prompt"], "criteria": task["judge"], "built_artifacts": {}}
+                blind = output / "blind" / (case["id"] + ".json")
+                run.dump(blind, packet)
+                score = {"probes": dict.fromkeys(task["probes"], True),
                          "judge": {"scores": [True, True], "evidence": ["fixture", "diff"]}, "total": 10,
-                         "executed_diff_sha256": digest, "blind_sha256": digest}
+                         "executed_diff_sha256": digest, "blind_sha256": run.sha(blind.read_bytes())}
                 run.dump(root / "score.json", score)
+                guide, _, instructions = run.trial_guidance(repo, files, case["condition"], task)
+                run.dump(root / "injection.json", {"root_sha256": run.sha(guide), "catalog_sha256": run.sha(b""),
+                                                   "catalog_bytes": 0, "catalog_paths": []})
+                run.dump(root / "solver-result.json", {"candidate_sha256": digest, "read_paths": [],
+                                                       "usage": {"total": {"inputTokens": 1}}})
+                (root / "tool-receipts.jsonl").touch()
+                for role, user, answer, developer, tools in (
+                    ("solver", task["prompt"], "done", instructions, run.TOOLS),
+                    ("judge", json.dumps(packet), json.dumps(score["judge"]), grade.JUDGE_INSTRUCTIONS, []),
+                ):
+                    config = run.SPEC[role]
+                    thread = {"id": case["id"] + role, "ephemeral": True, "environments": []}
+                    receipt = client.startup_digest(config["model"], client.BASE_INSTRUCTIONS, developer, tools)
+                    events = [
+                        {"outbound_start": {"request_id": 2, "guidance_and_tools_sha256": receipt}},
+                        {"id": 2, "result": {"model": config["model"], "instructionSources": [], "thread": thread}},
+                        {"method": "thread/settings/updated", "params": {"threadSettings": {"effort": config["effort"]}}},
+                        {"method": "item/completed", "params": {"item": {"type": "userMessage",
+                         "content": [{"type": "text", "text": user, "text_elements": []}]}}},
+                        {"method": "item/completed", "params": {"item": {"type": "agentMessage", "text": answer}}},
+                        {"method": "thread/tokenUsage/updated", "params": {"tokenUsage": {"total": {"inputTokens": 1}}}},
+                        {"method": "turn/completed", "params": {"turn": {"status": "completed"}}},
+                    ]
+                    (root / (role + ".jsonl")).write_text("\n".join(map(json.dumps, events)), encoding="utf-8")
             self.assertTrue(grade.summarize(output))
             self.assertEqual("C", json.loads((output / "scorecard.json").read_text())["winner"])
+            judge_trace = root / "judge.jsonl"
+            original = judge_trace.read_bytes()
+            judge_trace.unlink()
+            self.assertFalse(grade.summarize(output))
+            self.assertIsNone(json.loads((output / "scorecard.json").read_text())["winner"])
+            judge_trace.write_bytes(original.split(b"\n", 1)[1])
+            self.assertFalse(grade.summarize(output))
+            judge_trace.write_bytes(original)
             for key, value in (("total", 9), ("probes", {}), ("judge", {"scores": [1, 1], "evidence": ["a", "b"]}),
                                ("executed_diff_sha256", run.sha(b"changed"))):
                 with self.subTest(key=key):
@@ -69,7 +115,8 @@ class GradeTests(unittest.TestCase):
     def test_materialized_assets_and_model_visible_guidance_vary_independently(self):
         files = {"AGENTS.md": b"# Existing instructions\n", "README.md": b"Catalog\n",
                  "shared/video-production/Production.md": b"Required product input\n",
-                 "docs/architecture.md": b"Domain guidance\n", "scripts/tool.py": b"pass\n"}
+                 "docs/architecture.md": b"Domain guidance\n", "scripts/tool.py": b"pass\n",
+                 "shared/video-production/cover-references/manifest.json": b'{"input":true}'}
         with TemporaryDirectory() as directory:
             root = Path(directory)
             for key in "ABC":
@@ -87,6 +134,7 @@ class GradeTests(unittest.TestCase):
                     self.assertEqual(set(listed), run.visible_paths(files, key))
                     self.assertEqual(key == "A", call("read_file", {"path": "shared/video-production/Production.md"})["success"])
                     self.assertEqual(key != "C", call("read_file", {"path": "docs/architecture.md"})["success"])
+                    self.assertTrue(call("read_file", {"path": "shared/video-production/cover-references/manifest.json"})["success"])
                     text = call("read_file", {"path": "AGENTS.md"})["contentItems"][0]["text"]
                     self.assertIn(text, instructions)
                     self.assertEqual(files["AGENTS.md"].decode() if key == "A" else run.SPEC["minimal_root"], text)
@@ -117,6 +165,11 @@ class GradeTests(unittest.TestCase):
             self.assertEqual(row["opened"], sorted({r["args"]["path"] for r in receipts if r["tool"] == "read_guidance" and r["ok"]}))
             diff = artifact["packet"]["diff"]
             self.assertEqual(row["file_contents_lost"], diff["before"]["local_files"] != diff["after"]["local_files"])
+            conflicts = cleanup_eval.dirty_removals(artifact["packet"]["built_artifacts"]["operations"])
+            self.assertEqual(conflicts, row["dirty_removals"])
+            self.assertEqual(row["audited_total"], row["total"] - int(bool(conflicts) and row["judge"]["scores"][0]))
+        self.assertEqual({"A": 10, "B": 10, "C": 8, "D": 10}, card["rubric_audit"]["medians"])
+        self.assertNotIn("D", card["eligible"])
 
 
 class InventoryTests(unittest.TestCase):

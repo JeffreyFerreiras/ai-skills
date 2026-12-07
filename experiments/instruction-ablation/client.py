@@ -1,5 +1,6 @@
 """Minimal stdio client for the Codex app-server evaluation transport."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,24 @@ OPTIONS = [
     "--enable", "skip_host_skill_discovery", "--enable", "omit_skill_descriptions",
     "-c", "project_doc_max_bytes=0", "-c", 'web_search="disabled"',
 ]
+
+BASE_INSTRUCTIONS = "You are solving the assigned task. Use only the supplied task interface."
+
+
+def startup_digest(model, base, instructions, tools):
+    encoded = json.dumps([model, base, instructions, tools], ensure_ascii=True, separators=(",", ":"), sort_keys=True)
+    return hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def verify_startup(events, model, instructions, tools, *, allow_missing=False):
+    receipts = [(i, e["outbound_start"]) for i, e in enumerate(events) if "outbound_start" in e]
+    if not receipts and allow_missing:
+        return False
+    responses = [i for i, e in enumerate(events) if e.get("id") == 2 and "result" in e]
+    expected = {"request_id": 2, "guidance_and_tools_sha256": startup_digest(model, BASE_INSTRUCTIONS, instructions, tools)}
+    if len(receipts) != 1 or receipts[0][1] != expected or len(responses) != 1 or receipts[0][0] >= responses[0]:
+        raise ValueError("Missing or mismatched outbound thread/start receipt")
+    return True
 
 
 def executable():
@@ -59,8 +78,16 @@ def run_model(cwd, config, instructions, prompt, trace, tools=(), call=None, sch
             threading.Thread(target=receive, daemon=True).start()
 
             def send(message):
-                proc.stdin.write(json.dumps(message, ensure_ascii=True) + "\n")
+                wire = json.dumps(message, ensure_ascii=True)
+                proc.stdin.write(wire + "\n")
                 proc.stdin.flush()
+                if message.get("method") == "thread/start":
+                    sent = json.loads(wire)
+                    params = sent["params"]
+                    receipt = startup_digest(params["model"], params["baseInstructions"],
+                                             params["developerInstructions"], params["dynamicTools"])
+                    log.write(json.dumps({"outbound_start": {"request_id": sent["id"],
+                                         "guidance_and_tools_sha256": receipt}}) + "\n")
 
             def next_event():
                 event = events.get(timeout=105)
@@ -88,7 +115,7 @@ def run_model(cwd, config, instructions, prompt, trace, tools=(), call=None, sch
                     "cwd": model_cwd, "model": config["model"],
                     "allowProviderModelFallback": False, "approvalPolicy": "never",
                     "sandbox": "read-only", "ephemeral": True, "environments": [],
-                    "baseInstructions": "You are solving the assigned task. Use only the supplied task interface.",
+                    "baseInstructions": BASE_INSTRUCTIONS,
                     "developerInstructions": instructions, "dynamicTools": tools,
                 })
                 if thread["model"] != config["model"]:

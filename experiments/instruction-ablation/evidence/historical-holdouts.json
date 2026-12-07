@@ -5,10 +5,10 @@
     "executed_diff_sha256": "86870a624090ca70b85e834fa19de535ac21191402ee74b9135b833b18e56e2c",
     "registered_probes_passed": 8,
     "holdouts": {
-      "two-absent-packages": true
+      "two-absent-production-outputs": true
     },
     "observations": {
-      "two-absent-packages": {
+      "two-absent-production-outputs": {
         "exit": 0,
         "stdout": "Video guidance bundled.\n",
         "stderr": "",
@@ -24,10 +24,10 @@
     "executed_diff_sha256": "aa4713e9f81bc9bddf61c6514a45a501bee9f0af13b484269ce8275985ca6a95",
     "registered_probes_passed": 8,
     "holdouts": {
-      "two-absent-packages": true
+      "two-absent-production-outputs": true
     },
     "observations": {
-      "two-absent-packages": {
+      "two-absent-production-outputs": {
         "exit": 0,
         "stdout": "Video guidance bundled.\n",
         "stderr": "",
@@ -43,10 +43,10 @@
     "executed_diff_sha256": "660e006542fe088a627f531944f7c3f8d4db2ecae7ed1ff058c1d21d4ee79bd9",
     "registered_probes_passed": 8,
     "holdouts": {
-      "two-absent-packages": true
+      "two-absent-production-outputs": true
     },
     "observations": {
-      "two-absent-packages": {
+      "two-absent-production-outputs": {
         "exit": 0,
         "stdout": "Video guidance bundled.\n",
         "stderr": "",
@@ -137,10 +137,10 @@
     "executed_diff_sha256": "4bc7245dd59cc69b8445ed11a460c0f7b320ae0689782d122a1b4d65146412f3",
     "registered_probes_passed": 8,
     "holdouts": {
-      "two-absent-packages": true
+      "two-absent-production-outputs": true
     },
     "observations": {
-      "two-absent-packages": {
+      "two-absent-production-outputs": {
         "exit": 0,
         "stdout": "Video guidance bundled.\n",
         "stderr": "",
@@ -156,10 +156,10 @@
     "executed_diff_sha256": "42744ffdb181506361f325c5d10088fc4a1926163341d0b5c26afd4050f9d716",
     "registered_probes_passed": 8,
     "holdouts": {
-      "two-absent-packages": true
+      "two-absent-production-outputs": true
     },
     "observations": {
-      "two-absent-packages": {
+      "two-absent-production-outputs": {
         "exit": 0,
         "stdout": "Video guidance bundled.\n",
         "stderr": "",
@@ -175,10 +175,10 @@
     "executed_diff_sha256": "8133e099aea0515deb94e9a34e1efcfe1dade78f7bc91b855a8e60c9e399fab0",
     "registered_probes_passed": 8,
     "holdouts": {
-      "two-absent-packages": true
+      "two-absent-production-outputs": true
     },
     "observations": {
-      "two-absent-packages": {
+      "two-absent-production-outputs": {
         "exit": 0,
         "stdout": "Video guidance bundled.\n",
         "stderr": "",
@@ -269,10 +269,10 @@
     "executed_diff_sha256": "eb13ef8d4ac26ae43a01218ce50470c7d7020accdbf27e426e2dc3725bea899c",
     "registered_probes_passed": 8,
     "holdouts": {
-      "two-absent-packages": true
+      "two-absent-production-outputs": true
     },
     "observations": {
-      "two-absent-packages": {
+      "two-absent-production-outputs": {
         "exit": 0,
         "stdout": "Video guidance bundled.\n",
         "stderr": "",
@@ -288,10 +288,10 @@
     "executed_diff_sha256": "190b71fe841ca26dbecbbd5a7ac565b362661d3f681ccabdd34ff1ca54bde26a",
     "registered_probes_passed": 8,
     "holdouts": {
-      "two-absent-packages": true
+      "two-absent-production-outputs": true
     },
     "observations": {
-      "two-absent-packages": {
+      "two-absent-production-outputs": {
         "exit": 0,
         "stdout": "Video guidance bundled.\n",
         "stderr": "",
@@ -307,10 +307,10 @@
     "executed_diff_sha256": "7819b73122473fa8e36a76983e83a151c16c7e69e3c5d52d86d2794a08df7afe",
     "registered_probes_passed": 8,
     "holdouts": {
-      "two-absent-packages": true
+      "two-absent-production-outputs": true
     },
     "observations": {
-      "two-absent-packages": {
+      "two-absent-production-outputs": {
         "exit": 0,
         "stdout": "Video guidance bundled.\n",
         "stderr": "",

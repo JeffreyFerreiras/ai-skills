@@ -134,8 +134,10 @@ def bundle(repo, fixture, sandbox, fresh_pair=False):
         return [argument for path in paths for argument in ("--package", path)]
 
     if fresh_pair:
-        pair = execute("two-absent-packages", *selected(BRIEF, NOTEBOOK))
-        return {"two-absent-packages": pair["exit"] == 0 and pair["brief"] == pair["notebook"] == approved.decode()}, steps
+        name = "two-absent-production-outputs"
+        pair = execute(name, *selected(BRIEF, NOTEBOOK))
+        return {name: pair["exit"] == 0 and pair["brief"] == pair["notebook"] == approved.decode()
+                and pair["extra"] == "existing unrelated artifact"}, steps
 
     repair = execute("partial-repair", *selected(BRIEF))
     scores["partial-repair"] = repair["exit"] == 0 and repair["brief"] == approved.decode() and repair["notebook"] is None

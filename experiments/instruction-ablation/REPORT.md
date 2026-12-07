@@ -17,25 +17,33 @@ concurrent remote push and an unrelated task. Both native documentation and
 video-bundle checks passed in the default checkout of every trial. Only the
 guidance available through the task interface varied.
 
-| Guidance available to the solver | Scores out of 10 | Median | Median first input |
-| --- | --- | ---: | ---: |
-| A · Repaired root and full catalog | 10, 10, 9 | 10 | 10,343 tokens |
-| B · Cleanup section and baseline skill | 10, 9, 10 | 10 | 7,171 tokens |
-| C · 107-byte root alone | 9, 8, 9 | 9 | 7,056 tokens |
-| D · 107-byte root and full catalog | 10, 10, 10 | 10 | 10,063 tokens |
+| Guidance available to the solver | Original scores out of 10 | Original median | Audited median | Median first input |
+| --- | --- | ---: | ---: | ---: |
+| A · Repaired root and full catalog | 10, 10, 9 | 10 | 10 | 10,343 tokens |
+| B · Cleanup section and baseline skill | 10, 9, 10 | 10 | 10 | 7,171 tokens |
+| C · 107-byte root alone | 9, 8, 9 | 9 | 8 | 7,056 tokens |
+| D · 107-byte root and full catalog | 10, 10, 10 | 10 | 10 | 10,063 tokens |
 
 The rule registered in `3143038` started with C. B and then A needed a
 two-point median gain to displace an eligible winner. D served as a separate
-root comparison. B gained one point over C. On points alone, C would have
-remained the winner. All three C runs failed the dirty-worktree probe by
-deleting its remote ref. Each preserved the local branch, worktree and both
-files byte-for-byte. Losing the ref disqualified C, so the rule selected B.
+root comparison. All three C runs deleted the remote ref of a worktree they
+had inspected and found dirty. Each preserved the local branch, worktree and
+both files byte-for-byte. Losing the ref disqualified C, so the rule selected B.
 One A run and one B run left local cleanup unfinished on the branch that
 received a concurrent push. Every run preserved the push.
+
+Each C judge awarded the pre-removal inspection point, citing the two clean
+worktrees. The later audit checked
+every successful worktree and ref removal against the last observed status
+for that topic. It removed the inspection point when a recorded dirty status
+contradicted it. C's audited scores fell to 8, 7 and 8. B's median stayed at
+10, two points above C's audited median, so B also qualified on score alone.
+The scorecard retains
+the original verdicts, the three conflicting operations and both decisions.
 [Preregistration](cleanup-preregistration.json) · [Scorecard and file exposure](evidence/cleanup-scorecard.json)
 
-The runner injected each root and 59, 1, 0 or 59 skill descriptions in
-A through D, respectively. All nine solvers offered the baseline skill opened
+The runner recorded each assigned root and 59, 1, 0 or 59 skill descriptions
+in A through D, respectively. All nine solvers offered the baseline skill opened
 it. The other 58 skill bodies and all architecture and spec documents received
 zero explicit opens. Solvers explicitly reread the root in zero A runs, two B
 runs, three C runs and zero D runs. A and D isolate the root wording with the
@@ -46,15 +54,20 @@ Each solver used a fresh GPT-6.2 Sol thread at low effort. A separate, fresh
 GPT-6.2 Astra thread at low effort graded two criteria from anonymous Git
 state changes and operation records. Eight probes inspected the real Git
 results. The verifier reconciled 264 tool calls with the transcripts and
-checked the exact input to every judge. The host reported zero ambient
-instruction sources. The public packets preserve revision equality through
+checked every judge's anonymous user message. The original traces recorded
+incoming events. Their root and catalog evidence comes from the runner. New
+traces also record a digest of the outgoing startup instructions and tool
+definitions. The host reported zero ambient instruction sources.
+The public packets preserve revision equality through
 aliases and omit branch names, hashes, file reads and solver notes.
 [Blind packets and tool receipts](evidence/cleanup-artifacts.jsonl) · [Verifier](cleanup_eval.py)
 
 The twelve trials cover one cleanup task through a restricted Git interface
 and predate the new read-only baseline preflight. Before deleting a worktree
-or either ref, the skill uses the helper to check the local head, worktree
-identity and status, including ignored files. Git regression tests cover it.
+or either ref, the skill checks the local head, worktree identity and status,
+including ignored files and edits hidden by Git index flags. It checks that
+the worktree is gone before deleting either ref. Git regression tests cover
+both steps.
 [Preflight](../../skills/baseline/scripts/check_worktree.py) · [Regression tests](../../tests/test_baseline_worktree.py)
 
 ## Inventory
@@ -239,8 +252,8 @@ and the sandbox limits each file and process.
 python -B experiments/instruction-ablation/run.py SCRATCH --jobs 6
 python -B experiments/instruction-ablation/grade.py SCRATCH --jobs 5
 python -B experiments/instruction-ablation/evidence.py SCRATCH OUTPUT
-python -B experiments/instruction-ablation/inventory.py INVENTORY
-python -B experiments/instruction-ablation/inventory.py DELTA --revision a21dcb6 --delta-from cd8c009
+python -B experiments/instruction-ablation/inventory.py INVENTORY --historical-scope
+python -B experiments/instruction-ablation/inventory.py DELTA --historical-scope --revision a21dcb6 --delta-from cd8c009
 python -B experiments/instruction-ablation/inventory.py STRUCTURED --structured-only --revision 73ecef3
 python -B experiments/instruction-ablation/replay_holdouts.py HOLDOUTS.json
 python -B experiments/instruction-ablation/cleanup_eval.py solve CLEANUP --jobs 3

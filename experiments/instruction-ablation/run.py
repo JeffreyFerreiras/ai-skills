@@ -37,8 +37,8 @@ def source_files(revision=SPEC["source"]):
         return {item.name: archive.extractfile(item).read() for item in archive if item.isfile()}
 
 
-def visible_paths(paths, condition):
-    return {path for path in paths if condition == "A" or not surface(path) or path == "AGENTS.md"
+def visible_paths(paths, condition, *, structured=False):
+    return {path for path in paths if condition == "A" or not surface(path, structured=structured) or path == "AGENTS.md"
             or (condition == "B" and domain(path, SPEC["domain_paths"]))}
 
 
@@ -91,12 +91,7 @@ def dump(path, value):
     pending.replace(path)
 
 
-def solve(directory, case, tree, isolated):
-    task = SPEC["tasks"][case["task"]]
-    repo = directory / "repo"
-    receipts = directory / "tool-receipts.jsonl"
-    receipts.touch()
-    seen = set()
+def trial_guidance(repo, tree, condition, task):
     catalog = []
     for path in sorted(tree):
         if re.fullmatch(r"skills/[^/]+/SKILL\.md", path):
@@ -106,7 +101,24 @@ def solve(directory, case, tree, isolated):
                 raise ValueError(f"Missing frontmatter: {path}")
             summary = yaml.safe_load(frontmatter.group(1))["description"]
             catalog.append(f"{path}: {summary.strip()}")
-    root = root_guidance((repo / "AGENTS.md").read_bytes(), case["condition"])
+    root = root_guidance((repo / "AGENTS.md").read_bytes(), condition)
+    catalog_text = "\n".join(catalog)
+    instructions = (
+        "Use list_paths, read_file and write_file to work on the snapshot. The runner applies your writes "
+        "and runs verification after you finish. Do not use outside files or ask for additional input. "
+        "Only edit " + ", ".join(task["editable"]) + ".\n\n"
+        + root.decode() + "\n\nAvailable skill entrypoints (open as relevant)\n" + catalog_text
+    )
+    return root, catalog, instructions
+
+
+def solve(directory, case, tree, isolated):
+    task = SPEC["tasks"][case["task"]]
+    repo = directory / "repo"
+    receipts = directory / "tool-receipts.jsonl"
+    receipts.touch()
+    seen = set()
+    root, catalog, instructions = trial_guidance(repo, tree, case["condition"], task)
     catalog_text = "\n".join(catalog)
     dump(directory / "injection.json", {"root_sha256": sha(root), "root_bytes": len(root),
          "catalog_sha256": sha(catalog_text.encode()), "catalog_bytes": len(catalog_text.encode()),
@@ -146,12 +158,6 @@ def solve(directory, case, tree, isolated):
             log.write(json.dumps(receipt, ensure_ascii=False) + "\n")
         return result
 
-    instructions = (
-        "Use list_paths, read_file and write_file to work on the snapshot. The runner applies your writes "
-        "and runs verification after you finish. Do not use outside files or ask for additional input. "
-        "Only edit " + ", ".join(task["editable"]) + ".\n\n"
-        + root.decode() + "\n\nAvailable skill entrypoints (open as relevant)\n" + catalog_text
-    )
     note, usage = run_model(isolated, SPEC["solver"], instructions, task["prompt"],
                             directory / "solver.jsonl", TOOLS, call)
     raw = git(repo, "diff", "--no-ext-diff", "--no-color", "--no-renames", "--", *task["editable"])
@@ -166,7 +172,7 @@ def run(output, jobs):
     isolated = output / "adapter"
     isolated.mkdir()
     files = source_files()
-    common = {path for path in files if not surface(path)}
+    common = {path for path in files if not surface(path, structured=False)}
     cases = [
         {"condition": condition, "task": task, "replicate": number, "id": uuid.uuid4().hex[:12]}
         for condition in SPEC["conditions"] for task in SPEC["tasks"]
@@ -195,9 +201,9 @@ def run(output, jobs):
         case["start_commit"] = git(directory / "repo", "rev-parse", "HEAD").decode().strip()
         pending.append((directory, case, view, isolated))
     dump(output / "private-map.json", cases)
-    dump(output / "isolation.json", {"visibility": "overlay-v2", "common_files": len(common),
+    dump(output / "isolation.json", {"visibility": "overlay-v3", "common_files": len(common),
          "committed_files": {condition: len(full_tree) for condition in views}, "in_scope_files": {
-         condition: sorted(path for path in view if surface(path)) for condition, view in views.items()}})
+         condition: sorted(path for path in view if surface(path, structured=False)) for condition, view in views.items()}})
     failed = False
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = {pool.submit(solve, *item): item[0] for item in pending}

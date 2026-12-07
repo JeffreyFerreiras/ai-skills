@@ -138,7 +138,7 @@ def classify(directory, adapter, number, batch):
     raise failure
 
 
-def inventory(directory, jobs, revision, delta_from, structured_only=False):
+def inventory(directory, jobs, revision, delta_from, structured_only=False, historical_scope=False):
     directory.mkdir(exist_ok=True)
     if any((directory / name).exists() for name in ("files.csv", "claims.csv")):
         raise FileExistsError("Choose a new inventory directory to preserve the existing results")
@@ -148,7 +148,7 @@ def inventory(directory, jobs, revision, delta_from, structured_only=False):
     copies = defaultdict(list)
     previous = source_files(delta_from) if delta_from else {}
     for path, blob in sorted(source_files(revision).items()):
-        kind = surface(path)
+        kind = surface(path, structured=not historical_scope)
         if kind is None or previous.get(path) == blob or (structured_only and kind != "structured-resource"):
             continue
         text = blob.decode("utf-8-sig")
@@ -193,6 +193,8 @@ if __name__ == "__main__":
     parser.add_argument("--jobs", type=int, default=5)
     parser.add_argument("--revision", default=SPEC["source"])
     parser.add_argument("--delta-from")
-    parser.add_argument("--structured-only", action="store_true", help="Inventory prose in product JSON resources")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--structured-only", action="store_true", help="Inventory prose in product JSON resources")
+    scope.add_argument("--historical-scope", action="store_true", help="Use the original Markdown and bundling study's inventory surface")
     args = parser.parse_args()
-    inventory(args.output.resolve(), args.jobs, args.revision, args.delta_from, args.structured_only)
+    inventory(args.output.resolve(), args.jobs, args.revision, args.delta_from, args.structured_only, args.historical_scope)
