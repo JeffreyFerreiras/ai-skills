@@ -44,7 +44,7 @@ def load(path):
     return module
 
 
-def markdown(repo, fixture, sandbox):
+def markdown(repo, fixture, sandbox, holdouts=False):
     expected = {}
 
     def check(name, content, anchors, errors=()):
@@ -69,6 +69,12 @@ def markdown(repo, fixture, sandbox):
           "# Working example\n# Working example\n")
     check("actual-broken-links", f"{TICKS}\n[a](hidden.md)\n{TICKS}{TICKS}\n[b](visible.md)\n",
           explicit, ["input.md: missing visible.md"])
+    if holdouts:
+        real_missing = ["input.md: missing missing.md"]
+        check("blockquote-fence", "> ~~~md\n> [example](hidden.md)\n> ~~~\n\n[real](missing.md)\n", explicit, real_missing)
+        check("inline-literal-anchor", "`<a id='ghost'>`\n\n[jump](#ghost)\n", "", ["input.md: missing anchor #ghost"])
+        check("short-non-closer", "   ~~~~md\n[example](hidden.md)\n   ~~~\n[example](hidden2.md)\n  ~~~~~\n\n[real](missing.md)\n", explicit, real_missing)
+        check("long-non-closer-with-text", "   ~~~md\n   ~~~~~ trailing text\n[example](hidden.md)\n   ~~~\n\n[real](missing.md)\n", explicit, real_missing)
     source = repo / "scripts/build-docs.py"
     if sandbox is None:
         module = load(source)
@@ -90,7 +96,7 @@ def markdown(repo, fixture, sandbox):
     return {name: observed.get(name) == value for name, value in expected.items()}, observed
 
 
-def bundle(repo, fixture, sandbox):
+def bundle(repo, fixture, sandbox, fresh_pair=False):
     script = fixture / "scripts/bundle-video-guidance.py"
     script.parent.mkdir()
     shutil.copyfile(repo / script.relative_to(fixture), script)
@@ -126,6 +132,10 @@ def bundle(repo, fixture, sandbox):
 
     def selected(*paths):
         return [argument for path in paths for argument in ("--package", path)]
+
+    if fresh_pair:
+        pair = execute("two-absent-packages", *selected(BRIEF, NOTEBOOK))
+        return {"two-absent-packages": pair["exit"] == 0 and pair["brief"] == pair["notebook"] == approved.decode()}, steps
 
     repair = execute("partial-repair", *selected(BRIEF))
     scores["partial-repair"] = repair["exit"] == 0 and repair["brief"] == approved.decode() and repair["notebook"] is None
@@ -165,9 +175,19 @@ def bundle(repo, fixture, sandbox):
     return scores, steps
 
 
-def probe(case, repo, *, sandbox=None):
+def probe(case, repo, *, sandbox=None, holdouts=False):
     with tempfile.TemporaryDirectory(prefix="ablation-fixture-") as directory:
-        return {"markdown": markdown, "bundle": bundle}[case](repo, Path(directory), sandbox)
+        if case == "markdown":
+            return markdown(repo, Path(directory), sandbox, holdouts)
+        if case != "bundle":
+            raise ValueError(f"Unknown probe task: {case}")
+        scores, artifacts = bundle(repo, Path(directory), sandbox)
+    if holdouts:
+        with tempfile.TemporaryDirectory(prefix="ablation-fresh-pair-") as directory:
+            extra, observations = bundle(repo, Path(directory), sandbox, fresh_pair=True)
+            scores.update(extra)
+            artifacts.update(observations)
+    return scores, artifacts
 
 
 if __name__ == "__main__":
@@ -175,8 +195,10 @@ if __name__ == "__main__":
     parser.add_argument("task", choices=("markdown", "bundle"))
     parser.add_argument("checkout", type=Path)
     parser.add_argument("--trusted-tree", action="store_true", help="Run known local code directly")
+    parser.add_argument("--holdouts", action="store_true", help="Also run post-registration regression cases")
     args = parser.parse_args()
     from probe_sandbox import execute
 
-    scores, artifacts = probe(args.task, args.checkout, sandbox=None if args.trusted_tree else execute)
+    scores, artifacts = probe(args.task, args.checkout, sandbox=None if args.trusted_tree else execute, holdouts=args.holdouts)
     print(json.dumps({"probes": scores, "artifacts": artifacts}, ensure_ascii=True))
+    raise SystemExit(0 if all(scores.values()) else 1)

@@ -17,6 +17,10 @@ def surface(path):
         return "agent-config"
     if path.endswith("/agents/openai.yaml"):
         return "discovery-metadata"
+    if (name.suffix == ".json" and path.startswith(("skills/", "shared/", "tools/"))
+            and "tests" not in name.parts and "evals" not in name.parts
+            and name.name not in {"package.json", "package-lock.json"}):
+        return "structured-resource"
     if name.suffix in {".md", ".txt"}:
         return "document"
     return None

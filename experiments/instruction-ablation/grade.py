@@ -9,6 +9,7 @@ import statistics
 import tempfile
 
 from client import run_model
+from matrix import checked_total, validate_matrix
 from probe_sandbox import execute
 from probes import UnsafeFixture, probe
 from run import SPEC, dump, git, sha
@@ -63,32 +64,53 @@ def grade(directory, case, blind_path, isolated):
          "executed_diff_sha256": sha(raw_diff)})
 
 
-def summarize(output):
+def case_manifest(output):
+    cases = json.loads((output / "private-map.json").read_text(encoding="utf-8"))
+    validate_matrix(cases, SPEC["conditions"], SPEC["tasks"], SPEC["replicates_per_task_and_condition"])
+    return cases
+
+
+def scorecard(output):
     rows = []
-    for case in json.loads((output / "private-map.json").read_text(encoding="utf-8")):
+    for case in case_manifest(output):
         directory = output / case["id"]
-        if not (directory / "score.json").exists():
-            rows.append({**case, "invalid": True})
-            continue
-        rows.append({**case, **json.loads((directory / "score.json").read_text(encoding="utf-8"))})
+        score = json.loads((directory / "score.json").read_text(encoding="utf-8"))
+        task = SPEC["tasks"][case["task"]]
+        total = checked_total(score["probes"], task["probes"], score["judge"], task["judge"])
+        if type(score["total"]) is not int or score["total"] != total or case.keys() & score.keys():
+            raise ValueError(f"Score or trial identity mismatch for {case['id']}")
+        if (score["executed_diff_sha256"] != sha((directory / "candidate.diff").read_bytes()) or
+                score["blind_sha256"] != sha((output / "blind" / (case["id"] + ".json")).read_bytes())):
+            raise ValueError(f"Scored artifacts changed for {case['id']}")
+        rows.append({**case, **score})
     medians = {}
-    winner = None
-    if all("total" in row for row in rows):
-        for name in "ABC":
-            scores = [statistics.mean(row["total"] for row in rows
-                      if row["condition"] == name and row["replicate"] == number)
-                      for number in range(1, SPEC["replicates_per_task_and_condition"] + 1)]
-            medians[name] = statistics.median(scores)
-        winner = "C"
-        for name in ("B", "A"):
-            if medians[name] >= medians[winner] + 2:
-                winner = name
-    dump(output / "scorecard.json", {"medians": medians, "winner": winner, "runs": rows})
-    return winner is not None
+    for name in SPEC["conditions"]:
+        scores = [statistics.mean(row["total"] for row in rows
+                  if row["condition"] == name and row["replicate"] == number)
+                  for number in range(1, SPEC["replicates_per_task_and_condition"] + 1)]
+        medians[name] = statistics.median(scores)
+    winner = "C"
+    for name in ("B", "A"):
+        if medians[name] >= medians[winner] + 2:
+            winner = name
+    return {"medians": medians, "winner": winner, "runs": rows}
+
+
+def summarize(output):
+    try:
+        score = scorecard(output)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        dump(output / "scorecard.json", {"winner": None, "medians": {}, "runs": [], "error": str(error)})
+        return False
+    dump(output / "scorecard.json", score)
+    return True
 
 
 def run(output, jobs):
-    cases = json.loads((output / "private-map.json").read_text(encoding="utf-8"))
+    try:
+        cases = case_manifest(output)
+    except (OSError, ValueError, KeyError, TypeError):
+        return summarize(output)
     blind = output / "blind"
     blind.mkdir(exist_ok=True)
     with ThreadPoolExecutor(max_workers=jobs) as pool:

@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 import statistics
 
-from run import SPEC, dump, git, sha, source_files
+from grade import scorecard
+from run import SPEC, dump, git, root_guidance, sha, source_files, visible_paths
 
 
 def read_jsonl(path):
@@ -36,7 +37,8 @@ def supporting_files(output):
             writer.writerow([path, len(blob), sha(blob), purpose])
 
 
-def verify_run(directory, available):
+def verify_run(directory, available, row, overlay, threads, packet):
+    condition = row["condition"]
     case = json.loads((directory / "solver-result.json").read_text(encoding="utf-8"))
     injected = json.loads((directory / "injection.json").read_text(encoding="utf-8"))
     events = read_jsonl(directory / "solver.jsonl")
@@ -50,10 +52,19 @@ def verify_run(directory, available):
     assert all(event["params"]["item"]["type"] in {"agentMessage", "userMessage", "reasoning", "plan", "dynamicToolCall"}
                for event in events if event.get("method") == "item/completed")
     receipts = read_jsonl(directory / "tool-receipts.jsonl")
+    completed = [e["params"]["item"] for e in events if e.get("method") == "item/completed"]
+    replies = [item for item in completed if item["type"] == "dynamicToolCall"]
+    assert [item["content"][0]["text"] for item in completed if item["type"] == "userMessage"] == [SPEC["tasks"][row["task"]]["prompt"]]
     opened = set()
     writes = {}
-    for tool, receipt in zip(tools, receipts, strict=True):
-        assert tool["tool"] == receipt["tool"]
+    root = git(directory / "repo", "show", "HEAD:AGENTS.md")
+    if overlay:
+        root = root_guidance(root, condition)
+    for tool, receipt, reply in zip(tools, receipts, replies, strict=True):
+        assert tool["tool"] == receipt["tool"] == reply["tool"]
+        assert tool["arguments"] == reply["arguments"] and receipt["success"] == reply["success"]
+        if reply["success"]:
+            assert receipt["sha256"] == sha(reply["contentItems"][0]["text"].encode())
         assert receipt["selector"] == {key: value for key, value in tool["arguments"].items() if key != "text"}
         assert tool["arguments"].get("path") == receipt["path"]
         if receipt["tool"] == "write_file" and receipt["success"]:
@@ -70,17 +81,28 @@ def verify_run(directory, available):
                           (("start", 1), ("end", None)))
             blob = writes.get(path)
             if blob is None:
-                blob = git(directory / "repo", "show", f"HEAD:{path}")
+                blob = root if path == "AGENTS.md" else git(directory / "repo", "show", f"HEAD:{path}")
             content = "".join(blob.decode().splitlines(keepends=True)[start - 1:end])
             assert receipt["sha256"] == sha(content.encode()), path
             opened.add(path)
     assert sorted(opened) == case["read_paths"]
     assert case["candidate_sha256"] == sha((directory / "candidate.diff").read_bytes())
-    assert injected["root_sha256"] == sha(git(directory / "repo", "show", "HEAD:AGENTS.md"))
+    assert injected["root_sha256"] == sha(root)
     judge_events = read_jsonl(directory / "judge.jsonl")
+    for trace in (events, judge_events):
+        assert [e["params"]["turn"]["status"] for e in trace if e.get("method") == "turn/completed"] == ["completed"]
     judge_start = next(event["result"] for event in judge_events if event.get("id") == 2)
     assert judge_start["model"] == SPEC["judge"]["model"]
     assert not judge_start["instructionSources"]
+    assert judge_start["thread"]["ephemeral"] and judge_start["thread"]["environments"] == []
+    assert any(e.get("method") == "thread/settings/updated" and e["params"]["threadSettings"]["effort"] == SPEC["judge"]["effort"] for e in judge_events)
+    for details in (startup, judge_start):
+        thread = details["thread"]["id"]
+        assert thread not in threads
+        threads.add(thread)
+    judged = [e["params"]["item"] for e in judge_events if e.get("method") == "item/completed"]
+    assert [json.loads(i["content"][0]["text"]) for i in judged if i["type"] == "userMessage"] == [packet]
+    assert json.loads(next(i["text"] for i in reversed(judged) if i["type"] == "agentMessage")) == row["judge"]
     assert not any(event.get("method") == "item/tool/call" for event in judge_events)
     first = next(event["params"]["tokenUsage"]["total"]["inputTokens"]
                  for event in events if event.get("method") == "thread/tokenUsage/updated")
@@ -88,29 +110,36 @@ def verify_run(directory, available):
 
 
 def export(source, output):
+    if not __debug__:
+        raise RuntimeError("Run with Python assertions enabled to verify the archived transcript checks")
+    score = scorecard(source)
+    if score != json.loads((source / "scorecard.json").read_text(encoding="utf-8")):
+        raise ValueError("Scorecard differs from the complete set of registered scores")
     output.mkdir(exist_ok=True)
     supporting_files(output)
-    score = json.loads((source / "scorecard.json").read_text(encoding="utf-8"))
     isolation = json.loads((source / "isolation.json").read_text(encoding="utf-8"))
+    overlay = isolation.get("visibility") == "overlay-v2"
     exposure = {condition: {} for condition in "ABC"}
     assert score["winner"] in exposure
     runs = sorted(score["runs"], key=lambda row: (row["condition"], row["task"], row["replicate"]))
     packets = {}
+    threads = set()
     with (output / "tool-receipts.jsonl").open("w", encoding="utf-8") as tool_log:
         for row in runs:
             directory = source / row["id"]
             available = {path for path in git(directory / "repo", "ls-tree", "-rz", "--name-only", "HEAD")
                          .decode().split("\0") if path}
-            opened, injected, total, first, calls = verify_run(directory, available)
+            if overlay:
+                available = visible_paths(available, row["condition"])
+            blinded_path = source / "blind" / (row["id"] + ".json")
+            packet = json.loads(blinded_path.read_text(encoding="utf-8"))
+            opened, injected, total, first, calls = verify_run(directory, available, row, overlay, threads, packet)
             row.update({"input_tokens": total, "first_input_tokens": first, "tool_calls": calls,
                         "opened": sorted(opened), "injected": injected})
             per_condition = exposure[row["condition"]]
             for path in opened:
                 per_condition[path] = per_condition.get(path, 0) + 1
-            blinded_path = source / "blind" / (row["id"] + ".json")
-            assert sha(blinded_path.read_bytes()) == row["blind_sha256"]
-            assert row["executed_diff_sha256"] == sha((directory / "candidate.diff").read_bytes())
-            packets[row["id"]] = json.loads(blinded_path.read_text(encoding="utf-8"))
+            packets[row["id"]] = packet
             for receipt in read_jsonl(directory / "tool-receipts.jsonl"):
                 tool_log.write(json.dumps({"id": row["id"], **receipt}, ensure_ascii=False) + "\n")
     with (output / "blind.jsonl").open("w", encoding="utf-8") as blind:

@@ -9,6 +9,7 @@ from pathlib import Path
 import random
 import re
 import subprocess
+import sys
 import tarfile
 import uuid
 
@@ -36,14 +37,18 @@ def source_files(revision=SPEC["source"]):
         return {item.name: archive.extractfile(item).read() for item in archive if item.isfile()}
 
 
-def snapshot(root, files, condition):
+def visible_paths(paths, condition):
+    return {path for path in paths if condition == "A" or not surface(path) or path == "AGENTS.md"
+            or (condition == "B" and domain(path, SPEC["domain_paths"]))}
+
+
+def root_guidance(original, condition):
+    return original if condition == "A" else SPEC["minimal_root"].encode()
+
+
+def snapshot(root, files):
     root.mkdir()
     for path, data in files.items():
-        if surface(path) and condition != "A":
-            if path == "AGENTS.md":
-                data = SPEC["minimal_root"].encode()
-            elif condition == "C" or not domain(path, SPEC["domain_paths"]):
-                continue
         target = root / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
@@ -51,7 +56,8 @@ def snapshot(root, files, condition):
     git(root, "add", "--force", "--all")
     git(root, "-c", "user.name=Evaluation", "-c", "user.email=eval@invalid", "commit", "-qm", "Input")
     listing = git(root, "ls-tree", "-rz", "HEAD").decode().split("\0")
-    assert not git(root, "status", "--porcelain")
+    if git(root, "status", "--porcelain"):
+        raise ValueError("Dirty starting checkout")
     return dict((path, metadata) for metadata, path in (line.split("\t", 1) for line in listing if line))
 
 
@@ -100,7 +106,7 @@ def solve(directory, case, tree, isolated):
                 raise ValueError(f"Missing frontmatter: {path}")
             summary = yaml.safe_load(frontmatter.group(1))["description"]
             catalog.append(f"{path}: {summary.strip()}")
-    root = (repo / "AGENTS.md").read_bytes()
+    root = root_guidance((repo / "AGENTS.md").read_bytes(), case["condition"])
     catalog_text = "\n".join(catalog)
     dump(directory / "injection.json", {"root_sha256": sha(root), "root_bytes": len(root),
          "catalog_sha256": sha(catalog_text.encode()), "catalog_bytes": len(catalog_text.encode()),
@@ -114,7 +120,7 @@ def solve(directory, case, tree, isolated):
             elif name == "read_file":
                 if path not in tree or path.startswith("tests/behavioral/") or path.endswith("/expected-findings.json"):
                     raise ValueError("Path unavailable")
-                data = (repo / path).read_bytes()
+                data = root if path == "AGENTS.md" else (repo / path).read_bytes()
                 lines = data.decode("utf-8").splitlines(keepends=True)
                 start, end = args.get("start", 1), args.get("end", len(lines))
                 content = "".join(lines[start - 1:end])
@@ -168,25 +174,30 @@ def run(output, jobs):
     ]
     random.Random(SPEC["order_seed"]).shuffle(cases)
     dump(output / "private-map.json", cases)
-    tree_by_condition = {}
+    full_tree = None
+    source_tree = git(ROOT, "rev-parse", SPEC["source"] + "^{tree}").strip()
+    views = {}
     pending = []
     for case in cases:
         directory = output / case["id"]
         directory.mkdir()
-        tree = snapshot(directory / "repo", files, case["condition"])
-        expected = {path for path in files if path in common or case["condition"] == "A"
-                    or path == "AGENTS.md"
-                    or (case["condition"] == "B" and domain(path, SPEC["domain_paths"]))}
-        assert expected == tree.keys()
-        assert tree_by_condition.setdefault(case["condition"], tree) == tree
+        repo = directory / "repo"
+        tree = snapshot(repo, files)
+        if full_tree is None:
+            full_tree = tree
+        if files.keys() != tree.keys() or tree != full_tree or git(repo, "rev-parse", "HEAD^{tree}").strip() != source_tree:
+            raise ValueError("Trial Git trees must match the complete registered source tree")
+        for script in ("build-docs.py", "bundle-video-guidance.py"):
+            subprocess.run([sys.executable, "-B", str(repo / "scripts" / script), "--check"],
+                           cwd=repo, check=True, capture_output=True)
+        view = visible_paths(tree, case["condition"])
+        views[case["condition"]] = view
         case["start_commit"] = git(directory / "repo", "rev-parse", "HEAD").decode().strip()
-        pending.append((directory, case, tree, isolated))
-    assert all({path: tree[path] for path in common}
-               == {path: tree_by_condition["A"][path] for path in common} for tree in tree_by_condition.values())
+        pending.append((directory, case, view, isolated))
     dump(output / "private-map.json", cases)
-    dump(output / "isolation.json", {"common_files": len(common), "committed_files": {
-         condition: len(tree) for condition, tree in tree_by_condition.items()}, "in_scope_files": {
-         condition: sorted(path for path in tree if surface(path)) for condition, tree in tree_by_condition.items()}})
+    dump(output / "isolation.json", {"visibility": "overlay-v2", "common_files": len(common),
+         "committed_files": {condition: len(full_tree) for condition in views}, "in_scope_files": {
+         condition: sorted(path for path in view if surface(path)) for condition, view in views.items()}})
     failed = False
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = {pool.submit(solve, *item): item[0] for item in pending}

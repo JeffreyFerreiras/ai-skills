@@ -2,6 +2,7 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from collections import defaultdict
 import csv
 import json
 from pathlib import Path
@@ -92,6 +93,22 @@ def write_csv(path, rows, fieldnames):
         writer.writerows(rows)
 
 
+def json_claims(value, pointer="", field=""):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            escaped = key.replace("~", "~0").replace("/", "~1")
+            yield from json_claims(child, f"{pointer}/{escaped}", key)
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            yield from json_claims(child, f"{pointer}/{index}", field)
+    elif isinstance(value, str) and value.strip() and (
+        len(value.split()) > 1 or field in {"guardrails", "prompt", "instructions", "cues", "avoid_when"}
+    ):
+        for claim in re.split(r"(?<=[.!?])\s+(?=[A-Z`])", value.strip()):
+            # JSON pointers locate even minified or escaped multiline values.
+            yield "", "", pointer, claim, None
+
+
 def classify(directory, adapter, number, batch):
     keys = [f"u{index}" for index in range(len(batch))]
     schema = {"type": "object", "required": keys, "additionalProperties": False,
@@ -121,43 +138,51 @@ def classify(directory, adapter, number, batch):
     raise failure
 
 
-def inventory(directory, jobs, revision, delta_from):
+def inventory(directory, jobs, revision, delta_from, structured_only=False):
     directory.mkdir(exist_ok=True)
+    if any((directory / name).exists() for name in ("files.csv", "claims.csv")):
+        raise FileExistsError("Choose a new inventory directory to preserve the existing results")
     adapter = directory / "adapter"
     adapter.mkdir(exist_ok=True)
     files, all_claims, pending = [], [], []
+    copies = defaultdict(list)
     previous = source_files(delta_from) if delta_from else {}
     for path, blob in sorted(source_files(revision).items()):
         kind = surface(path)
-        if kind is None or previous.get(path) == blob:
+        if kind is None or previous.get(path) == blob or (structured_only and kind != "structured-resource"):
             continue
-        indexed = list(claims(blob.decode("utf-8-sig")))
-        files.append({"path": path, "bytes": len(blob), "kind": kind, "sha256": sha(blob), "units": len(indexed)})
+        text = blob.decode("utf-8-sig")
+        digest = sha(blob)
+        indexed = list(json_claims(json.loads(text)) if kind == "structured-resource" else claims(text))
+        files.append({"path": path, "bytes": len(blob), "kind": kind, "sha256": digest, "units": len(indexed)})
         for index, (start, end, section, claim, fixed) in enumerate(indexed, 1):
             row = {"path": path, "unit": index, "start": start, "end": end, "section": section,
                    "text": claim, "class": fixed}
             all_claims.append(row)
             if fixed is None:
-                pending.append(row)
-    write_csv(directory / "files.csv", files, ["path", "bytes", "kind", "sha256", "units"])
+                # Identical packaged JSON copies expose the same text at the same pointer.
+                key = (digest if kind == "structured-resource" else path, index)
+                if not copies[key]:
+                    pending.append((row, key))
+                copies[key].append(row)
     batches = [pending[index:index + 80] for index in range(0, len(pending), 80)]
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        futures = {pool.submit(classify, directory, adapter, index, batch): (index, batch)
+        futures = {pool.submit(classify, directory, adapter, index, [row for row, _ in batch]): (index, batch)
                    for index, batch in enumerate(batches)}
         for future in as_completed(futures):
             index, batch = futures[future]
-            try:
-                labels = future.result()
-            except Exception as error:
-                print("Inventory batch", index, "failed", repr(error), flush=True)
-            else:
-                for row, label in zip(batch, labels, strict=True):
+            for (_, key), label in zip(batch, future.result(), strict=True):
+                if label not in CLASSES:
+                    raise ValueError(f"Invalid class in batch {index}: {label!r}")
+                for row in copies[key]:
                     row["class"] = label
-                print("Inventory batch", index, "of", len(batches), flush=True)
+            print("Inventory batch", index, "of", len(batches), flush=True)
     # Each claim remains locatable and identifiable without copying the audited text.
     for row in all_claims:
         row["text_sha256"] = sha(row.pop("text").encode())
-        row["class"] = row["class"] or "UNCLASSIFIED"
+        if row["class"] not in CLASSES:
+            raise ValueError(f"Unclassified unit: {row['path']}#{row['unit']}")
+    write_csv(directory / "files.csv", files, ["path", "bytes", "kind", "sha256", "units"])
     write_csv(directory / "claims.csv", all_claims,
               ["path", "unit", "start", "end", "section", "class", "text_sha256"])
 
@@ -168,5 +193,6 @@ if __name__ == "__main__":
     parser.add_argument("--jobs", type=int, default=5)
     parser.add_argument("--revision", default=SPEC["source"])
     parser.add_argument("--delta-from")
+    parser.add_argument("--structured-only", action="store_true", help="Inventory prose in product JSON resources")
     args = parser.parse_args()
-    inventory(args.output.resolve(), args.jobs, args.revision, args.delta_from)
+    inventory(args.output.resolve(), args.jobs, args.revision, args.delta_from, args.structured_only)

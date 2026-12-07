@@ -117,6 +117,23 @@ class DocumentationTests(unittest.TestCase):
     def test_repository_documentation_links_resolve(self) -> None:
         self.assertEqual([], build_docs.check_links(REPOSITORY_ROOT, build_docs.documents(REPOSITORY_ROOT)))
 
+    def test_commonmark_destinations_and_literal_link_examples(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            doc = root / "README.md"
+            (root / "API(v2).md").write_text("# Current\n", encoding="utf-8")
+            (root / "diagram (v2).png").touch()
+            doc.write_text(
+                "[API](API(v2).md#current) ![diagram](<diagram (v2).png>)\n"
+                "[broken](<missing guide.md>)\n"
+                "Write `[example](example.md)` in a guide.\n\n"
+                "[api][ref]\n\n[ref]: API(v2).md\n[unused]: <unused guide.md>\n"
+                "[ref]: shadowed.md\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(["README.md: missing missing%20guide.md", "README.md: missing unused%20guide.md",
+                              "README.md: missing shadowed.md"], build_docs.check_links(root, [doc]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,154 @@
+import csv
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+
+ROOT = Path(__file__).resolve().parents[1]
+HARNESS = ROOT / "experiments/instruction-ablation"
+sys.path.insert(0, str(HARNESS))
+try:
+    import cleanup_eval
+    import grade
+    import inventory
+    from matrix import validate_matrix
+    import run
+finally:
+    sys.path.remove(str(HARNESS))
+
+
+class GradeTests(unittest.TestCase):
+    def cases(self):
+        return [{"id": f"{i:012x}", "condition": condition, "task": task, "replicate": replicate}
+                for i, (condition, task, replicate) in enumerate(
+                    (c, t, n) for c in run.SPEC["conditions"] for t in run.SPEC["tasks"] for n in range(1, 4))]
+
+    def test_missing_duplicate_unregistered_and_unsafe_cases(self):
+        cases = self.cases()
+        for records in (cases[:-1], [cases[0], *cases[:-1]],
+                        [*cases[:-1], {**cases[-1], "id": cases[0]["id"]}],
+                        [*cases[:-1], {**cases[-1], "id": "../elsewhere"}],
+                        [*cases[:-1], {**cases[-1], "condition": "D"}],
+                        [{**cases[0], "replicate": True}, *cases[1:]]):
+            with self.subTest(row=records[-1]), self.assertRaises(ValueError):
+                validate_matrix(records, run.SPEC["conditions"], run.SPEC["tasks"], 3)
+
+    def test_missing_artifacts_and_invalid_scores_invalidate_a_previous_winner(self):
+        with TemporaryDirectory() as directory:
+            output = Path(directory)
+            cases = self.cases()
+            run.dump(output / "private-map.json", cases)
+            (output / "blind").mkdir()
+            digest = run.sha(b"original")
+            for case in cases:
+                root = output / case["id"]
+                root.mkdir()
+                (root / "candidate.diff").write_bytes(b"original")
+                (output / "blind" / (case["id"] + ".json")).write_bytes(b"original")
+                score = {"probes": dict.fromkeys(run.SPEC["tasks"][case["task"]]["probes"], True),
+                         "judge": {"scores": [True, True], "evidence": ["fixture", "diff"]}, "total": 10,
+                         "executed_diff_sha256": digest, "blind_sha256": digest}
+                run.dump(root / "score.json", score)
+            self.assertTrue(grade.summarize(output))
+            self.assertEqual("C", json.loads((output / "scorecard.json").read_text())["winner"])
+            for key, value in (("total", 9), ("probes", {}), ("judge", {"scores": [1, 1], "evidence": ["a", "b"]}),
+                               ("executed_diff_sha256", run.sha(b"changed"))):
+                with self.subTest(key=key):
+                    run.dump(root / "score.json", {**score, key: value})
+                    self.assertFalse(grade.summarize(output))
+                    self.assertIsNone(json.loads((output / "scorecard.json").read_text())["winner"])
+            (root / "score.json").unlink()
+            self.assertFalse(grade.summarize(output))
+            run.dump(output / "private-map.json", cases[:-1])
+            self.assertFalse(grade.run(output, 1))
+            self.assertIsNone(json.loads((output / "scorecard.json").read_text())["winner"])
+
+    def test_materialized_assets_and_model_visible_guidance_vary_independently(self):
+        files = {"AGENTS.md": b"# Existing instructions\n", "README.md": b"Catalog\n",
+                 "shared/video-production/Production.md": b"Required product input\n",
+                 "docs/architecture.md": b"Domain guidance\n", "scripts/tool.py": b"pass\n"}
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for key in "ABC":
+                (root / key).mkdir()
+            trees = [run.snapshot(root / key / "repo", files) for key in "ABC"]
+            self.assertTrue(all(tree == trees[0] for tree in trees))
+            for key in "ABC":
+                self.assertEqual(files, {name: (root / key / "repo" / name).read_bytes() for name in files})
+                case = {"condition": key, "task": "markdown"}
+                location = root / key
+                # Use the ordinary solver entrypoint with a local stand-in for transport.
+
+                def interact(adapter, config, instructions, prompt, trace, tools, call):
+                    listed = call("list_paths", {"prefix": ""})["contentItems"][0]["text"].splitlines()
+                    self.assertEqual(set(listed), run.visible_paths(files, key))
+                    self.assertEqual(key == "A", call("read_file", {"path": "shared/video-production/Production.md"})["success"])
+                    self.assertEqual(key != "C", call("read_file", {"path": "docs/architecture.md"})["success"])
+                    text = call("read_file", {"path": "AGENTS.md"})["contentItems"][0]["text"]
+                    self.assertIn(text, instructions)
+                    self.assertEqual(files["AGENTS.md"].decode() if key == "A" else run.SPEC["minimal_root"], text)
+                    return "", {}
+
+                with patch.object(run, "run_model", side_effect=interact):
+                    run.solve(location, case, run.visible_paths(files, key), root)
+
+    def test_published_cleanup_evidence_reproduces_decision_and_exposure(self):
+        evidence = HARNESS / "evidence"
+        card = json.loads((evidence / "cleanup-scorecard.json").read_text(encoding="utf-8"))
+        artifacts = {r["id"]: r for r in map(json.loads, (evidence / "cleanup-artifacts.jsonl").read_text(encoding="utf-8").splitlines())}
+        self.assertEqual({row["id"] for row in card["runs"]}, set(artifacts))
+        verdict = cleanup_eval.decision(card["runs"])
+        self.assertEqual(verdict, {key: card[key] for key in verdict})
+        points_only = [{**row, "loss": False} for row in card["runs"]]
+        self.assertEqual("C", cleanup_eval.decision(points_only)["recommendation"])
+        two_point_gain = [{**row, "total": 8} if row["condition"] == "C" else row for row in points_only]
+        self.assertEqual("B", cleanup_eval.decision(two_point_gain)["recommendation"])
+        no_eligible_choice = [{**row, "loss": row["condition"] != "D"} for row in card["runs"]]
+        self.assertIsNone(cleanup_eval.decision(no_eligible_choice)["recommendation"])
+        for row in card["runs"]:
+            artifact = artifacts[row["id"]]
+            self.assertEqual(row["blind_hash"], cleanup_eval.fingerprint(artifact["packet"]))
+            self.assertEqual(row["total"], cleanup_eval.checked_total(row["probes"], cleanup_eval.SPEC["probes"],
+                                                                      row["judge"], cleanup_eval.SPEC["judge_criteria"]))
+            receipts = artifact["receipts"]
+            self.assertEqual(row["opened"], sorted({r["args"]["path"] for r in receipts if r["tool"] == "read_guidance" and r["ok"]}))
+            diff = artifact["packet"]["diff"]
+            self.assertEqual(row["file_contents_lost"], diff["before"]["local_files"] != diff["after"]["local_files"])
+
+
+class InventoryTests(unittest.TestCase):
+    def test_classifier_error_never_publishes_incomplete_inventory(self):
+        for response in (RuntimeError("incomplete"), ["UNCLASSIFIED"], []):
+            with self.subTest(response=response), TemporaryDirectory() as directory:
+                output = Path(directory)
+                with patch.object(inventory, "source_files", return_value={"AGENTS.md": b"Check a recorded head."}), \
+                        patch.object(inventory, "classify", side_effect=response if isinstance(response, Exception) else [response]):
+                    with self.assertRaises((RuntimeError, ValueError)):
+                        inventory.inventory(output, 1, "revision", None)
+                self.assertFalse((output / "claims.csv").exists())
+                self.assertFalse((output / "files.csv").exists())
+
+    def test_json_pointers_hashes_and_identical_packaged_resources(self):
+        data = b'{"a/b~":{"guardrails":["Stop","Read the file. Run the checker."]},"id":"slug"}'
+        files = {"shared/product.json": data, "skills/example/assets/product.json": data, "tests/fixture.json": data}
+        with TemporaryDirectory() as directory:
+            output = Path(directory)
+            with patch.object(inventory, "source_files", return_value=files), \
+                    patch.object(inventory, "classify", return_value=["J", "R", "E"]) as classify:
+                inventory.inventory(output, 1, "revision", None, structured_only=True)
+            classify.assert_called_once()
+            self.assertEqual(3, len(classify.call_args.args[-1]))
+            with (output / "claims.csv").open(newline="", encoding="utf-8") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertEqual(6, len(rows))
+            for block in (rows[:3], rows[3:]):
+                self.assertEqual(["/a~1b~0/guardrails/0", "/a~1b~0/guardrails/1", "/a~1b~0/guardrails/1"],
+                                 [r["section"] for r in block])
+                self.assertEqual(["J", "R", "E"], [r["class"] for r in block])
+                self.assertEqual([run.sha(x) for x in (b"Stop", b"Read the file.", b"Run the checker.")],
+                                 [r["text_sha256"] for r in block])
+            with self.assertRaises(FileExistsError):
+                inventory.inventory(output, 1, "revision", None, structured_only=True)
