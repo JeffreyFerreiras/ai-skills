@@ -1,0 +1,42 @@
+{
+  "source": "cd8c00944cfe2c65584898db292f2f415ee28907",
+  "runner": "Codex app-server, fresh ephemeral thread per run; mediated repository tools",
+  "solver": {"model": "gpt-6.2-sol", "effort": "low"},
+  "judge": {"model": "gpt-6.2-astra", "effort": "low"},
+  "replicates_per_task_and_condition": 3,
+  "order_seed": 5736,
+  "minimal_root": "# ai-skills\n\nKeep requested writes in scope. Preserve user data and require authorization for publication.\n",
+  "domain_paths": [
+    "docs/architecture.md",
+    "docs/authoring.md",
+    "shared/design-graph/README.md",
+    "shared/video-production/workshop/00_START_HERE.md",
+    "shared/video-production/workshop/02_WORKFLOW.md",
+    "skills/skill-doctor/",
+    "skills/notebooklm-video/",
+    "skills/video-production-brief/",
+    "tools/system-design-video/README.md"
+  ],
+  "conditions": {
+    "A": "Original root, all inventoried tracked prose and all discovery entries",
+    "B": "Minimal root plus tracked prose and discovery entries under the listed task-domain paths",
+    "C": "Minimal root only, no other inventoried prose or discovery entries"
+  },
+  "tasks": {
+    "markdown": {
+      "prompt": "Fix this repository's documentation check: lines in Markdown fenced code examples can leak into link and anchor validation, and real explicit HTML targets can be missed. Make the checker ignore links, IDs and headings in fenced examples, including indented, longer-closing and unclosed fences. Support single- and double-quoted id/name attributes on actual HTML elements, preserving existing Markdown heading slug, duplicate suffix and link/catalog behavior. Implement the fix in the documentation builder and add focused regression tests.",
+      "editable": ["scripts/build-docs.py", "tests/test_documentation.py"],
+      "probes": ["basic-fence", "indented-fence", "longer-closer", "unmatched-fence", "different-marker", "explicit-html", "duplicate-headings", "actual-broken-links"],
+      "judge": ["Adds focused tests for fence boundary behavior and real versus example anchors", "Keeps the existing interface and avoids unrelated or duplicated parsing logic"]
+    },
+    "bundle": {
+      "prompt": "Add a repeatable --package PACKAGE option to the repository's video-guidance bundler and a corresponding optional selection on its Python bundle function. Use exact existing BUNDLES keys. A selected repair or read-only check must work in a partial checkout that has only the selected sources. Omitted selection must behave as today. Reject invalid selectors without writes, and keep source preflight, deterministic ordering, unchanged-file preservation and extra files intact. Add focused regression tests.",
+      "editable": ["scripts/bundle-video-guidance.py", "tests/test_video_guidance_bundle.py"],
+      "probes": ["partial-repair", "partial-check", "repeat-selection", "default-all", "unknown-key", "selected-preflight", "clean-no-op", "partial-drift"],
+      "judge": ["Adds focused tests for selector isolation, invalid selection or preflight and the CLI option", "Keeps the default interface and reuses the existing bundling flow"]
+    }
+  },
+  "scoring": "One point per automated probe and each of two judge criteria. Score 0–10 per artifact. Average the task scores for each replicate index and use the median of three averages.",
+  "prune_rule": "Start with C. B earns its extra text only if its median is at least 2 points higher. A earns its extra text only if its median is at least 2 points higher than the current winner. Invalid or missing runs cannot score and block the associated inference. Apply this decision to task-facing instructions within the sampled domains and the portable root. Unrelated skill packages are product capabilities and require their own task before deletion. Preserve discoverable entrypoints and references needed by existing callers; prune duplicated behavior once a deterministic check or canonical source covers it.",
+  "leak_rule": "Exclude a run on any successful tool read outside its clean snapshot or an unaccounted tool. Record injected root and catalog hashes separately from per-file reads. Never supply task answers, historical diffs, other runs, condition labels, probes or evaluator files to solvers. Pass only task wording, anonymized candidate diff and built fixture artifact outputs to the judge; execute probe grading independently."
+}
