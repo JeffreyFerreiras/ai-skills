@@ -111,6 +111,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [skill-doctor](skills/skill-doctor/SKILL.md) | Validate and audit a skills repository |
 | [socratic-tutor](skills/socratic-tutor/SKILL.md) | Teach, quiz, and drill with Socratic questions |
 | [software-engineering-graph](skills/software-engineering-graph/SKILL.md) | Orchestrate rigorous application delivery |
+| [suggest-next-actions](skills/suggest-next-actions/SKILL.md) | Recommend the next action for the active task |
 | [supervisor-mode](skills/supervisor-mode/SKILL.md) | Coordinate work across separate Codex chats |
 | [sync-agent-skills](skills/sync-agent-skills/SKILL.md) | Sync user-profile skills without repository copies |
 | [sync-agents-md](skills/sync-agents-md/SKILL.md) | Audit and reconcile agent instructions |
