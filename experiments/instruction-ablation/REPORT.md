@@ -1,9 +1,8 @@
 # Agent instruction audit and ablation
 
-The minimal root met the preregistered rule. All 18 runs in the corrected
-experiment scored 10/10. The local root went from 5,199 to 107 bytes. The
-original portable guidance has its own source for cross-project sync.
-[Portable guidance](../../shared/agent-instructions/portable.md)
+The minimal root met the preregistered rule. All 18 corrected runs scored
+10/10. The local root shrank from 5,199 to 107 bytes. Profile sync uses the
+original guidance at its new path. [Portable guidance](../../shared/agent-instructions/portable.md)
 
 ## Inventory
 
@@ -12,8 +11,8 @@ The tracked snapshot at `cd8c009` contained 269 in-scope files totaling
 files, 10 agent TOMLs, 3 `AGENTS.md` files and 140 other text documents.
 There were no tracked Cursor rules or discovery copies. The inventory uses
 original Git blob sizes. Each claim row records the original file, section,
-line range and unit hash. The separate support inventory covers 14 licenses,
-visual samples, manifests and structured fixtures in aggregate. [File inventory](evidence/files.csv) · [Claim inventory](evidence/claims.csv) · [Supporting files](evidence/supporting-files.csv)
+line range and unit hash. The supporting inventory lists 14 additional files.
+[File inventory](evidence/files.csv) · [Claim inventory](evidence/claims.csv) · [Supporting files](evidence/supporting-files.csv)
 
 | Classification | Units |
 | --- | ---: |
@@ -22,16 +21,15 @@ visual samples, manifests and structured fixtures in aggregate. [File inventory]
 | Irreducible judgment candidate | 6,827 |
 | Non-claim, example, evidence or generated text | 3,666 |
 
-GPT-6.2 Sol labeled the sentence and block units. A mixed unit received the
-classification most protective of its judgment content. These labels are
-triage. The removals use specific code and test evidence. Historical records,
-legal text, examples and packaged resources remain listed even when they have
-no operational claim.
+GPT-6.2 Sol labeled sentences and blocks. For mixed units, it chose the
+category that preserved the judgment involved. Code and tests supported
+the removals. The inventory includes historical records, legal text,
+examples and packaged resources.
 
-The current branch base at `a21dcb6` restores the System Design Video skill.
-It has 311 in-scope files, including 42 additions and two changed files
-relative to the experiment baseline. The supplemental inventory covers those
-44 files. The ablation remains pinned to the original three-package bundler.
+Base `a21dcb6` restores the System Design Video skill and has 311 in-scope
+files. The supplemental inventory covers 42 additions and two changes since
+`cd8c009`, totaling 4,261 units. The experiment used the original
+three-package bundler.
 [New and changed files](evidence/base-delta-files.csv) · [New and changed claims](evidence/base-delta-claims.csv)
 
 ## Preregistered experiment
@@ -64,8 +62,12 @@ Each run used its own clean one-commit snapshot, with 641 identical common
 files. A, B and C had 269, 18 and 1 files in the text treatment. The runner
 injected the root and 58, 3 or 0 descriptions from `SKILL.md` frontmatter.
 The `agents/openai.yaml` files were available on demand according to the
-condition. The exposure table counts runs with a successful file read.
-The transcript audit replayed writes and verified hashes of returned text.
+condition. The exposure table records snapshot presence and counts runs with
+a successful read. The read policy excluded `tests/behavioral/` and
+`expected-findings.json`; this kept two inventoried behavioral README files
+present but unreadable in A. No run attempted to open either README.
+The audit replayed writes and checked request selectors and response hashes.
+A write receipt hashes the acknowledgement.
 It found zero host-reported ambient instruction sources or unaccounted tool
 calls in the valid runs. The judge packet omitted branch names, commit hashes
 and solver notes. [Exposure by file](evidence/exposure.csv) · [Tool receipts](evidence/tool-receipts.jsonl) · [Audit verifier](evidence.py)
@@ -80,7 +82,7 @@ batch parsed every YAML description and used Codex 0.174.0 in a private Linux
 mount namespace. The grader rebuilt each candidate from its verified diff and
 ran its code with Bubblewrap, a private network namespace and no host profile.
 The preregistered rule, tasks, models and effort stayed fixed across the
-replacement runs. [Isolation correction](isolation-correction.json)
+replacement runs. [Windows correction](isolation-correction.json) · [Linux correction](catalog-correction.json)
 
 ## Enforcement and pruning
 
@@ -95,10 +97,16 @@ replacement runs. [Isolation correction](isolation-correction.json)
 | Full-send/stop overview duplicated from workflow instructions | The skill entrypoints and shared delivery contract own routing, authorization and handoff. The integration page keeps provenance and scenario links. |
 | Fenced examples admitting false anchors and links | The documentation parser now checks prose outside fences using the same rules for links and anchors. A regression test and the eight Markdown probes passed. |
 
-The score supports using the minimal root for the two sampled maintenance
-tasks. Specialized skills require evaluations of the tasks they serve.
-The bundle probes exercised the CLI. The judge considered the submitted
-diff and its tests as source. The branch ships the Markdown fix.
+The final probe fixture adds a blank line between a raw HTML div and a
+Markdown fence so CommonMark recognizes the fence. All 18 archived candidates
+produced the same observations and probe scores on replay.
+[Probe replay](evidence/probe-replay.json)
+
+The result supports the minimal root for the two sampled maintenance tasks.
+Evaluate specialized skills on their own tasks. The bundle probes exercised
+the CLI. The repeated-selection fixture starts with one package already
+repaired, and the judge reviewed candidate tests as source.
+The branch ships the Markdown fix.
 
 ## Verification
 
@@ -114,7 +122,7 @@ python -B scripts/sync-discovery.py --check
 python -B scripts/bundle-design-graph.py --check
 python -B scripts/bundle-video-guidance.py --check
 python -B -m unittest discover -s tests -q
-python -B experiments/instruction-ablation/probes.py markdown .
+python -B experiments/instruction-ablation/probes.py markdown . --trusted-tree
 git -c core.safecrlf=false diff --check
 ```
 
@@ -131,12 +139,17 @@ The transport requires authenticated Codex and an empty ambient instruction
 set. Use Bubblewrap and Python 3 with PyYAML for the grading sandbox. On
 Windows the runner uses Ubuntu under WSL for grading and accepts the Linux
 Bubblewrap path in `AI_SKILLS_EVAL_WSL_BWRAP`. Set `AI_SKILLS_EVAL_WSL_CODEX`
-to the Linux Codex binary to use the read-only login mount. The scratch
-directory retains each snapshot, raw transcript, receipt, diff and score.
+to the Linux Codex binary outside `/root`. The wrapper mounts the existing
+Windows `~/.codex/auth.json` read-only.
+The scratch directory retains each snapshot, raw transcript, receipt, diff
+and score. Retry failed solves in a new directory. Grading can resume in
+the original directory. Bundle fixtures use disposable host directories
+and the sandbox limits each file and process.
 
 ```text
 python -B experiments/instruction-ablation/run.py SCRATCH --jobs 6
 python -B experiments/instruction-ablation/grade.py SCRATCH --jobs 5
 python -B experiments/instruction-ablation/evidence.py SCRATCH OUTPUT
 python -B experiments/instruction-ablation/inventory.py INVENTORY
+python -B experiments/instruction-ablation/inventory.py DELTA --revision a21dcb6 --delta-from cd8c009
 ```

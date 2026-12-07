@@ -54,9 +54,15 @@ def verify_run(directory, available):
     writes = {}
     for tool, receipt in zip(tools, receipts, strict=True):
         assert tool["tool"] == receipt["tool"]
+        assert receipt["selector"] == {key: value for key, value in tool["arguments"].items() if key != "text"}
         assert tool["arguments"].get("path") == receipt["path"]
         if receipt["tool"] == "write_file" and receipt["success"]:
             writes[receipt["path"]] = tool["arguments"]["text"].encode()
+            assert receipt["sha256"] == sha(b"Written.")
+        if receipt["tool"] == "list_paths" and receipt["success"]:
+            prefix = tool["arguments"]["prefix"]
+            listed = "\n".join(path for path in sorted(available) if path.startswith(prefix))
+            assert receipt["sha256"] == sha(listed.encode())
         if receipt["tool"] == "read_file" and receipt["success"]:
             path = receipt["path"]
             assert path in available
@@ -120,7 +126,7 @@ def export(source, output):
     skills = set(runs[0]["injected"]["catalog_paths"])
     with (output / "exposure.csv").open("w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow(["path", "available_A", "available_B", "available_C", "runs_with_read_A",
+        writer.writerow(["path", "present_A", "present_B", "present_C", "runs_with_read_A",
                          "runs_with_read_B", "runs_with_read_C", "catalog_A", "catalog_B", "catalog_C", "root_injected"])
         for path in isolation["in_scope_files"]["A"]:
             writer.writerow([path, *(int(path in isolation["in_scope_files"][c]) for c in "ABC"),

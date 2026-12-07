@@ -11,17 +11,15 @@ Synchronize agent-facing markdown instructions while preserving each tool's nati
 
 Keep a full copy of shared guidance in each requested tool's active instruction location. Do not use symlinks, thin pointer files, or instructions to read another file as a substitute for the full content.
 
-Prefer inventory and comparison before editing. Use the user's explicit source,
-otherwise `shared/agent-instructions/portable.md` in `ai-skills`.
-Timestamps indicate drift.
+Prefer inventory and comparison before editing. Use timestamps only to detect drift.
 
 Apply updates only to the requested tools and repositories. Inventory other installed tools without writing to them unless cross-tool sync was requested. For skill-folder synchronization, use `sync-agent-skills` instead.
 
 ## Master Repository (`ai-skills`)
 
-The portable source lives in `shared/agent-instructions/portable.md` in
-`https://github.com/JeffreyFerreiras/ai-skills.git`. The repository root
-`AGENTS.md` supplies local instructions for work in `ai-skills`.
+The default source is `shared/agent-instructions/portable.md`. Root
+`AGENTS.md` governs work in `ai-skills`.
+[Master repository](https://github.com/JeffreyFerreiras/ai-skills.git)
 
 ## Source Model
 
@@ -84,7 +82,7 @@ Use `rg --files -g "AGENTS.md" -g "CLAUDE.md" -g "copilot-instructions.md" -g "*
 Keep shared guidance portable:
 
 - Preserve concrete project facts, commands, conventions, and safety rules.
-- Preserve the priority `AGENTS.md` as the complete shared content in each active profile target.
+- Preserve the complete selected portable guidance in each active profile target.
 - Remove chat-history details, stale task notes, and one-off implementation plans unless the user asks to keep them.
 - Remove accidental duplication within one target, but keep full copies across the requested tools.
 - Avoid secrets, tokens, private URLs, and credentials.

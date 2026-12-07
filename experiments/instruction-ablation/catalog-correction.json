@@ -1,0 +1,5 @@
+{
+  "excluded_linux_batch": "The first Linux run read one folded YAML description as a literal marker. That batch also ran probe candidates in the host process.",
+  "replacement_run": "Repeat all 18 cases using parsed YAML descriptions. Grade a reconstructed, hash-verified candidate in an isolated Bubblewrap process and compare observations in the host grader.",
+  "frozen_design": "Keep the original source revision, task prompts, models, effort, sample sizes, probe criteria, judge criteria and prune rule."
+}

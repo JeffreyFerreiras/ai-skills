@@ -6,7 +6,6 @@ Use these locations as search hints, not as a license to overwrite. Confirm actu
 
 - Master Git URL: `https://github.com/JeffreyFerreiras/ai-skills.git`
 - Portable source: `shared/agent-instructions/portable.md`.
-- All profile instruction files and repo-level common agent instructions synchronize from this master copy.
 
 ## Codex
 
@@ -43,7 +42,9 @@ Use these locations as search hints, not as a license to overwrite. Confirm actu
 
 ## Profile Synchronization
 
-- When synchronizing profile-level agent instructions, choose the priority `AGENTS.md` source, then put its full shared content in each requested tool's active profile target. Preserve tool-specific additions and any required wrapper or frontmatter; do not substitute symlinks or pointer-only files.
+- When synchronizing profile instructions, use the requested source or the
+  portable default. Put its full content in each requested tool's active
+  target and preserve tool-specific additions, wrappers and frontmatter.
 - Default Codex, Claude, and OpenCode targets are `~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`, and `~/.config/opencode/AGENTS.md`; verify the active Cursor User Rule or profile rule. Honor `CODEX_HOME` and OpenCode's active config directory, and limit writes to requested tools.
 - Back up existing target files before overwriting them.
 

@@ -1,12 +1,8 @@
 """Run candidate code with no access to the grader, its credentials, or the network."""
 
 import os
-from pathlib import Path
 import shutil
 import subprocess
-
-
-ROOT = Path(__file__).resolve().parent
 
 
 def wsl_path(path):
@@ -33,13 +29,19 @@ def execute(fixture, entry, arguments, *, writable=False):
         "--unshare-all", "--die-with-parent", "--clearenv", "--setenv", "LC_ALL", "C.UTF-8",
         "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin",
         "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
-        "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
+        "--dev", "/dev", "--proc", "/proc", "--size", "16777216", "--tmpfs", "/tmp",
+        "--size", "2097152", "--tmpfs", "/streams",
         bind, convert(fixture), "/work", "--chdir", "/work",
         "--ro-bind", convert(entry), "/work/" + entry.relative_to(fixture).as_posix(),
-        "/usr/bin/timeout", "12", "/usr/bin/python3", "-IB",
+        "/bin/sh", "-c",
+        '/usr/bin/prlimit --as=536870912 --cpu=8 --fsize=1048576 --nproc=128 --nofile=64 -- '
+        '/usr/bin/timeout --kill-after=2 12 "$@" >/streams/out 2>/streams/err; status=$?; '
+        '/usr/bin/cat /streams/out; /usr/bin/cat /streams/err >&2; exit "$status"',
+        "probe", "/usr/bin/python3", "-IB",
         "/work/" + entry.relative_to(fixture).as_posix(), *arguments,
     ])
-    result = subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace", timeout=24)
+    result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True,
+                            encoding="utf-8", errors="replace", timeout=24)
     if result.stderr.startswith(("bwrap:", "<3>WSL")):
         raise RuntimeError(result.stderr.strip())
     return result

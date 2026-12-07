@@ -1,4 +1,4 @@
-path,available_A,available_B,available_C,runs_with_read_A,runs_with_read_B,runs_with_read_C,catalog_A,catalog_B,catalog_C,root_injected
+path,present_A,present_B,present_C,runs_with_read_A,runs_with_read_B,runs_with_read_C,catalog_A,catalog_B,catalog_C,root_injected
 .codex/agents/janitor.toml,1,0,0,0,0,0,0,0,0,0
 AGENTS.md,1,1,1,0,4,2,0,0,0,1
 README.md,1,0,0,0,0,0,0,0,0,0

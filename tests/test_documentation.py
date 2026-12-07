@@ -100,10 +100,15 @@ class DocumentationTests(unittest.TestCase):
                 "<!--\n```md\n-->\n\n<a id='visible'></a>\n\n"
                 "- An example\n\n  ```md\n  [example](hidden.md)\n\n"
                 "[broken](missing.md) [visible](#visible) [bad](#literal)\n\n"
-                "> ```md\n> [another example](hidden.md)\n> ```\n",
+                "> ```md\n> [another example](hidden.md)\n> ```\n\n"
+                "One\u2028two\u2028three [real](also-missing.md)\n\n"
+                "```md\n[another example](hidden.md)\n```\n\n"
+                "# ![Status](badge.svg) Setup\n\n[heading](#status-setup)\n",
                 encoding="utf-8",
             )
-            self.assertEqual(["README.md: missing missing.md", "README.md: missing anchor #literal"],
+            (root / "badge.svg").touch()
+            self.assertEqual(["README.md: missing missing.md", "README.md: missing anchor #literal",
+                              "README.md: missing also-missing.md"],
                              build_docs.check_links(root, [document]))
 
     def test_repository_documentation_links_resolve(self) -> None:

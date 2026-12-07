@@ -1,5 +1,6 @@
 """Build fixtures and measure the preregistered outcomes."""
 
+import argparse
 import importlib.util
 import json
 import os
@@ -57,7 +58,7 @@ def markdown(repo, fixture, sandbox):
     spoof = '<div id="spoof"></div>'
     target = "[spoof](anchors.md#spoof)"
     missing = "input.md: missing anchor anchors.md#spoof"
-    check("basic-fence", target, f"{explicit}\n{TICKS}html\n{spoof}\n{TICKS}\n", [missing])
+    check("basic-fence", target, f"{explicit}\n\n{TICKS}html\n{spoof}\n{TICKS}\n", [missing])
     check("indented-fence", "   ~~~md\n[example](missing.md)\n  ~~~\n", explicit)
     check("longer-closer", f"{TICKS}md\n[example](missing.md)\n{TICKS}{TICKS}\n[real](anchors.md#real)\n", explicit)
     check("unmatched-fence", target, f"{TICKS}html\n{spoof}\n", [missing])
@@ -170,5 +171,12 @@ def probe(case, repo, *, sandbox=None):
 
 
 if __name__ == "__main__":
-    scores, artifacts = probe(sys.argv[1], Path(sys.argv[2]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("task", choices=("markdown", "bundle"))
+    parser.add_argument("checkout", type=Path)
+    parser.add_argument("--trusted-tree", action="store_true", help="Run known local code directly")
+    args = parser.parse_args()
+    from probe_sandbox import execute
+
+    scores, artifacts = probe(args.task, args.checkout, sandbox=None if args.trusted_tree else execute)
     print(json.dumps({"probes": scores, "artifacts": artifacts}, ensure_ascii=True))

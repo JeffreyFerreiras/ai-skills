@@ -54,12 +54,12 @@ def replace_catalog(content: str, generated: str) -> str:
 
 
 def prose(content: str, tokens: list[Token]) -> str:
-    lines = content.splitlines(keepends=True)
+    lines = content.split("\n")
     for token in tokens:
         if token.type == "fence" and token.map is not None:
             start, end = token.map
-            lines[start:end] = ["\n"] * (end - start)
-    return "".join(lines)
+            lines[start:end] = [""] * (end - start)
+    return "\n".join(lines)
 
 
 class MediaLinks(HTMLParser):
@@ -96,8 +96,7 @@ def anchors(content: str) -> set[str]:
     for index, token in enumerate(tokens[:-1]):
         if token.type != "heading_open":
             continue
-        heading = "".join(child.content for child in tokens[index + 1].children or ()
-                          if child.type in {"text", "code_inline"})
+        heading = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", tokens[index + 1].content)
         base = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
         identifier = base
         suffix = 0

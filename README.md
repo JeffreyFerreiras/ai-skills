@@ -35,13 +35,16 @@ python scripts/sync-discovery.py --check
 python -m unittest discover -s tests -v
 ```
 
-The [authoring guide](docs/authoring.md) includes a minimal complete example. Discovery checking is read-only: a canonical-only checkout needs no repository copy, and the command says so. It checks parity if an optional Cursor copy exists.
+The authoring guide links a small example skill and the repository checks.
+[Authoring guide](docs/authoring.md)
 
 ## Delivery workflows
 
-Full-send completes authorized delivery; full-stop leaves the reviewed result ready for your final action. Both route code through the review panel and requested prose through the writing loop. The [integration guide](docs/full-send-stop-integration.md) covers dependencies, graph ownership, permissions, and their upstream source.
+Full-send completes authorized delivery. Full-stop leaves the reviewed result
+ready for your final action. [Delivery workflows](docs/full-send-stop-integration.md)
 
-When the agent confirms a task branch merged into the default branch, it runs [baseline](skills/baseline/SKILL.md) automatically. Baseline pulls the latest changes and cleans up the merged task.
+After confirming an authorized merge into the default branch, use baseline
+to update the checkout and clean up the merged task. [Baseline](skills/baseline/SKILL.md)
 
 ## Hooks
 

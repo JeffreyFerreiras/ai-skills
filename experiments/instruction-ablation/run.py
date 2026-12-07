@@ -187,6 +187,7 @@ def run(output, jobs):
     dump(output / "isolation.json", {"common_files": len(common), "committed_files": {
          condition: len(tree) for condition, tree in tree_by_condition.items()}, "in_scope_files": {
          condition: sorted(path for path in tree if surface(path)) for condition, tree in tree_by_condition.items()}})
+    failed = False
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = {pool.submit(solve, *item): item[0] for item in pending}
         for future in as_completed(futures):
@@ -194,10 +195,12 @@ def run(output, jobs):
             try:
                 future.result()
             except Exception as error:
+                failed = True
                 dump(directory / "error.json", {"error": repr(error)})
                 print(directory.name, "failed", repr(error), flush=True)
             else:
                 print(directory.name, "solver complete", flush=True)
+    return not failed
 
 
 if __name__ == "__main__":
@@ -205,4 +208,4 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--jobs", type=int, default=3)
     args = parser.parse_args()
-    run(args.output.resolve(), args.jobs)
+    raise SystemExit(0 if run(args.output.resolve(), args.jobs) else 1)

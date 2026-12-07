@@ -84,6 +84,7 @@ def summarize(output):
             if medians[name] >= medians[winner] + 2:
                 winner = name
     dump(output / "scorecard.json", {"medians": medians, "winner": winner, "runs": rows})
+    return winner is not None
 
 
 def run(output, jobs):
@@ -106,7 +107,7 @@ def run(output, jobs):
                 print(directory.name, "grading failed", repr(error), flush=True)
             else:
                 print(directory.name, "graded", flush=True)
-    summarize(output)
+    return summarize(output)
 
 
 if __name__ == "__main__":
@@ -114,4 +115,4 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--jobs", type=int, default=3)
     args = parser.parse_args()
-    run(args.output.resolve(), args.jobs)
+    raise SystemExit(0 if run(args.output.resolve(), args.jobs) else 1)
