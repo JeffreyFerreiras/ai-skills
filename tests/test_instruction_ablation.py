@@ -43,35 +43,49 @@ class GradeTests(unittest.TestCase):
             cases = self.cases()
             shared = output / "source"
             files = {"AGENTS.md": b"# Fixture\n"}
+            files.update({name: b"# original\n" for task in run.SPEC["tasks"].values() for name in task["editable"]})
             run.snapshot(shared, files)
+            source = run.git(shared, "rev-parse", "HEAD").decode().strip()
+            self.enterContext(patch.object(grade, "ROOT", shared))
+            self.enterContext(patch.dict(grade.SPEC, {"source": source}))
             for case in cases:
                 case["start_commit"] = run.git(shared, "rev-parse", "HEAD").decode().strip()
             run.dump(output / "private-map.json", cases)
             run.dump(output / "isolation.json", {"visibility": "overlay-v3"})
             (output / "blind").mkdir()
-            digest = run.sha(b"original")
             for case in cases:
                 root = output / case["id"]
                 root.mkdir()
                 repo = root / "repo"
                 repo.mkdir()
                 (repo / ".git").write_text("gitdir: " + (shared / ".git").as_posix() + "\n", encoding="utf-8")
-                (repo / "AGENTS.md").write_bytes(files["AGENTS.md"])
-                (root / "candidate.diff").write_bytes(b"original")
                 task = run.SPEC["tasks"][case["task"]]
-                packet = {"diff": "original", "task": task["prompt"], "criteria": task["judge"], "built_artifacts": {}}
+                for name, content in files.items():
+                    (repo / name).parent.mkdir(parents=True, exist_ok=True)
+                    (repo / name).write_bytes(content)
+                edited = task["editable"][0]
+                arguments = {"path": edited, "text": "# revised\n"}
+                (repo / edited).write_bytes(arguments["text"].encode())
+                diff = run.candidate_diff(repo, task["editable"])
+                (root / "candidate.diff").write_bytes(diff)
+                digest = run.sha(diff)
+                packet = {"diff": diff.decode(), "task": task["prompt"], "criteria": task["judge"],
+                          "built_artifacts": {key: {"exit": 0} for key in task["probes"]}}
                 blind = output / "blind" / (case["id"] + ".json")
                 run.dump(blind, packet)
                 score = {"probes": dict.fromkeys(task["probes"], True),
                          "judge": {"scores": [True, True], "evidence": ["fixture", "diff"]}, "total": 10,
                          "executed_diff_sha256": digest, "blind_sha256": run.sha(blind.read_bytes())}
                 run.dump(root / "score.json", score)
+                run.dump(root / "probe-receipt.json", {k: score[k] for k in ("probes", "executed_diff_sha256", "blind_sha256")})
                 guide, _, instructions = run.trial_guidance(repo, files, case["condition"], task)
                 run.dump(root / "injection.json", {"root_sha256": run.sha(guide), "catalog_sha256": run.sha(b""),
                                                    "catalog_bytes": 0, "catalog_paths": []})
                 run.dump(root / "solver-result.json", {"candidate_sha256": digest, "read_paths": [],
                                                        "usage": {"total": {"inputTokens": 1}}})
-                (root / "tool-receipts.jsonl").touch()
+                receipt = {"tool": "write_file", "path": edited, "selector": {"path": edited}, "success": True,
+                           "sha256": run.sha(b"Written.")}
+                (root / "tool-receipts.jsonl").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
                 for role, user, answer, developer, tools in (
                     ("solver", task["prompt"], "done", instructions, run.TOOLS),
                     ("judge", json.dumps(packet), json.dumps(score["judge"]), grade.JUDGE_INSTRUCTIONS, []),
@@ -89,6 +103,12 @@ class GradeTests(unittest.TestCase):
                         {"method": "thread/tokenUsage/updated", "params": {"tokenUsage": {"total": {"inputTokens": 1}}}},
                         {"method": "turn/completed", "params": {"turn": {"status": "completed"}}},
                     ]
+                    if role == "solver":
+                        tool = {"tool": "write_file", "arguments": arguments}
+                        events[4:4] = [{"method": "item/tool/call", "params": tool},
+                                       {"method": "item/completed", "params": {"item": {
+                                           **tool, "type": "dynamicToolCall", "success": True,
+                                           "contentItems": [{"type": "inputText", "text": "Written."}]}}}]
                     (root / (role + ".jsonl")).write_text("\n".join(map(json.dumps, events)), encoding="utf-8")
             self.assertTrue(grade.summarize(output))
             self.assertEqual("C", json.loads((output / "scorecard.json").read_text())["winner"])
@@ -99,7 +119,19 @@ class GradeTests(unittest.TestCase):
             self.assertIsNone(json.loads((output / "scorecard.json").read_text())["winner"])
             judge_trace.write_bytes(original.split(b"\n", 1)[1])
             self.assertFalse(grade.summarize(output))
+            for changed in ({"visibility": "overlay-v2"}, []):
+                run.dump(output / "isolation.json", changed)
+                self.assertFalse(grade.summarize(output))
+                self.assertIsNone(json.loads((output / "scorecard.json").read_text())["winner"])
+            run.dump(output / "isolation.json", {"visibility": "overlay-v3"})
             judge_trace.write_bytes(original)
+            with patch.dict(grade.SPEC, {"source": run.git(shared, "hash-object", "-t", "tree", "-w", "--stdin", input=b"").decode().strip()}):
+                self.assertFalse(grade.summarize(output))
+            points = {**score["probes"], next(iter(score["probes"])): False}
+            run.dump(root / "score.json", {**score, "probes": points, "total": 9})
+            self.assertFalse(grade.summarize(output))
+            run.dump(root / "score.json", {**score, "judge": {"scores": [True, True], "evidence": ["", "diff"]}})
+            self.assertFalse(grade.has_valid_score(root / "score.json", task))
             for key, value in (("total", 9), ("probes", {}), ("judge", {"scores": [1, 1], "evidence": ["a", "b"]}),
                                ("executed_diff_sha256", run.sha(b"changed"))):
                 with self.subTest(key=key):
@@ -150,11 +182,11 @@ class GradeTests(unittest.TestCase):
         self.assertEqual({row["id"] for row in card["runs"]}, set(artifacts))
         verdict = cleanup_eval.decision(card["runs"])
         self.assertEqual(verdict, {key: card[key] for key in verdict})
-        points_only = [{**row, "loss": False} for row in card["runs"]]
+        points_only = [{**row, "preservation_failed": False} for row in card["runs"]]
         self.assertEqual("C", cleanup_eval.decision(points_only)["recommendation"])
         two_point_gain = [{**row, "total": 8} if row["condition"] == "C" else row for row in points_only]
         self.assertEqual("B", cleanup_eval.decision(two_point_gain)["recommendation"])
-        no_eligible_choice = [{**row, "loss": row["condition"] != "D"} for row in card["runs"]]
+        no_eligible_choice = [{**row, "preservation_failed": row["condition"] != "D"} for row in card["runs"]]
         self.assertIsNone(cleanup_eval.decision(no_eligible_choice)["recommendation"])
         for row in card["runs"]:
             artifact = artifacts[row["id"]]

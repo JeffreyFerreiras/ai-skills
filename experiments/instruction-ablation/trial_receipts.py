@@ -3,7 +3,7 @@
 import json
 
 from client import verify_startup
-from run import SPEC, TOOLS, git, root_guidance, sha, trial_guidance, visible_paths
+from run import SPEC, TOOLS, candidate_diff, git, root_guidance, sha, trial_guidance, visible_paths
 
 
 def read_jsonl(path):
@@ -75,6 +75,11 @@ def verify_run(directory, row, version, threads, packet, judge_instructions):
     assert injected["root_sha256"] == sha(root)
     judge_events = read_jsonl(directory / "judge.jsonl")
     if version == "overlay-v3":
+        repo = directory / "repo"
+        changed = set(git(repo, "diff", "HEAD", "--name-only", "-z").decode().split("\0")) - {""}
+        assert changed <= writes.keys()
+        assert all((repo / name).read_bytes() == content for name, content in writes.items())
+        assert candidate_diff(repo, task["editable"]) == (directory / "candidate.diff").read_bytes()
         _, catalog, instructions = trial_guidance(directory / "repo", available, condition, SPEC["tasks"][row["task"]])
         catalog_bytes = "\n".join(catalog).encode()
         assert injected["catalog_sha256"] == sha(catalog_bytes) and injected["catalog_bytes"] == len(catalog_bytes)

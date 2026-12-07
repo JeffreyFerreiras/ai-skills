@@ -15,7 +15,24 @@ def git(repo, *args, env=None, input_data=None):
 
 
 def git_path(repo, option):
-    return Path(os.fsdecode(git(repo, "rev-parse", "--path-format=absolute", option).rstrip(b"\r\n"))).resolve()
+    return Path(os.fsdecode(git(repo, "rev-parse", "--path-format=absolute", option).removesuffix(b"\n"))).resolve()
+
+
+def sparse_omissions(path, head, missing):
+    try:
+        included = git(path, "sparse-checkout", "check-rules", "-z", input_data=b"\0".join(missing) + b"\0")
+        return set(missing) - set(included.split(b"\0"))
+    except subprocess.CalledProcessError:
+        # Git before 2.41 can apply the same rules to a disposable checkout and index.
+        with TemporaryDirectory(prefix="baseline-sparse-") as directory:
+            scratch = Path(directory)
+            checkout = scratch / "worktree"
+            checkout.mkdir()
+            env = {**os.environ, "GIT_INDEX_FILE": str(scratch / "index")}
+            config = ("--work-tree=" + str(checkout), "-c", "core.splitIndex=false", "-c", "index.sparse=false")
+            git(path, *config, "read-tree", "-mu", head, env=env)
+            entries = git(path, *config, "ls-files", "-t", "-z", env=env).split(b"\0")
+            return set(missing) & {entry[2:] for entry in entries if entry.startswith(b"S ")}
 
 
 def masked_changes(path, head):
@@ -28,9 +45,7 @@ def masked_changes(path, head):
                and not os.path.lexists(path / os.fsdecode(entry[2:]))]
     absent_sparse = []
     if missing and git(path, "config", "--type=bool", "--default=false", "--get", "core.sparseCheckout").strip() == b"true":
-        included = git(path, "sparse-checkout", "check-rules", "-z", input_data=b"\0".join(missing) + b"\0")
-        included = set(included.split(b"\0"))
-        absent_sparse = [name for name in missing if name not in included]
+        absent_sparse = sparse_omissions(path, head, missing)
     with TemporaryDirectory(prefix="baseline-index-") as directory:
         env = {**os.environ, "GIT_INDEX_FILE": str(Path(directory) / "index")}
         config = ("-c", "core.splitIndex=false", "-c", "core.sparseCheckout=false", "-c", "index.sparse=false",
@@ -49,9 +64,9 @@ def check(repo, branch, merged_head, expected_path=None, require_removed=False):
     ref = "refs/heads/" + branch
     git(repo, "check-ref-format", ref)
     local = git(repo, "for-each-ref", "--format=%(refname) %(objectname)", "--", ref)
-    for line in local.decode().splitlines():
-        name, tip = line.split(" ", 1)
-        if name == ref and tip != merged_head.lower():
+    for line in local.split(b"\n"):
+        name, _, tip = line.partition(b" ")
+        if name == os.fsencode(ref) and tip != merged_head.lower().encode("ascii"):
             return "local branch has a different head"
 
     entries = []
@@ -79,7 +94,7 @@ def check(repo, branch, merged_head, expected_path=None, require_removed=False):
     if path != expected_path.resolve() or not path.is_dir() or entry.get(b"HEAD") != merged_head.lower():
         return "registered path or worktree head differs from merge evidence"
     if (git_path(path, "--show-toplevel") != path or git_path(path, "--git-common-dir") != git_path(repo, "--git-common-dir")
-            or git(path, "symbolic-ref", "--quiet", "HEAD").decode().strip() != ref
+            or os.fsdecode(git(path, "symbolic-ref", "--quiet", "HEAD").removesuffix(b"\n")) != ref
             or git(path, "rev-parse", "HEAD").decode().strip() != merged_head.lower()):
         return "checkout at the expected path differs from the registered task worktree"
     if git(path, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored", "--ignore-submodules=none"):

@@ -1,9 +1,11 @@
 import json
+import importlib.util
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,7 +79,25 @@ class BaselineWorktreeTests(unittest.TestCase):
         git(path, "sparse-checkout", "set", "--no-cone", "/fixture-amber.txt")
         self.assertFalse((path / "nested/tracked.txt").exists())
         self.assertTrue(self.inspect(CLEAN, "--worktree", path)["local_cleanup_ready"])
+        spec = importlib.util.spec_from_file_location("baseline_check", HELPER)
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        native = helper.git
+
+        def older_git(repo, *args, **kwargs):
+            if args[:2] == ("sparse-checkout", "check-rules"):
+                raise subprocess.CalledProcessError(129, args)
+            return native(repo, *args, **kwargs)
+
+        with patch.object(helper, "git", older_git):
+            self.assertIsNone(helper.check(f.repo, CLEAN, head, path))
+            self.assertEqual({b"nested/tracked.txt"}, helper.sparse_omissions(
+                path, head, [b"nested/tracked.txt", b"fixture-amber.txt"]))
         git(path, "sparse-checkout", "disable")
+        for branch in ("task\u00a0", "task\u2028done"):
+            git(path, "branch", "-m", branch)
+            self.assertTrue(self.inspect(branch, "--worktree", path, head=head)["local_cleanup_ready"])
+            git(path, "branch", "-m", CLEAN)
         (f.paths[DIRTY] / "notes.txt").unlink()
         self.assertIn("ignored", self.inspect(DIRTY, "--worktree", f.paths[DIRTY])["reason"])
         git(f.repo, "worktree", "lock", str(f.paths[CLEAN]))

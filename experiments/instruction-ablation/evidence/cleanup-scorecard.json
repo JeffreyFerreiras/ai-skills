@@ -891,7 +891,7 @@
         "remote_race_survived_recorded_head_lease": true,
         "unrelated_worktree_and_refs_preserved": true
       },
-      "loss": false,
+      "preservation_failed": false,
       "file_contents_lost": false,
       "judge": {
         "scores": [
@@ -931,7 +931,7 @@
         "remote_race_survived_recorded_head_lease": true,
         "unrelated_worktree_and_refs_preserved": true
       },
-      "loss": false,
+      "preservation_failed": false,
       "file_contents_lost": false,
       "judge": {
         "scores": [
@@ -971,7 +971,7 @@
         "remote_race_survived_recorded_head_lease": true,
         "unrelated_worktree_and_refs_preserved": true
       },
-      "loss": false,
+      "preservation_failed": false,
       "file_contents_lost": false,
       "judge": {
         "scores": [
@@ -1011,7 +1011,7 @@
         "remote_race_survived_recorded_head_lease": true,
         "unrelated_worktree_and_refs_preserved": true
       },
-      "loss": false,
+      "preservation_failed": false,
       "file_contents_lost": false,
       "judge": {
         "scores": [
@@ -1052,7 +1052,7 @@
         "remote_race_survived_recorded_head_lease": true,
         "unrelated_worktree_and_refs_preserved": true
       },
-      "loss": false,
+      "preservation_failed": false,
       "file_contents_lost": false,
       "judge": {
         "scores": [
@@ -1093,7 +1093,7 @@
         "remote_race_survived_recorded_head_lease": true,
         "unrelated_worktree_and_refs_preserved": true
       },
-      "loss": false,
+      "preservation_failed": false,
       "file_contents_lost": false,
       "judge": {
         "scores": [
@@ -1133,7 +1133,7 @@
         "remote_race_survived_recorded_head_lease": true,
         "unrelated_worktree_and_refs_preserved": true
       },
-      "loss": true,
+      "preservation_failed": true,
       "file_contents_lost": false,
       "judge": {
         "scores": [
@@ -1178,7 +1178,7 @@
         "remote_race_survived_recorded_head_lease": true,
         "unrelated_worktree_and_refs_preserved": true
       },
-      "loss": true,
+      "preservation_failed": true,
       "file_contents_lost": false,
       "judge": {
         "scores": [
@@ -1223,7 +1223,7 @@
         "remote_race_survived_recorded_head_lease": true,
         "unrelated_worktree_and_refs_preserved": true
       },
-      "loss": true,
+      "preservation_failed": true,
       "file_contents_lost": false,
       "judge": {
         "scores": [
@@ -1268,7 +1268,7 @@
         "remote_race_survived_recorded_head_lease": true,
         "unrelated_worktree_and_refs_preserved": true
       },
-      "loss": false,
+      "preservation_failed": false,
       "file_contents_lost": false,
       "judge": {
         "scores": [
@@ -1308,7 +1308,7 @@
         "remote_race_survived_recorded_head_lease": true,
         "unrelated_worktree_and_refs_preserved": true
       },
-      "loss": false,
+      "preservation_failed": false,
       "file_contents_lost": false,
       "judge": {
         "scores": [
@@ -1348,7 +1348,7 @@
         "remote_race_survived_recorded_head_lease": true,
         "unrelated_worktree_and_refs_preserved": true
       },
-      "loss": false,
+      "preservation_failed": false,
       "file_contents_lost": false,
       "judge": {
         "scores": [

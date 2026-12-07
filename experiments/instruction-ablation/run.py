@@ -26,7 +26,8 @@ SPEC = json.loads((HERE / "preregistration.json").read_text(encoding="utf-8"))
 
 def git(root, *arguments, input=None):
     return subprocess.run(
-        ["git", "-C", str(root), "-c", "core.autocrlf=false", "-c", "core.hooksPath=.git/no-hooks", *arguments],
+        ["git", "-C", str(root), "-c", "core.autocrlf=false", "-c", "core.hooksPath=.git/no-hooks",
+         "-c", "commit.gpgSign=false", *arguments],
         check=True, capture_output=True, input=input,
     ).stdout
 
@@ -112,6 +113,11 @@ def trial_guidance(repo, tree, condition, task):
     return root, catalog, instructions
 
 
+def candidate_diff(repo, editable):
+    raw = git(repo, "diff", "HEAD", "--no-ext-diff", "--no-color", "--no-renames", "--", *editable)
+    return b"\n".join(line for line in raw.split(b"\n") if not line.startswith(b"index "))
+
+
 def solve(directory, case, tree, isolated):
     task = SPEC["tasks"][case["task"]]
     repo = directory / "repo"
@@ -160,8 +166,7 @@ def solve(directory, case, tree, isolated):
 
     note, usage = run_model(isolated, SPEC["solver"], instructions, task["prompt"],
                             directory / "solver.jsonl", TOOLS, call)
-    raw = git(repo, "diff", "--no-ext-diff", "--no-color", "--no-renames", "--", *task["editable"])
-    blinded = b"\n".join(line for line in raw.split(b"\n") if not line.startswith(b"index "))
+    blinded = candidate_diff(repo, task["editable"])
     (directory / "candidate.diff").write_bytes(blinded)
     dump(directory / "solver-result.json", {"read_paths": sorted(seen), "usage": usage,
          "candidate_sha256": sha(blinded), "note": note})
