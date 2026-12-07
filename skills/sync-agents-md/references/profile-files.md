@@ -5,7 +5,7 @@ Use these locations as search hints, not as a license to overwrite. Confirm actu
 ## Master Repository (`ai-skills`)
 
 - Master Git URL: `https://github.com/JeffreyFerreiras/ai-skills.git`
-- Master file: `AGENTS.md` at repository root.
+- Portable source: `shared/agent-instructions/portable.md`.
 - All profile instruction files and repo-level common agent instructions synchronize from this master copy.
 
 ## Codex

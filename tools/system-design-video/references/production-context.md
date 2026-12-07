@@ -211,7 +211,8 @@ python -B SKILL_DIR/scripts/production_context.py packet context.json --project 
 python -B SKILL_DIR/scripts/production_context.py aggregate context.json --project PROJECT --gate GATE --evidence index.json --output new-review-receipt.json
 ```
 
-The evidence index supplies runtime `gate`, plus exact `packets`, `results`,
+The evidence index uses `schema_version: 1` and supplies the runtime `gate`,
+plus exact `packets`, `results`,
 `budget` and `previous_budget` refs for aggregation. Reconcile partial or
 uncertain writes. Preserve any `POLISH` receipt written on a nonzero exit and
 continue the scheduled rounds.

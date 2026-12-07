@@ -20,7 +20,7 @@ My working library of engineering, review, orchestration, and maintenance skills
 From a checkout of this repository, use Python **3.12+**:
 
 ```powershell
-python -m pip install PyYAML
+python -m pip install PyYAML "markdown-it-py>=3,<5"
 python skills/skill-doctor/scripts/skill_doctor.py .
 ```
 
@@ -144,7 +144,8 @@ recommend Luna, Sol, or Astra for delegated work.
 | `SKILL.md` | Short selection metadata followed by workflow instructions. |
 | `agents/openai.yaml` | Display name, catalog summary, invocation prompt, and optional icons. Required here; not part of the portable minimum. |
 | `scripts/`, `references/`, `assets/` inside a skill | Deterministic helpers and task-specific supporting material. |
-| [`AGENTS.md`](AGENTS.md) | Shared profile guidance, also used as the default source by `sync-agents-md`. |
+| [`AGENTS.md`](AGENTS.md) | Local guidance for this repository. |
+| [Portable guidance](shared/agent-instructions/portable.md) | Default source for `sync-agents-md`. |
 | Installed profiles | Copies used by each agent host; updated through the profile sync workflow. |
 | Optional `.cursor/skills/` | Explicitly generated project discovery copy. This checkout does not ship one. |
 

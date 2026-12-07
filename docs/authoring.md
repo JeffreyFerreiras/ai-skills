@@ -17,8 +17,8 @@ operations and add a regression check for an observed failure.
 
 ## Validation
 
-Use Python 3.12+ with PyYAML and run the relevant checks in the repository
-workflow. For changes to the C# review harness, run
+Use Python 3.12+ and install the dependencies listed in the repository workflow.
+For changes to the C# review harness, run
 `python -m unittest discover -s skills/clean-code-review/tests -v`.
 The graph engine has its own contributor checks.
 [Repository workflow](../.github/workflows/validate.yml) · [Graph validation](../skills/software-engineering-graph/README.md#contributor-validation)

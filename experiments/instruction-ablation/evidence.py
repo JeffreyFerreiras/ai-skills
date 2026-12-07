@@ -10,7 +10,8 @@ from run import SPEC, dump, git, sha, source_files
 
 
 def read_jsonl(path):
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    with path.open(encoding="utf-8") as stream:
+        return [json.loads(line) for line in stream if line.strip()]
 
 
 def supporting_files(output):
@@ -88,9 +89,8 @@ def export(source, output):
     exposure = {condition: {} for condition in "ABC"}
     assert score["winner"] in exposure
     runs = sorted(score["runs"], key=lambda row: (row["condition"], row["task"], row["replicate"]))
-    with (output / "blind.jsonl").open("w", encoding="utf-8") as blind, (
-        output / "tool-receipts.jsonl").open("w", encoding="utf-8"
-    ) as tool_log:
+    packets = {}
+    with (output / "tool-receipts.jsonl").open("w", encoding="utf-8") as tool_log:
         for row in runs:
             directory = source / row["id"]
             available = {path for path in git(directory / "repo", "ls-tree", "-rz", "--name-only", "HEAD")
@@ -103,10 +103,13 @@ def export(source, output):
                 per_condition[path] = per_condition.get(path, 0) + 1
             blinded_path = source / "blind" / (row["id"] + ".json")
             assert sha(blinded_path.read_bytes()) == row["blind_sha256"]
-            blinded = json.loads(blinded_path.read_text(encoding="utf-8"))
-            blind.write(json.dumps({"id": row["id"], **blinded}, ensure_ascii=False) + "\n")
+            assert row["executed_diff_sha256"] == sha((directory / "candidate.diff").read_bytes())
+            packets[row["id"]] = json.loads(blinded_path.read_text(encoding="utf-8"))
             for receipt in read_jsonl(directory / "tool-receipts.jsonl"):
                 tool_log.write(json.dumps({"id": row["id"], **receipt}, ensure_ascii=False) + "\n")
+    with (output / "blind.jsonl").open("w", encoding="utf-8") as blind:
+        for identifier, packet in sorted(packets.items()):
+            blind.write(json.dumps({"id": identifier, **packet}, ensure_ascii=False) + "\n")
     score["median_input_tokens"] = {condition: statistics.median(row["input_tokens"]
         for row in runs if row["condition"] == condition) for condition in "ABC"}
     score["median_first_input_tokens"] = {condition: statistics.median(row["first_input_tokens"]
@@ -117,8 +120,8 @@ def export(source, output):
     skills = set(runs[0]["injected"]["catalog_paths"])
     with (output / "exposure.csv").open("w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow(["path", "available_A", "available_B", "available_C", "body_reads_A", "body_reads_B",
-                         "body_reads_C", "catalog_A", "catalog_B", "catalog_C", "root_injected"])
+        writer.writerow(["path", "available_A", "available_B", "available_C", "runs_with_read_A",
+                         "runs_with_read_B", "runs_with_read_C", "catalog_A", "catalog_B", "catalog_C", "root_injected"])
         for path in isolation["in_scope_files"]["A"]:
             writer.writerow([path, *(int(path in isolation["in_scope_files"][c]) for c in "ABC"),
                              *(exposure[c].get(path, 0) for c in "ABC"), int(path in skills),

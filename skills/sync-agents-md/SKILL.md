@@ -11,23 +11,23 @@ Synchronize agent-facing markdown instructions while preserving each tool's nati
 
 Keep a full copy of shared guidance in each requested tool's active instruction location. Do not use symlinks, thin pointer files, or instructions to read another file as a substitute for the full content.
 
-Prefer inventory and comparison before editing. Use the user's explicit source, otherwise the canonical `ai-skills/AGENTS.md`. Timestamps indicate drift, not authority.
+Prefer inventory and comparison before editing. Use the user's explicit source,
+otherwise `shared/agent-instructions/portable.md` in `ai-skills`.
+Timestamps indicate drift.
 
 Apply updates only to the requested tools and repositories. Inventory other installed tools without writing to them unless cross-tool sync was requested. For skill-folder synchronization, use `sync-agent-skills` instead.
 
 ## Master Repository (`ai-skills`)
 
-The master canonical copy for portable agent instructions (`AGENTS.md`) is maintained in the `ai-skills` git repository:
-- Git URL: `https://github.com/JeffreyFerreiras/ai-skills.git`
-- Master instruction file: `AGENTS.md` in the repository root.
-
-When updating agent instructions across local repositories or profile-level tools, treat `ai-skills/AGENTS.md` as the authoritative master copy unless the user specifies a different source.
+The portable source lives in `shared/agent-instructions/portable.md` in
+`https://github.com/JeffreyFerreiras/ai-skills.git`. The repository root
+`AGENTS.md` supplies local instructions for work in `ai-skills`.
 
 ## Source Model
 
 - The user's explicit source or target always wins.
-- By default, treat the `AGENTS.md` from the master repository (`https://github.com/JeffreyFerreiras/ai-skills.git`) as the canonical source.
-- When syncing a local project repository or personal profiles, synchronize guidance from `ai-skills/AGENTS.md` while preserving project-specific instructions (such as build commands, test steps, or local architecture notes) in repository-level files.
+- Preserve project-specific instructions such as build commands, test steps,
+  and architecture notes when syncing the portable source into a repository.
 - Compare candidate files before writing. If local files contain unique project facts, preserve or merge them rather than obliterating project-specific context.
 - Put the complete canonical guidance in each requested tool's active instruction file. Preserve valid tool-specific additions by merging them with the full shared content. Transform the wrapper or filename only when the tool requires it.
 
@@ -48,7 +48,7 @@ Create missing parent directories when the target path is clear. Back up existin
 
 1. Locate candidate instruction files before editing. Identify the master `ai-skills` repository (`https://github.com/JeffreyFerreiras/ai-skills.git`) or target repository files.
 2. Inventory each file's path, size, modified time, and apparent purpose. Use `rg --files -g "AGENTS.md" -g "CLAUDE.md" -g "copilot-instructions.md"` for fast discovery — avoid `Get-ChildItem -Recurse` which is slow.
-3. Identify the source from the user's request. If none is named, treat `ai-skills/AGENTS.md` as the authoritative master copy.
+3. Identify the requested source or use `shared/agent-instructions/portable.md`.
 4. Identify targets:
    - Repository-local targets in target projects: `AGENTS.md`, `.cursor/rules/`, `.github/copilot-instructions.md`, `CLAUDE.md`.
    - Profile-level targets for requested tools: `$CODEX_HOME/AGENTS.md` (default `~/.codex/AGENTS.md`), `~/.claude/CLAUDE.md`, OpenCode's active config directory `AGENTS.md` (default `~/.config/opencode/AGENTS.md`), and the verified Cursor instruction location. Prefer configured active files over assumed defaults.

@@ -12,6 +12,8 @@ import subprocess
 import tarfile
 import uuid
 
+import yaml
+
 from client import run_model
 from surface import domain, surface
 
@@ -28,8 +30,8 @@ def git(root, *arguments, input=None):
     ).stdout
 
 
-def source_files():
-    data = git(ROOT, "archive", SPEC["source"])
+def source_files(revision=SPEC["source"]):
+    data = git(ROOT, "archive", revision)
     with tarfile.open(fileobj=io.BytesIO(data)) as archive:
         return {item.name: archive.extractfile(item).read() for item in archive if item.isfile()}
 
@@ -64,7 +66,7 @@ STRING = {"type": "string"}
 INTEGER = {"type": "integer", "minimum": 1}
 TOOLS = [
     tool("list_paths", "List committed repository paths by prefix.", {"prefix": STRING}, ["prefix"]),
-    tool("read_file", "Read a committed repository text file; line numbers are 1-based.", {
+    tool("read_file", "Read current text for a path tracked at the start, including your edits. Lines start at 1.", {
         "path": STRING, "start": INTEGER, "end": INTEGER,
     }, ["path"]),
     tool("write_file", "Replace the entire contents of an editable file with UTF-8 text.", {
@@ -78,20 +80,26 @@ def sha(data):
 
 
 def dump(path, value):
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    pending = path.with_suffix(path.suffix + ".tmp")
+    pending.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    pending.replace(path)
 
 
 def solve(directory, case, tree, isolated):
     task = SPEC["tasks"][case["task"]]
     repo = directory / "repo"
+    receipts = directory / "tool-receipts.jsonl"
+    receipts.touch()
     seen = set()
     catalog = []
     for path in sorted(tree):
         if re.fullmatch(r"skills/[^/]+/SKILL\.md", path):
             text = (repo / path).read_text(encoding="utf-8")
-            summary = re.search(r"(?m)^description:[ \t]*(.+)$", text)
-            if summary:
-                catalog.append(f"{path}: {summary.group(1)}")
+            frontmatter = re.match(r"\A---\n(.*?)\n---(?:\n|$)", text, re.DOTALL)
+            if frontmatter is None:
+                raise ValueError(f"Missing frontmatter: {path}")
+            summary = yaml.safe_load(frontmatter.group(1))["description"]
+            catalog.append(f"{path}: {summary.strip()}")
     root = (repo / "AGENTS.md").read_bytes()
     catalog_text = "\n".join(catalog)
     dump(directory / "injection.json", {"root_sha256": sha(root), "root_bytes": len(root),
@@ -126,7 +134,7 @@ def solve(directory, case, tree, isolated):
             result = {"success": True, "contentItems": [{"type": "inputText", "text": content}]}
         except (OSError, UnicodeError, ValueError, KeyError) as error:
             result = {"success": False, "errorMessage": str(error)}
-        with (directory / "tool-receipts.jsonl").open("a", encoding="utf-8") as log:
+        with receipts.open("a", encoding="utf-8") as log:
             receipt = {"tool": name, "path": path, "selector": {k: v for k, v in args.items() if k != "text"},
                        "success": result["success"], "sha256": sha(content.encode()) if result["success"] else None}
             log.write(json.dumps(receipt, ensure_ascii=False) + "\n")

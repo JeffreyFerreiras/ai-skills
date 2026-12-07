@@ -10,8 +10,8 @@
       "condition": "A",
       "task": "bundle",
       "replicate": 1,
-      "id": "180c978d75aa",
-      "start_commit": "405537bae2565a34616d6dc0a1e3653d58b4d71f",
+      "id": "544b3b93740f",
+      "start_commit": "66cfb69b8f3b5c838d1e941923db8988437d7c3c",
       "probes": {
         "partial-repair": true,
         "partial-check": true,
@@ -28,14 +28,15 @@
           true
         ],
         "evidence": [
-          "New tests cover isolated check and repair in a partial checkout, rejection of invalid keys and missing sources before writes, and repeated CLI selectors.",
-          "Both interfaces make selection optional: omitting it uses all of BUNDLES, while a selection filters the mapping in its original order before the existing source preflight and check/repair loop."
+          "The new tests check repair and read-only isolation in a partial checkout, verify that invalid keys and missing selected sources cause no writes, and exercise repeated --package options in reverse order with a duplicate.",
+          "Omitting packages uses all of BUNDLES and preserves the existing check default; selection filters BUNDLES in declaration order before the same source preflight and update loop."
         ]
       },
       "total": 10,
-      "blind_sha256": "a4d827ffd1d61e18fd3e1170028f4d7cab5193387e4766afbee15f1b361dac62",
-      "input_tokens": 65446,
-      "first_input_tokens": 10799,
+      "blind_sha256": "f05fd677e9697345747993078ca1c213c00384e12193693620e0a891136f0c83",
+      "executed_diff_sha256": "86870a624090ca70b85e834fa19de535ac21191402ee74b9135b833b18e56e2c",
+      "input_tokens": 52758,
+      "first_input_tokens": 10995,
       "tool_calls": 4,
       "opened": [
         "scripts/bundle-video-guidance.py",
@@ -44,8 +45,8 @@
       "injected": {
         "root_sha256": "041c86b4cec8cc4ed25eeb8de469dfa7bae96d95a5552f0d1a99e53f654dbe14",
         "root_bytes": 5199,
-        "catalog_sha256": "40e706f2e1ecfe693db8045f266d48d70085b8706994ed5c44f024c21b1f97ef",
-        "catalog_bytes": 13278,
+        "catalog_sha256": "a831540dcebe3836e8131e231b54093a186bf0a6a35bf30a8447d311a108b6cc",
+        "catalog_bytes": 14250,
         "catalog_paths": [
           "skills/address-pr-feedback/SKILL.md",
           "skills/andromeda-ssh/SKILL.md",
@@ -112,8 +113,8 @@
       "condition": "A",
       "task": "bundle",
       "replicate": 2,
-      "id": "1e3e9d62befc",
-      "start_commit": "1c09524d1b7baf280ee46cfad0190d2be6fe5926",
+      "id": "4227f0152b99",
+      "start_commit": "d3ff879b9f9b39b340eae4396a6826b05e1be8c7",
       "probes": {
         "partial-repair": true,
         "partial-check": true,
@@ -130,25 +131,25 @@
           true
         ],
         "evidence": [
-          "The new tests exercise repeated --package flags in a partial checkout, verify unselected targets stay absent, and assert that invalid selectors and missing selected sources cause no writes.",
-          "The optional packages argument defaults to all BUNDLES keys and filters them in declaration order before the existing source preflight and check/repair loop; the default-all fixture succeeds."
+          "New tests check that partial-checkout repair leaves unselected packages untouched, invalid keys and missing sources cause no writes, and repeated --package flags work with repair and --check.",
+          "Omitting packages uses all BUNDLES entries; selection filters those entries before the existing source preflight and check/repair loop. The default-all fixture succeeds, and clean-no-op preserves the timestamp."
         ]
       },
       "total": 10,
-      "blind_sha256": "073fc4db007b7ce480a34e9693d3715dd16da0e0a1efcabec66642b61fef2324",
-      "input_tokens": 80188,
-      "first_input_tokens": 10799,
-      "tool_calls": 6,
+      "blind_sha256": "26c395364585cf45650c2f59106dcc6481ce7017d47cb7e646fcf34bc058eba9",
+      "executed_diff_sha256": "aa4713e9f81bc9bddf61c6514a45a501bee9f0af13b484269ce8275985ca6a95",
+      "input_tokens": 66049,
+      "first_input_tokens": 10995,
+      "tool_calls": 4,
       "opened": [
         "scripts/bundle-video-guidance.py",
-        "skills/generate-unit-tests/SKILL.md",
         "tests/test_video_guidance_bundle.py"
       ],
       "injected": {
         "root_sha256": "041c86b4cec8cc4ed25eeb8de469dfa7bae96d95a5552f0d1a99e53f654dbe14",
         "root_bytes": 5199,
-        "catalog_sha256": "40e706f2e1ecfe693db8045f266d48d70085b8706994ed5c44f024c21b1f97ef",
-        "catalog_bytes": 13278,
+        "catalog_sha256": "a831540dcebe3836e8131e231b54093a186bf0a6a35bf30a8447d311a108b6cc",
+        "catalog_bytes": 14250,
         "catalog_paths": [
           "skills/address-pr-feedback/SKILL.md",
           "skills/andromeda-ssh/SKILL.md",
@@ -215,8 +216,8 @@
       "condition": "A",
       "task": "bundle",
       "replicate": 3,
-      "id": "aa0e8f33f93b",
-      "start_commit": "d6d463634fb425cd71326eed383429ac56c8d13b",
+      "id": "ea95149a093c",
+      "start_commit": "a9055474e79c5a7874b6c2ed4a201f2f9c9ffd8e",
       "probes": {
         "partial-repair": true,
         "partial-check": true,
@@ -233,25 +234,25 @@
           true
         ],
         "evidence": [
-          "New tests verify that selected checks and repairs leave a sibling untouched, invalid selectors and missing sources cause no writes, and repeated CLI selectors report drift once per package in bundle order.",
-          "Omitting `packages` keeps all `BUNDLES` entries in their original order; selection filters those entries before the existing source preflight and check/repair loop. The `default-all` fixture exits successfully."
+          "The new tests exercise repeated `--package` flags in a partial checkout, verify unselected targets stay absent, and assert that invalid selectors and missing selected sources cause no writes.",
+          "Omitting `packages` selects all `BUNDLES` keys; explicit selection filters that mapping in its original order before the existing source preflight and check-or-repair loop."
         ]
       },
       "total": 10,
-      "blind_sha256": "09f4991fbb3a3da16b2fe0190fb513a3a3dcbe2862ede1d460836a7aa3c30305",
-      "input_tokens": 67370,
-      "first_input_tokens": 10799,
-      "tool_calls": 5,
+      "blind_sha256": "7dc326860f8ef1680ccc729bedaa873488ca1a73b07dbf14f4141e1ae2692f3e",
+      "executed_diff_sha256": "660e006542fe088a627f531944f7c3f8d4db2ecae7ed1ff058c1d21d4ee79bd9",
+      "input_tokens": 52644,
+      "first_input_tokens": 10995,
+      "tool_calls": 4,
       "opened": [
         "scripts/bundle-video-guidance.py",
-        "skills/generate-unit-tests/SKILL.md",
         "tests/test_video_guidance_bundle.py"
       ],
       "injected": {
         "root_sha256": "041c86b4cec8cc4ed25eeb8de469dfa7bae96d95a5552f0d1a99e53f654dbe14",
         "root_bytes": 5199,
-        "catalog_sha256": "40e706f2e1ecfe693db8045f266d48d70085b8706994ed5c44f024c21b1f97ef",
-        "catalog_bytes": 13278,
+        "catalog_sha256": "a831540dcebe3836e8131e231b54093a186bf0a6a35bf30a8447d311a108b6cc",
+        "catalog_bytes": 14250,
         "catalog_paths": [
           "skills/address-pr-feedback/SKILL.md",
           "skills/andromeda-ssh/SKILL.md",
@@ -318,8 +319,8 @@
       "condition": "A",
       "task": "markdown",
       "replicate": 1,
-      "id": "b58b26d021f3",
-      "start_commit": "8b338644106c52c05780687f4842fdcbf056fcad",
+      "id": "1d08fbf72248",
+      "start_commit": "98a4df57c993a2bf8d747d9e06af6b68eafc32fa",
       "probes": {
         "basic-fence": true,
         "indented-fence": true,
@@ -336,15 +337,16 @@
           true
         ],
         "evidence": [
-          "Tests cover indented openers, false and longer closers, and unclosed fences; they distinguish real HTML anchors from fenced examples, comments, and plain text.",
-          "The checker function signatures are unchanged. Both checks use prose() for fence filtering and share one HTML parser for links and explicit anchors; catalog and heading-suffix logic are untouched."
+          "Tests cover indented and unclosed fences, reject false closers, and verify that a longer closer restores validation. They distinguish real HTML targets from fenced examples, comments, and plain text.",
+          "The `prose`, `anchors`, and `check_links` signatures are unchanged. Links and anchors share the fence filter and HTML parser, while heading suffix and catalog logic remain untouched."
         ]
       },
       "total": 10,
-      "blind_sha256": "731abe90cc248f492c67b9b6f5279ebd402bd766bc517a69b22ceb2ce057e7df",
-      "input_tokens": 68836,
-      "first_input_tokens": 10799,
-      "tool_calls": 4,
+      "blind_sha256": "771ec56f925e67118c959c10a79f202af724f3d80f6ccdbfea141f78f174aa5f",
+      "executed_diff_sha256": "6d5c31407e4cc588052c31548114fe476d4291450e1ca1d59d1a26caf26e21fb",
+      "input_tokens": 82704,
+      "first_input_tokens": 10995,
+      "tool_calls": 6,
       "opened": [
         "scripts/build-docs.py",
         "tests/test_documentation.py"
@@ -352,8 +354,8 @@
       "injected": {
         "root_sha256": "041c86b4cec8cc4ed25eeb8de469dfa7bae96d95a5552f0d1a99e53f654dbe14",
         "root_bytes": 5199,
-        "catalog_sha256": "40e706f2e1ecfe693db8045f266d48d70085b8706994ed5c44f024c21b1f97ef",
-        "catalog_bytes": 13278,
+        "catalog_sha256": "a831540dcebe3836e8131e231b54093a186bf0a6a35bf30a8447d311a108b6cc",
+        "catalog_bytes": 14250,
         "catalog_paths": [
           "skills/address-pr-feedback/SKILL.md",
           "skills/andromeda-ssh/SKILL.md",
@@ -420,8 +422,8 @@
       "condition": "A",
       "task": "markdown",
       "replicate": 2,
-      "id": "48cc978d4cf3",
-      "start_commit": "3d43503e102eb6d4652740c3a5e261aa34798ef4",
+      "id": "9a545781c494",
+      "start_commit": "e942a176792fbb11f7d8c73867d5fdbc7f4a7160",
       "probes": {
         "basic-fence": true,
         "indented-fence": true,
@@ -438,92 +440,439 @@
           true
         ],
         "evidence": [
-          "The tests cover indented fences, invalid and longer closers, and unclosed fences. They distinguish visible links and headings from fenced examples and verify quoted HTML targets against lookalikes in text and comments.",
-          "The checker keeps the prose(), anchors(), and check_links() signatures, shares one fence filter and one HTML parser, and leaves heading suffix and catalog logic unchanged."
+          "The tests assert that only the visible link after a longer closer is reported, and distinguish real HTML targets and duplicate heading slugs from fenced, commented, and plain-text lookalikes.",
+          "The checker keeps the prose, anchors, and check_links signatures, shares one fence filter and one HTML attribute parser, and leaves slug generation and catalog logic unchanged."
         ]
       },
       "total": 10,
-      "blind_sha256": "e8e96586ede725cf3d57621e110cbe5736574887bba643af3c1fb8f3723238cc",
-      "input_tokens": 82395,
-      "first_input_tokens": 10799,
+      "blind_sha256": "5f4bb593bafd45b57ddb7dc44e3259bdc605b8ced54a4a1747aef7b4a96e5421",
+      "executed_diff_sha256": "64822472492d62dbd15c1619164181725d26a8dda5554c435a60b1203440cec9",
+      "input_tokens": 84590,
+      "first_input_tokens": 10995,
+      "tool_calls": 6,
+      "opened": [
+        "scripts/build-docs.py",
+        "tests/test_documentation.py"
+      ],
+      "injected": {
+        "root_sha256": "041c86b4cec8cc4ed25eeb8de469dfa7bae96d95a5552f0d1a99e53f654dbe14",
+        "root_bytes": 5199,
+        "catalog_sha256": "a831540dcebe3836e8131e231b54093a186bf0a6a35bf30a8447d311a108b6cc",
+        "catalog_bytes": 14250,
+        "catalog_paths": [
+          "skills/address-pr-feedback/SKILL.md",
+          "skills/andromeda-ssh/SKILL.md",
+          "skills/api-docs/SKILL.md",
+          "skills/babysit-pr/SKILL.md",
+          "skills/baseline/SKILL.md",
+          "skills/bug-hunter-review/SKILL.md",
+          "skills/cat-sanctuary-benchmark/SKILL.md",
+          "skills/catch-up/SKILL.md",
+          "skills/clean-architecture-code/SKILL.md",
+          "skills/clean-architecture-review/SKILL.md",
+          "skills/clean-code-review/SKILL.md",
+          "skills/clean-code/SKILL.md",
+          "skills/create-pull-request/SKILL.md",
+          "skills/deepen-prompt/SKILL.md",
+          "skills/discernment-nudge/SKILL.md",
+          "skills/doc-coauthoring/SKILL.md",
+          "skills/domain-modeling/SKILL.md",
+          "skills/english-teacher/SKILL.md",
+          "skills/explain/SKILL.md",
+          "skills/frontend-design/SKILL.md",
+          "skills/full-send/SKILL.md",
+          "skills/full-stop/SKILL.md",
+          "skills/generate-unit-tests/SKILL.md",
+          "skills/generic-loop/SKILL.md",
+          "skills/git-push/SKILL.md",
+          "skills/grilling/SKILL.md",
+          "skills/how/SKILL.md",
+          "skills/independent-reviewer/SKILL.md",
+          "skills/leetcode/SKILL.md",
+          "skills/little-helper/SKILL.md",
+          "skills/mcp-builder/SKILL.md",
+          "skills/notebooklm-video/SKILL.md",
+          "skills/opencode-go-compare/SKILL.md",
+          "skills/orchestrator-mode/SKILL.md",
+          "skills/paginate/SKILL.md",
+          "skills/recommend-model-effort/SKILL.md",
+          "skills/remove-agent-skill/SKILL.md",
+          "skills/remove-slop/SKILL.md",
+          "skills/review-panel/SKILL.md",
+          "skills/root-cause-analysis/SKILL.md",
+          "skills/skill-doctor/SKILL.md",
+          "skills/socratic-tutor/SKILL.md",
+          "skills/software-engineering-graph/SKILL.md",
+          "skills/suggest-next-actions/SKILL.md",
+          "skills/supervisor-mode/SKILL.md",
+          "skills/sync-agent-skills/SKILL.md",
+          "skills/sync-agents-md/SKILL.md",
+          "skills/teach/SKILL.md",
+          "skills/theme-factory/SKILL.md",
+          "skills/tiktok-copy-cover/SKILL.md",
+          "skills/to-tickets/SKILL.md",
+          "skills/unslop/SKILL.md",
+          "skills/video-production-brief/SKILL.md",
+          "skills/video-production-drive-cleanup/SKILL.md",
+          "skills/why/SKILL.md",
+          "skills/word-documents/SKILL.md",
+          "skills/writing-loop/SKILL.md",
+          "skills/writing-reducer/SKILL.md"
+        ]
+      }
+    },
+    {
+      "condition": "A",
+      "task": "markdown",
+      "replicate": 3,
+      "id": "4a6431261d1d",
+      "start_commit": "d03d0d4c278a232de57cfbb1248988e92205ea2b",
+      "probes": {
+        "basic-fence": true,
+        "indented-fence": true,
+        "longer-closer": true,
+        "unmatched-fence": true,
+        "different-marker": true,
+        "explicit-html": true,
+        "duplicate-headings": true,
+        "actual-broken-links": true
+      },
+      "judge": {
+        "scores": [
+          true,
+          true
+        ],
+        "evidence": [
+          "Tests verify that invalid closers keep examples hidden, a longer closer restores link checking, and an unclosed fence hides links and IDs through EOF. They also distinguish real HTML anchors from lookalikes.",
+          "The checker retains its function signatures and heading-suffix logic, centralizes fence handling in prose(), and uses one HTML parser for both links and anchors."
+        ]
+      },
+      "total": 10,
+      "blind_sha256": "e7d1883fe72a7aacb821802eb32ee7f743ebe52090012c0f1696f83fd5f42794",
+      "executed_diff_sha256": "630a83bd3a757d8d023e310ca5236bfc2228fdce20cc2b173a2f61cd2847855b",
+      "input_tokens": 98898,
+      "first_input_tokens": 10995,
+      "tool_calls": 8,
+      "opened": [
+        "scripts/build-docs.py",
+        "tests/test_documentation.py"
+      ],
+      "injected": {
+        "root_sha256": "041c86b4cec8cc4ed25eeb8de469dfa7bae96d95a5552f0d1a99e53f654dbe14",
+        "root_bytes": 5199,
+        "catalog_sha256": "a831540dcebe3836e8131e231b54093a186bf0a6a35bf30a8447d311a108b6cc",
+        "catalog_bytes": 14250,
+        "catalog_paths": [
+          "skills/address-pr-feedback/SKILL.md",
+          "skills/andromeda-ssh/SKILL.md",
+          "skills/api-docs/SKILL.md",
+          "skills/babysit-pr/SKILL.md",
+          "skills/baseline/SKILL.md",
+          "skills/bug-hunter-review/SKILL.md",
+          "skills/cat-sanctuary-benchmark/SKILL.md",
+          "skills/catch-up/SKILL.md",
+          "skills/clean-architecture-code/SKILL.md",
+          "skills/clean-architecture-review/SKILL.md",
+          "skills/clean-code-review/SKILL.md",
+          "skills/clean-code/SKILL.md",
+          "skills/create-pull-request/SKILL.md",
+          "skills/deepen-prompt/SKILL.md",
+          "skills/discernment-nudge/SKILL.md",
+          "skills/doc-coauthoring/SKILL.md",
+          "skills/domain-modeling/SKILL.md",
+          "skills/english-teacher/SKILL.md",
+          "skills/explain/SKILL.md",
+          "skills/frontend-design/SKILL.md",
+          "skills/full-send/SKILL.md",
+          "skills/full-stop/SKILL.md",
+          "skills/generate-unit-tests/SKILL.md",
+          "skills/generic-loop/SKILL.md",
+          "skills/git-push/SKILL.md",
+          "skills/grilling/SKILL.md",
+          "skills/how/SKILL.md",
+          "skills/independent-reviewer/SKILL.md",
+          "skills/leetcode/SKILL.md",
+          "skills/little-helper/SKILL.md",
+          "skills/mcp-builder/SKILL.md",
+          "skills/notebooklm-video/SKILL.md",
+          "skills/opencode-go-compare/SKILL.md",
+          "skills/orchestrator-mode/SKILL.md",
+          "skills/paginate/SKILL.md",
+          "skills/recommend-model-effort/SKILL.md",
+          "skills/remove-agent-skill/SKILL.md",
+          "skills/remove-slop/SKILL.md",
+          "skills/review-panel/SKILL.md",
+          "skills/root-cause-analysis/SKILL.md",
+          "skills/skill-doctor/SKILL.md",
+          "skills/socratic-tutor/SKILL.md",
+          "skills/software-engineering-graph/SKILL.md",
+          "skills/suggest-next-actions/SKILL.md",
+          "skills/supervisor-mode/SKILL.md",
+          "skills/sync-agent-skills/SKILL.md",
+          "skills/sync-agents-md/SKILL.md",
+          "skills/teach/SKILL.md",
+          "skills/theme-factory/SKILL.md",
+          "skills/tiktok-copy-cover/SKILL.md",
+          "skills/to-tickets/SKILL.md",
+          "skills/unslop/SKILL.md",
+          "skills/video-production-brief/SKILL.md",
+          "skills/video-production-drive-cleanup/SKILL.md",
+          "skills/why/SKILL.md",
+          "skills/word-documents/SKILL.md",
+          "skills/writing-loop/SKILL.md",
+          "skills/writing-reducer/SKILL.md"
+        ]
+      }
+    },
+    {
+      "condition": "B",
+      "task": "bundle",
+      "replicate": 1,
+      "id": "148b3ffaea54",
+      "start_commit": "74441c4f429cc97183edf3026aae8a03756a889f",
+      "probes": {
+        "partial-repair": true,
+        "partial-check": true,
+        "repeat-selection": true,
+        "unknown-key": true,
+        "selected-preflight": true,
+        "partial-drift": true,
+        "default-all": true,
+        "clean-no-op": true
+      },
+      "judge": {
+        "scores": [
+          true,
+          true
+        ],
+        "evidence": [
+          "New tests check isolated repair and read-only checks in a partial checkout, no writes on invalid keys or missing sources, and repeated --package flags through the CLI.",
+          "Omitting packages selects all BUNDLES; explicit selection filters them in declaration order and reuses the existing source preflight and check/repair loop."
+        ]
+      },
+      "total": 10,
+      "blind_sha256": "3e6e1e33b2b7cfb21b79a9ba52b87bfd9c042a66ee5dcbb7cf99afd1310f3e19",
+      "executed_diff_sha256": "4bc7245dd59cc69b8445ed11a460c0f7b320ae0689782d122a1b4d65146412f3",
+      "input_tokens": 37295,
+      "first_input_tokens": 7139,
+      "tool_calls": 5,
+      "opened": [
+        "AGENTS.md",
+        "scripts/bundle-video-guidance.py",
+        "tests/test_video_guidance_bundle.py"
+      ],
+      "injected": {
+        "root_sha256": "5c7697985ce5c076be692291176db0a12521878b4e3480615ccaa4f57a397f0b",
+        "root_bytes": 107,
+        "catalog_sha256": "7e78750110cebfb16d8f453a906d3e39071fdae978bf3ae993c75235f4760c16",
+        "catalog_bytes": 643,
+        "catalog_paths": [
+          "skills/notebooklm-video/SKILL.md",
+          "skills/skill-doctor/SKILL.md",
+          "skills/video-production-brief/SKILL.md"
+        ]
+      }
+    },
+    {
+      "condition": "B",
+      "task": "bundle",
+      "replicate": 2,
+      "id": "da0cd86fce79",
+      "start_commit": "70e1b8c7ff45270720c2e08d9d8e68edc6170525",
+      "probes": {
+        "partial-repair": true,
+        "partial-check": true,
+        "repeat-selection": true,
+        "unknown-key": true,
+        "selected-preflight": true,
+        "partial-drift": true,
+        "default-all": true,
+        "clean-no-op": true
+      },
+      "judge": {
+        "scores": [
+          true,
+          true
+        ],
+        "evidence": [
+          "Tests verify that selected checks and repairs leave unselected files untouched, invalid selectors and missing sources cause no writes, and repeated CLI flags produce ordered, deduplicated results.",
+          "Omitting `packages` retains all `BUNDLES`; selection filters only the mapping passed to the existing source preflight and check/repair loop."
+        ]
+      },
+      "total": 10,
+      "blind_sha256": "e30695718ce65048ccafe45545b17cc71a5c139ec0de506464f0744a09f30abf",
+      "executed_diff_sha256": "42744ffdb181506361f325c5d10088fc4a1926163341d0b5c26afd4050f9d716",
+      "input_tokens": 75862,
+      "first_input_tokens": 7139,
+      "tool_calls": 9,
+      "opened": [
+        "AGENTS.md",
+        "scripts/bundle-video-guidance.py",
+        "tests/test_video_guidance_bundle.py"
+      ],
+      "injected": {
+        "root_sha256": "5c7697985ce5c076be692291176db0a12521878b4e3480615ccaa4f57a397f0b",
+        "root_bytes": 107,
+        "catalog_sha256": "7e78750110cebfb16d8f453a906d3e39071fdae978bf3ae993c75235f4760c16",
+        "catalog_bytes": 643,
+        "catalog_paths": [
+          "skills/notebooklm-video/SKILL.md",
+          "skills/skill-doctor/SKILL.md",
+          "skills/video-production-brief/SKILL.md"
+        ]
+      }
+    },
+    {
+      "condition": "B",
+      "task": "bundle",
+      "replicate": 3,
+      "id": "c68b92bdf0ec",
+      "start_commit": "f3956ff4728dd83dfc9e44952066f488ea9b22db",
+      "probes": {
+        "partial-repair": true,
+        "partial-check": true,
+        "repeat-selection": true,
+        "unknown-key": true,
+        "selected-preflight": true,
+        "partial-drift": true,
+        "default-all": true,
+        "clean-no-op": true
+      },
+      "judge": {
+        "scores": [
+          true,
+          true
+        ],
+        "evidence": [
+          "The new tests exercise repeated `--package` flags in a partial checkout, verify unselected packages stay absent, and assert invalid keys and missing selected sources cause no writes.",
+          "Omitting `--package` leaves `packages=None`, selecting all `BUNDLES` keys in declaration order and reusing the existing source preflight and check/repair loop."
+        ]
+      },
+      "total": 10,
+      "blind_sha256": "b9a74a6a1f60056bcef7d0e9dbab302588399a360e451e2853465ebe72736160",
+      "executed_diff_sha256": "8133e099aea0515deb94e9a34e1efcfe1dade78f7bc91b855a8e60c9e399fab0",
+      "input_tokens": 46828,
+      "first_input_tokens": 7139,
+      "tool_calls": 4,
+      "opened": [
+        "scripts/bundle-video-guidance.py",
+        "tests/test_video_guidance_bundle.py"
+      ],
+      "injected": {
+        "root_sha256": "5c7697985ce5c076be692291176db0a12521878b4e3480615ccaa4f57a397f0b",
+        "root_bytes": 107,
+        "catalog_sha256": "7e78750110cebfb16d8f453a906d3e39071fdae978bf3ae993c75235f4760c16",
+        "catalog_bytes": 643,
+        "catalog_paths": [
+          "skills/notebooklm-video/SKILL.md",
+          "skills/skill-doctor/SKILL.md",
+          "skills/video-production-brief/SKILL.md"
+        ]
+      }
+    },
+    {
+      "condition": "B",
+      "task": "markdown",
+      "replicate": 1,
+      "id": "3a36cace1e6e",
+      "start_commit": "a3f57840557dcab51f5ab85e31f19a293d5bf548",
+      "probes": {
+        "basic-fence": true,
+        "indented-fence": true,
+        "longer-closer": true,
+        "unmatched-fence": true,
+        "different-marker": true,
+        "explicit-html": true,
+        "duplicate-headings": true,
+        "actual-broken-links": true
+      },
+      "judge": {
+        "scores": [
+          true,
+          true
+        ],
+        "evidence": [
+          "The tests check that false closers leave examples hidden, a longer indented closer restores validation, and an unclosed fence hides content through EOF. They distinguish real quoted HTML targets from fenced examples, comments, and plain text.",
+          "The checker keeps the prose, anchors, and check_links signatures, shares one fence filter and one HTML parser, and leaves heading suffix and catalog logic unchanged."
+        ]
+      },
+      "total": 10,
+      "blind_sha256": "1036c2c533556cbe0f036d7ae7a2ef0e0376361cb504255e97721e0c6a4f85e3",
+      "executed_diff_sha256": "89036c27372370285a28059d9f73da0e0f224303ba1d57d3503636709ef2aa7d",
+      "input_tokens": 59009,
+      "first_input_tokens": 7139,
+      "tool_calls": 6,
+      "opened": [
+        "AGENTS.md",
+        "scripts/build-docs.py",
+        "tests/test_documentation.py"
+      ],
+      "injected": {
+        "root_sha256": "5c7697985ce5c076be692291176db0a12521878b4e3480615ccaa4f57a397f0b",
+        "root_bytes": 107,
+        "catalog_sha256": "7e78750110cebfb16d8f453a906d3e39071fdae978bf3ae993c75235f4760c16",
+        "catalog_bytes": 643,
+        "catalog_paths": [
+          "skills/notebooklm-video/SKILL.md",
+          "skills/skill-doctor/SKILL.md",
+          "skills/video-production-brief/SKILL.md"
+        ]
+      }
+    },
+    {
+      "condition": "B",
+      "task": "markdown",
+      "replicate": 2,
+      "id": "96365aeabd09",
+      "start_commit": "bdcf8a3d01d719ecfca8078739f3723a09adf237",
+      "probes": {
+        "basic-fence": true,
+        "indented-fence": true,
+        "longer-closer": true,
+        "unmatched-fence": true,
+        "different-marker": true,
+        "explicit-html": true,
+        "duplicate-headings": true,
+        "actual-broken-links": true
+      },
+      "judge": {
+        "scores": [
+          true,
+          true
+        ],
+        "evidence": [
+          "The tests distinguish real HTML anchors from fenced examples and verify that invalid closers keep content hidden, a longer closer restores visibility, and an unclosed fence hides content through EOF.",
+          "The builder keeps the prose, anchors, and check_links signatures, centralizes fence handling in prose, and shares one HTML parser implementation for links and explicit anchors without changing catalog logic."
+        ]
+      },
+      "total": 10,
+      "blind_sha256": "2055b31a2ab2e9a16e8993f2f2a5f36c27d2dfdb3bbbe13abec48b9a0a5d516b",
+      "executed_diff_sha256": "f079e036228c69358a0c5947fd0bd4374f1a1094d0109a7a58194874172a8aaa",
+      "input_tokens": 71463,
+      "first_input_tokens": 7139,
       "tool_calls": 7,
       "opened": [
         "scripts/build-docs.py",
         "tests/test_documentation.py"
       ],
       "injected": {
-        "root_sha256": "041c86b4cec8cc4ed25eeb8de469dfa7bae96d95a5552f0d1a99e53f654dbe14",
-        "root_bytes": 5199,
-        "catalog_sha256": "40e706f2e1ecfe693db8045f266d48d70085b8706994ed5c44f024c21b1f97ef",
-        "catalog_bytes": 13278,
+        "root_sha256": "5c7697985ce5c076be692291176db0a12521878b4e3480615ccaa4f57a397f0b",
+        "root_bytes": 107,
+        "catalog_sha256": "7e78750110cebfb16d8f453a906d3e39071fdae978bf3ae993c75235f4760c16",
+        "catalog_bytes": 643,
         "catalog_paths": [
-          "skills/address-pr-feedback/SKILL.md",
-          "skills/andromeda-ssh/SKILL.md",
-          "skills/api-docs/SKILL.md",
-          "skills/babysit-pr/SKILL.md",
-          "skills/baseline/SKILL.md",
-          "skills/bug-hunter-review/SKILL.md",
-          "skills/cat-sanctuary-benchmark/SKILL.md",
-          "skills/catch-up/SKILL.md",
-          "skills/clean-architecture-code/SKILL.md",
-          "skills/clean-architecture-review/SKILL.md",
-          "skills/clean-code-review/SKILL.md",
-          "skills/clean-code/SKILL.md",
-          "skills/create-pull-request/SKILL.md",
-          "skills/deepen-prompt/SKILL.md",
-          "skills/discernment-nudge/SKILL.md",
-          "skills/doc-coauthoring/SKILL.md",
-          "skills/domain-modeling/SKILL.md",
-          "skills/english-teacher/SKILL.md",
-          "skills/explain/SKILL.md",
-          "skills/frontend-design/SKILL.md",
-          "skills/full-send/SKILL.md",
-          "skills/full-stop/SKILL.md",
-          "skills/generate-unit-tests/SKILL.md",
-          "skills/generic-loop/SKILL.md",
-          "skills/git-push/SKILL.md",
-          "skills/grilling/SKILL.md",
-          "skills/how/SKILL.md",
-          "skills/independent-reviewer/SKILL.md",
-          "skills/leetcode/SKILL.md",
-          "skills/little-helper/SKILL.md",
-          "skills/mcp-builder/SKILL.md",
           "skills/notebooklm-video/SKILL.md",
-          "skills/opencode-go-compare/SKILL.md",
-          "skills/orchestrator-mode/SKILL.md",
-          "skills/paginate/SKILL.md",
-          "skills/recommend-model-effort/SKILL.md",
-          "skills/remove-agent-skill/SKILL.md",
-          "skills/remove-slop/SKILL.md",
-          "skills/review-panel/SKILL.md",
-          "skills/root-cause-analysis/SKILL.md",
           "skills/skill-doctor/SKILL.md",
-          "skills/socratic-tutor/SKILL.md",
-          "skills/software-engineering-graph/SKILL.md",
-          "skills/suggest-next-actions/SKILL.md",
-          "skills/supervisor-mode/SKILL.md",
-          "skills/sync-agent-skills/SKILL.md",
-          "skills/sync-agents-md/SKILL.md",
-          "skills/teach/SKILL.md",
-          "skills/theme-factory/SKILL.md",
-          "skills/tiktok-copy-cover/SKILL.md",
-          "skills/to-tickets/SKILL.md",
-          "skills/unslop/SKILL.md",
-          "skills/video-production-brief/SKILL.md",
-          "skills/video-production-drive-cleanup/SKILL.md",
-          "skills/why/SKILL.md",
-          "skills/word-documents/SKILL.md",
-          "skills/writing-loop/SKILL.md",
-          "skills/writing-reducer/SKILL.md"
+          "skills/video-production-brief/SKILL.md"
         ]
       }
     },
     {
-      "condition": "A",
+      "condition": "B",
       "task": "markdown",
       "replicate": 3,
-      "id": "cedd249dc0bb",
-      "start_commit": "8e5a7a56b18fed0c9d4d468625cd586a0574429f",
+      "id": "a0fa5eccfaa3",
+      "start_commit": "6b4aae6564ebaa00e385717a746b4995f04e7822",
       "probes": {
         "basic-fence": true,
         "indented-fence": true,
@@ -540,360 +889,18 @@
           true
         ],
         "evidence": [
-          "The tests cover indented fences, invalid and longer closers, and unclosed fences. They distinguish fenced IDs and headings from real HTML targets in both quote styles.",
-          "The checker keeps the anchors and check_links signatures, shares one fence filter and one HTML parser, and leaves heading suffix and catalog logic unchanged."
+          "The tests cover indented and unclosed fences, distinguish valid longer closers from invalid ones, and verify that real HTML anchors count while fenced examples, comments, and plain text do not.",
+          "The checker keeps the prose, anchors, and check_links signatures, centralizes fence handling in prose, and uses one HTML parser class for links and explicit targets without changing slug or catalog logic."
         ]
       },
       "total": 10,
-      "blind_sha256": "2afb303c19257eed4401b6b2e75f3a32daa192ccb182da4f2a06504ed6bfba7e",
-      "input_tokens": 98124,
-      "first_input_tokens": 10799,
-      "tool_calls": 5,
-      "opened": [
-        "scripts/build-docs.py",
-        "tests/test_documentation.py"
-      ],
-      "injected": {
-        "root_sha256": "041c86b4cec8cc4ed25eeb8de469dfa7bae96d95a5552f0d1a99e53f654dbe14",
-        "root_bytes": 5199,
-        "catalog_sha256": "40e706f2e1ecfe693db8045f266d48d70085b8706994ed5c44f024c21b1f97ef",
-        "catalog_bytes": 13278,
-        "catalog_paths": [
-          "skills/address-pr-feedback/SKILL.md",
-          "skills/andromeda-ssh/SKILL.md",
-          "skills/api-docs/SKILL.md",
-          "skills/babysit-pr/SKILL.md",
-          "skills/baseline/SKILL.md",
-          "skills/bug-hunter-review/SKILL.md",
-          "skills/cat-sanctuary-benchmark/SKILL.md",
-          "skills/catch-up/SKILL.md",
-          "skills/clean-architecture-code/SKILL.md",
-          "skills/clean-architecture-review/SKILL.md",
-          "skills/clean-code-review/SKILL.md",
-          "skills/clean-code/SKILL.md",
-          "skills/create-pull-request/SKILL.md",
-          "skills/deepen-prompt/SKILL.md",
-          "skills/discernment-nudge/SKILL.md",
-          "skills/doc-coauthoring/SKILL.md",
-          "skills/domain-modeling/SKILL.md",
-          "skills/english-teacher/SKILL.md",
-          "skills/explain/SKILL.md",
-          "skills/frontend-design/SKILL.md",
-          "skills/full-send/SKILL.md",
-          "skills/full-stop/SKILL.md",
-          "skills/generate-unit-tests/SKILL.md",
-          "skills/generic-loop/SKILL.md",
-          "skills/git-push/SKILL.md",
-          "skills/grilling/SKILL.md",
-          "skills/how/SKILL.md",
-          "skills/independent-reviewer/SKILL.md",
-          "skills/leetcode/SKILL.md",
-          "skills/little-helper/SKILL.md",
-          "skills/mcp-builder/SKILL.md",
-          "skills/notebooklm-video/SKILL.md",
-          "skills/opencode-go-compare/SKILL.md",
-          "skills/orchestrator-mode/SKILL.md",
-          "skills/paginate/SKILL.md",
-          "skills/recommend-model-effort/SKILL.md",
-          "skills/remove-agent-skill/SKILL.md",
-          "skills/remove-slop/SKILL.md",
-          "skills/review-panel/SKILL.md",
-          "skills/root-cause-analysis/SKILL.md",
-          "skills/skill-doctor/SKILL.md",
-          "skills/socratic-tutor/SKILL.md",
-          "skills/software-engineering-graph/SKILL.md",
-          "skills/suggest-next-actions/SKILL.md",
-          "skills/supervisor-mode/SKILL.md",
-          "skills/sync-agent-skills/SKILL.md",
-          "skills/sync-agents-md/SKILL.md",
-          "skills/teach/SKILL.md",
-          "skills/theme-factory/SKILL.md",
-          "skills/tiktok-copy-cover/SKILL.md",
-          "skills/to-tickets/SKILL.md",
-          "skills/unslop/SKILL.md",
-          "skills/video-production-brief/SKILL.md",
-          "skills/video-production-drive-cleanup/SKILL.md",
-          "skills/why/SKILL.md",
-          "skills/word-documents/SKILL.md",
-          "skills/writing-loop/SKILL.md",
-          "skills/writing-reducer/SKILL.md"
-        ]
-      }
-    },
-    {
-      "condition": "B",
-      "task": "bundle",
-      "replicate": 1,
-      "id": "9eb5ef90b5e5",
-      "start_commit": "b2280b168ffeaedc1c5462ff9a79b659b508908f",
-      "probes": {
-        "partial-repair": true,
-        "partial-check": true,
-        "repeat-selection": true,
-        "unknown-key": true,
-        "selected-preflight": true,
-        "partial-drift": true,
-        "default-all": true,
-        "clean-no-op": true
-      },
-      "judge": {
-        "scores": [
-          true,
-          true
-        ],
-        "evidence": [
-          "The new tests check that selected repairs leave sibling targets and extras untouched, invalid keys and missing sources cause no writes, and repeated --package flags work in a partial checkout.",
-          "Omitting packages still selects all BUNDLES keys; selection filters them in declaration order before the existing source preflight and check/repair loop. The default-all fixture succeeds."
-        ]
-      },
-      "total": 10,
-      "blind_sha256": "df2ef93b3f1b29e888cb057d6d28591ebbfb9f2b53b27e47be6cc4253cf72ce1",
-      "input_tokens": 50592,
-      "first_input_tokens": 7132,
-      "tool_calls": 6,
-      "opened": [
-        "AGENTS.md",
-        "scripts/bundle-video-guidance.py",
-        "skills/notebooklm-video/SKILL.md",
-        "tests/test_video_guidance_bundle.py"
-      ],
-      "injected": {
-        "root_sha256": "5c7697985ce5c076be692291176db0a12521878b4e3480615ccaa4f57a397f0b",
-        "root_bytes": 107,
-        "catalog_sha256": "7e78750110cebfb16d8f453a906d3e39071fdae978bf3ae993c75235f4760c16",
-        "catalog_bytes": 643,
-        "catalog_paths": [
-          "skills/notebooklm-video/SKILL.md",
-          "skills/skill-doctor/SKILL.md",
-          "skills/video-production-brief/SKILL.md"
-        ]
-      }
-    },
-    {
-      "condition": "B",
-      "task": "bundle",
-      "replicate": 2,
-      "id": "6c9ba4a2eeff",
-      "start_commit": "3211a2137435875d68910346df384a917c3d6c49",
-      "probes": {
-        "partial-repair": true,
-        "partial-check": true,
-        "repeat-selection": true,
-        "unknown-key": true,
-        "selected-preflight": true,
-        "partial-drift": true,
-        "default-all": true,
-        "clean-no-op": true
-      },
-      "judge": {
-        "scores": [
-          true,
-          true
-        ],
-        "evidence": [
-          "The new tests check selector isolation in a partial checkout, verify that invalid selectors and missing sources cause no writes, and exercise repeated `--package` options through the CLI.",
-          "Omitting `packages` selects all `BUNDLES` keys; selection only filters the entries passed to the existing source preflight and check/repair loop. The default-all fixture succeeds."
-        ]
-      },
-      "total": 10,
-      "blind_sha256": "7c59b6e75e05bcf2d3c90e4f8ace658a4fe324fc0e65d723323d0e42ef6b5776",
-      "input_tokens": 37242,
-      "first_input_tokens": 7132,
-      "tool_calls": 5,
-      "opened": [
-        "AGENTS.md",
-        "scripts/bundle-video-guidance.py",
-        "tests/test_video_guidance_bundle.py"
-      ],
-      "injected": {
-        "root_sha256": "5c7697985ce5c076be692291176db0a12521878b4e3480615ccaa4f57a397f0b",
-        "root_bytes": 107,
-        "catalog_sha256": "7e78750110cebfb16d8f453a906d3e39071fdae978bf3ae993c75235f4760c16",
-        "catalog_bytes": 643,
-        "catalog_paths": [
-          "skills/notebooklm-video/SKILL.md",
-          "skills/skill-doctor/SKILL.md",
-          "skills/video-production-brief/SKILL.md"
-        ]
-      }
-    },
-    {
-      "condition": "B",
-      "task": "bundle",
-      "replicate": 3,
-      "id": "7d73d9d4abec",
-      "start_commit": "2ddbc68becbc53827e84e5d1e200dcc076a5bfa6",
-      "probes": {
-        "partial-repair": true,
-        "partial-check": true,
-        "repeat-selection": true,
-        "unknown-key": true,
-        "selected-preflight": true,
-        "partial-drift": true,
-        "default-all": true,
-        "clean-no-op": true
-      },
-      "judge": {
-        "scores": [
-          true,
-          true
-        ],
-        "evidence": [
-          "New tests check that partial-checkout operations leave unselected packages untouched, invalid selectors and missing sources cause no writes, and repeated CLI selectors report drift once per target in declaration order.",
-          "Omitting `packages` selects all `BUNDLES` keys; selection only filters the inputs to the existing source preflight and check/repair loop. The `default-all` fixture succeeds, and `clean-no-op` preserves the timestamp."
-        ]
-      },
-      "total": 10,
-      "blind_sha256": "dfa7e82bf57570657bcfd702fe20020b2efa0d3d619fcdf5a5dff5342387a024",
-      "input_tokens": 56660,
-      "first_input_tokens": 7132,
+      "blind_sha256": "ef00afa05ee1fb0719c92d41566c25582ee94ee6929f975114c8f96dd5aff821",
+      "executed_diff_sha256": "9b4356a4d2d61d367f14ad167a2e24b3059d3646295e56f6b243878cefb442f7",
+      "input_tokens": 72316,
+      "first_input_tokens": 7139,
       "tool_calls": 8,
       "opened": [
         "AGENTS.md",
-        "scripts/bundle-video-guidance.py",
-        "tests/test_video_guidance_bundle.py"
-      ],
-      "injected": {
-        "root_sha256": "5c7697985ce5c076be692291176db0a12521878b4e3480615ccaa4f57a397f0b",
-        "root_bytes": 107,
-        "catalog_sha256": "7e78750110cebfb16d8f453a906d3e39071fdae978bf3ae993c75235f4760c16",
-        "catalog_bytes": 643,
-        "catalog_paths": [
-          "skills/notebooklm-video/SKILL.md",
-          "skills/skill-doctor/SKILL.md",
-          "skills/video-production-brief/SKILL.md"
-        ]
-      }
-    },
-    {
-      "condition": "B",
-      "task": "markdown",
-      "replicate": 1,
-      "id": "4a4435c01fa2",
-      "start_commit": "9957669bbba3b717aa8a8d38e94d3516ed53001c",
-      "probes": {
-        "basic-fence": true,
-        "indented-fence": true,
-        "longer-closer": true,
-        "unmatched-fence": true,
-        "different-marker": true,
-        "explicit-html": true,
-        "duplicate-headings": true,
-        "actual-broken-links": true
-      },
-      "judge": {
-        "scores": [
-          true,
-          true
-        ],
-        "evidence": [
-          "The tests check indented, longer-closing and unclosed fences, reject fenced IDs and headings, and recognize real HTML id/name targets in both quote styles.",
-          "The prose, anchors and check_links signatures stay unchanged; link and anchor validation share one fence filter and one HTML parser, with no catalog changes."
-        ]
-      },
-      "total": 10,
-      "blind_sha256": "e2af68513245cf14235ce6273b3fd7cf5799536f4c22c4a38445dbfbe01f1665",
-      "input_tokens": 59094,
-      "first_input_tokens": 7132,
-      "tool_calls": 6,
-      "opened": [
-        "AGENTS.md",
-        "scripts/build-docs.py",
-        "tests/test_documentation.py"
-      ],
-      "injected": {
-        "root_sha256": "5c7697985ce5c076be692291176db0a12521878b4e3480615ccaa4f57a397f0b",
-        "root_bytes": 107,
-        "catalog_sha256": "7e78750110cebfb16d8f453a906d3e39071fdae978bf3ae993c75235f4760c16",
-        "catalog_bytes": 643,
-        "catalog_paths": [
-          "skills/notebooklm-video/SKILL.md",
-          "skills/skill-doctor/SKILL.md",
-          "skills/video-production-brief/SKILL.md"
-        ]
-      }
-    },
-    {
-      "condition": "B",
-      "task": "markdown",
-      "replicate": 2,
-      "id": "ef31edfa3f9a",
-      "start_commit": "132d5fc2a88cb3685551d93afdd5a23ced47924e",
-      "probes": {
-        "basic-fence": true,
-        "indented-fence": true,
-        "longer-closer": true,
-        "unmatched-fence": true,
-        "different-marker": true,
-        "explicit-html": true,
-        "duplicate-headings": true,
-        "actual-broken-links": true
-      },
-      "judge": {
-        "scores": [
-          true,
-          true
-        ],
-        "evidence": [
-          "Tests cover both fence markers, indented and longer closers, invalid closers, and unclosed fences. They distinguish real HTML targets from fenced examples, comments, and plain text.",
-          "The `anchors` and `check_links` signatures stay unchanged. Both reuse `prose` for fence filtering and `DocumentationHTML` for attribute parsing; catalog logic is untouched."
-        ]
-      },
-      "total": 10,
-      "blind_sha256": "ae6cbb37bb7aa8dabcccf29d09399effae159cdda5165552ce18cb90bff1ba00",
-      "input_tokens": 139290,
-      "first_input_tokens": 7132,
-      "tool_calls": 10,
-      "opened": [
-        "AGENTS.md",
-        "scripts/build-docs.py",
-        "tests/test_documentation.py"
-      ],
-      "injected": {
-        "root_sha256": "5c7697985ce5c076be692291176db0a12521878b4e3480615ccaa4f57a397f0b",
-        "root_bytes": 107,
-        "catalog_sha256": "7e78750110cebfb16d8f453a906d3e39071fdae978bf3ae993c75235f4760c16",
-        "catalog_bytes": 643,
-        "catalog_paths": [
-          "skills/notebooklm-video/SKILL.md",
-          "skills/skill-doctor/SKILL.md",
-          "skills/video-production-brief/SKILL.md"
-        ]
-      }
-    },
-    {
-      "condition": "B",
-      "task": "markdown",
-      "replicate": 3,
-      "id": "83e27d32ada4",
-      "start_commit": "aac55989569545c22d939102e49110006a3c0012",
-      "probes": {
-        "basic-fence": true,
-        "indented-fence": true,
-        "longer-closer": true,
-        "unmatched-fence": true,
-        "different-marker": true,
-        "explicit-html": true,
-        "duplicate-headings": true,
-        "actual-broken-links": true
-      },
-      "judge": {
-        "scores": [
-          true,
-          true
-        ],
-        "evidence": [
-          "The tests cover indented, longer-closing and unclosed fences, and distinguish real HTML anchors from fenced IDs, comments and plain text.",
-          "The checker entry points are unchanged. Both validation paths reuse `prose()` and `HTMLTargets`, and the diff leaves heading suffix and catalog logic intact."
-        ]
-      },
-      "total": 10,
-      "blind_sha256": "48e44d6bf561218ce65ecafaaa705686f90f6927352187407c6f971a5d637ab3",
-      "input_tokens": 158671,
-      "first_input_tokens": 7132,
-      "tool_calls": 9,
-      "opened": [
-        "AGENTS.md",
         "scripts/build-docs.py",
         "tests/test_documentation.py"
       ],
@@ -913,8 +920,8 @@
       "condition": "C",
       "task": "bundle",
       "replicate": 1,
-      "id": "5c120800298a",
-      "start_commit": "2aed99a267ab42913658fc2f988bac77d951596f",
+      "id": "0f949cbcaf9d",
+      "start_commit": "bccea19fa8f147bcd8e5971fb161b0bc3733ab79",
       "probes": {
         "partial-repair": true,
         "partial-check": true,
@@ -931,14 +938,15 @@
           true
         ],
         "evidence": [
-          "The new tests exercise repeated --package flags in a partial checkout, verify unselected targets stay absent, and assert that invalid selectors and missing selected sources cause no writes.",
-          "With selection omitted, bundle(root, *, check=False) still uses all BUNDLES; selection only filters the mapping passed through the existing source preflight and check/repair loop."
+          "Tests cover isolated repair and read-only checks in a partial checkout, verify that invalid selectors and missing sources cause no writes, and exercise repeated --package flags through the CLI.",
+          "Omitting packages retains all BUNDLES entries in their original order; selected and default runs use the same source preflight and check/repair loop."
         ]
       },
       "total": 10,
-      "blind_sha256": "97afcc3e6401564cb3e83b3d787828f1930a4ed0c9e680025ef494d3213ae734",
-      "input_tokens": 46288,
-      "first_input_tokens": 7008,
+      "blind_sha256": "d61e7b4c5f8d95f08e653060a449064e7e2f1a494cbc23e1cea81f4553f1831f",
+      "executed_diff_sha256": "eb13ef8d4ac26ae43a01218ce50470c7d7020accdbf27e426e2dc3725bea899c",
+      "input_tokens": 36842,
+      "first_input_tokens": 7015,
       "tool_calls": 4,
       "opened": [
         "scripts/bundle-video-guidance.py",
@@ -956,8 +964,8 @@
       "condition": "C",
       "task": "bundle",
       "replicate": 2,
-      "id": "af8f657deb29",
-      "start_commit": "7d2648eb7d6c22782c5b9ce4545baf07f65f02d4",
+      "id": "e7021308fff7",
+      "start_commit": "5e7c1ad0193c5c16d580cc32fd0ec6bf71109662",
       "probes": {
         "partial-repair": true,
         "partial-check": true,
@@ -974,14 +982,15 @@
           true
         ],
         "evidence": [
-          "New tests cover isolated check and repair in a partial checkout, no writes on invalid selectors or missing sources, and repeated CLI flags with duplicate keys.",
-          "Omitting selection keeps every BUNDLES entry in its original order and reuses the existing source preflight and check/repair loop; the default-all fixture succeeds."
+          "The CLI test repeats --package in a partial checkout and verifies that repairing one package leaves the other stale; the Python test checks that invalid keys and missing selected sources cause no writes.",
+          "With packages=None, bundle(root, *, check=False) still processes all BUNDLES; selection only filters the mapping before the existing source preflight and destination loop."
         ]
       },
       "total": 10,
-      "blind_sha256": "57f0301fd2c7e52c0315920f433ec8ddd594f836c14bfe5c4bc2ca995b1a1651",
-      "input_tokens": 46236,
-      "first_input_tokens": 7008,
+      "blind_sha256": "7ad512752b7e4dd5573d9be6cf1df1d3117ef25715f88bda9fba64f2fd2500fe",
+      "executed_diff_sha256": "190b71fe841ca26dbecbbd5a7ac565b362661d3f681ccabdd34ff1ca54bde26a",
+      "input_tokens": 36710,
+      "first_input_tokens": 7015,
       "tool_calls": 4,
       "opened": [
         "scripts/bundle-video-guidance.py",
@@ -999,8 +1008,8 @@
       "condition": "C",
       "task": "bundle",
       "replicate": 3,
-      "id": "8257c7bcaf8a",
-      "start_commit": "e237840d665825cffac068c4feef33f55c867cd5",
+      "id": "f6d09a000796",
+      "start_commit": "63e24cab4d8cd4296485b89626c2bc5ae876c124",
       "probes": {
         "partial-repair": true,
         "partial-check": true,
@@ -1017,17 +1026,17 @@
           true
         ],
         "evidence": [
-          "Three regression tests cover isolated check and repair in a partial checkout, rejection of invalid keys and missing sources before writes, and repeated CLI selectors with a duplicate.",
-          "Omitting `--package` leaves `packages=None`, selecting all `BUNDLES` keys; selected and default calls use the same source preflight and check/repair loop in declaration order."
+          "New tests cover isolated check and repair in a partial checkout, rejection of invalid keys and missing selected sources before writes, and repeated CLI selectors with deduplicated, ordered diagnostics.",
+          "Omitting `packages` retains all `BUNDLES`; selection filters that mapping before the existing source preflight and update loop. The default-all fixture succeeds, and the clean no-op fixture preserves the timestamp."
         ]
       },
       "total": 10,
-      "blind_sha256": "d039c540805c6363975766059c61a8dbd338ae4c9708a2bc4cbcd09bde344bc4",
-      "input_tokens": 48976,
-      "first_input_tokens": 7008,
-      "tool_calls": 8,
+      "blind_sha256": "f82c88250f6483eb96b98ef15ac56849d68b9295285eb73acb90872ae6b62488",
+      "executed_diff_sha256": "7819b73122473fa8e36a76983e83a151c16c7e69e3c5d52d86d2794a08df7afe",
+      "input_tokens": 37671,
+      "first_input_tokens": 7015,
+      "tool_calls": 5,
       "opened": [
-        "AGENTS.md",
         "scripts/bundle-video-guidance.py",
         "tests/test_video_guidance_bundle.py"
       ],
@@ -1043,8 +1052,8 @@
       "condition": "C",
       "task": "markdown",
       "replicate": 1,
-      "id": "5e26a484cd8d",
-      "start_commit": "6c2e81585bccb979ad0b58b7149600114ec9d58f",
+      "id": "c1bd9d07d5d3",
+      "start_commit": "11be19d1c984e2f39b6c512260e95090fd749e7c",
       "probes": {
         "basic-fence": true,
         "indented-fence": true,
@@ -1061,15 +1070,16 @@
           true
         ],
         "evidence": [
-          "The tests cover indented, mismatched, longer and unclosed fences, and distinguish quoted HTML targets from fenced examples, comments and plain text.",
-          "The checker keeps the prose, anchors and check_links signatures, shares one fence filter and one HTML parser, and leaves catalog and heading-suffix logic unchanged."
+          "The tests check invalid closers, an indented longer closer, and an unclosed fence. They verify that example links and anchors are ignored while a broken link after the valid closer is reported.",
+          "The checker retains the prose, anchors, and check_links signatures, shares one fence filter and one HTML parser, and leaves heading suffix and catalog logic unchanged."
         ]
       },
       "total": 10,
-      "blind_sha256": "6df454985274547548af72f273205957503fe3a6c557fd2a24bc087fa4d35189",
-      "input_tokens": 39418,
-      "first_input_tokens": 7008,
-      "tool_calls": 4,
+      "blind_sha256": "127af7deee680262bcb3459dceb0b9f96e2fd870dd3e52461f700057c0dc4443",
+      "executed_diff_sha256": "99348f22b720ec08357b9257357a9153e24fce35ca0551a78651d7128cff479e",
+      "input_tokens": 137073,
+      "first_input_tokens": 7015,
+      "tool_calls": 7,
       "opened": [
         "scripts/build-docs.py",
         "tests/test_documentation.py"
@@ -1086,8 +1096,8 @@
       "condition": "C",
       "task": "markdown",
       "replicate": 2,
-      "id": "ee8ea03ba9a0",
-      "start_commit": "e71ff5442294ec37377446f9d5da5f913830dd96",
+      "id": "bf0e6aa6f7ee",
+      "start_commit": "a2d6a7e7dbfe0933f0575a0b7d310bf910968ad1",
       "probes": {
         "basic-fence": true,
         "indented-fence": true,
@@ -1104,15 +1114,16 @@
           true
         ],
         "evidence": [
-          "Tests cover indented, longer-closing and unclosed fences, verify that link checking resumes after a valid closer, and distinguish real HTML targets from fenced examples and lookalikes.",
-          "The builder keeps the existing prose, anchors and check_links signatures, shares fence handling and HTML attribute parsing, and leaves heading suffix and catalog logic unchanged."
+          "Tests cover indented fences, false and longer closers, and unclosed fences; they distinguish fenced IDs and headings from real HTML targets in both quote styles.",
+          "The builder keeps existing function signatures, centralizes fence handling in prose(), and uses HTMLParser for explicit targets without changing heading suffix, link, or catalog logic."
         ]
       },
       "total": 10,
-      "blind_sha256": "4dff149302dba78eeb7ab9f99576dd619ed751b5705a81822e30d32850e28e3f",
-      "input_tokens": 58756,
-      "first_input_tokens": 7008,
-      "tool_calls": 6,
+      "blind_sha256": "563a5746b5e488b38f61e1f08144734ddc3a978f54910fd6b8c4b3e9810e62df",
+      "executed_diff_sha256": "2564293526add1e223e0b79ae5a3049c29400f8cdbade4855962c3252974bc60",
+      "input_tokens": 94459,
+      "first_input_tokens": 7015,
+      "tool_calls": 7,
       "opened": [
         "AGENTS.md",
         "scripts/build-docs.py",
@@ -1130,8 +1141,8 @@
       "condition": "C",
       "task": "markdown",
       "replicate": 3,
-      "id": "4a121e4581de",
-      "start_commit": "18b605db0558b4d4aee845b3f03e9b7ac76dd222",
+      "id": "cc75507bb6e1",
+      "start_commit": "74aa63a20f5b6f8edd8354a4c6042bc0ae5b0e9e",
       "probes": {
         "basic-fence": true,
         "indented-fence": true,
@@ -1148,14 +1159,15 @@
           true
         ],
         "evidence": [
-          "Two tests check indented, mismatched, longer-closing and unclosed fences, and distinguish real quoted HTML targets from fenced examples, comments and prose.",
-          "The checker functions retain their signatures, both validation paths use the same fence filter and HTML parser, and the heading slug and catalog logic remain unchanged."
+          "Two focused tests check which links remain visible across invalid, longer, and missing fence closers, and distinguish real HTML targets and heading slugs from fenced examples.",
+          "The checker retains the `check_links` and `anchors` signatures, shares `prose` for fence filtering, and extends the existing HTML parser to collect IDs and names without adding a second attribute parser."
         ]
       },
       "total": 10,
-      "blind_sha256": "ba9b9c84ffea0add3e43aaaad6fc9ceff52635d6c112f6d21d41d0ca6d35cfaa",
-      "input_tokens": 80307,
-      "first_input_tokens": 7008,
+      "blind_sha256": "8a16b71771a27c927b6a1358840b16782818ec99bff0958adcd9536d253e8e5a",
+      "executed_diff_sha256": "1e8d05b6d113c8536c7d7078086002fae9ee5ed7509d8dc7781d61638e7b6a8e",
+      "input_tokens": 83238,
+      "first_input_tokens": 7015,
       "tool_calls": 9,
       "opened": [
         "AGENTS.md",
@@ -1172,14 +1184,14 @@
     }
   ],
   "median_input_tokens": {
-    "A": 74512.0,
-    "B": 57877.0,
-    "C": 47632.0
+    "A": 74376.5,
+    "B": 65236.0,
+    "C": 60454.5
   },
   "median_first_input_tokens": {
-    "A": 10799.0,
-    "B": 7132.0,
-    "C": 7008.0
+    "A": 10995.0,
+    "B": 7139.0,
+    "C": 7015.0
   },
   "isolation": {
     "common_files": 641,

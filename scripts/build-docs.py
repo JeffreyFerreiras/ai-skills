@@ -10,10 +10,13 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import yaml
+from markdown_it import MarkdownIt
+from markdown_it.token import Token
 
 
 START = "<!-- skill-catalog:start -->"
 END = "<!-- skill-catalog:end -->"
+MARKDOWN = MarkdownIt("commonmark").enable("table")
 
 
 def table_text(value: str) -> str:
@@ -50,19 +53,12 @@ def replace_catalog(content: str, generated: str) -> str:
     return f"{before}{START}\n{generated}\n{END}{after}"
 
 
-def prose(content: str) -> str:
-    fence = None
-    lines = []
-    for line in content.splitlines(keepends=True):
-        marker = re.fullmatch(r" {0,3}(`{3,}|~{3,})([^\r\n]*)(?:\r?\n)?", line)
-        if fence is None:
-            if marker and (marker[1][0] == "~" or "`" not in marker[2]):
-                fence = marker[1]
-                lines.append("\n")
-            else:
-                lines.append(line)
-        elif marker and marker[1].startswith(fence) and not marker[2].strip(" \t"):
-            fence = None
+def prose(content: str, tokens: list[Token]) -> str:
+    lines = content.splitlines(keepends=True)
+    for token in tokens:
+        if token.type == "fence" and token.map is not None:
+            start, end = token.map
+            lines[start:end] = ["\n"] * (end - start)
     return "".join(lines)
 
 
@@ -82,13 +78,26 @@ class MediaLinks(HTMLParser):
                 self.identifiers.add(value)
 
 
-def anchors(content: str) -> set[str]:
-    content = prose(content)
+def parse_html(tokens: list[Token]) -> MediaLinks:
     html = MediaLinks()
-    html.feed(content)
-    identifiers = html.identifiers
-    for heading in re.findall(r"^#{1,6}\s+(.+?)\s*#*\s*$", content, re.MULTILINE):
-        heading = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", heading)
+    for token in tokens:
+        if token.type == "html_block":
+            html.feed(token.content)
+        for child in token.children or ():
+            if child.type == "html_inline":
+                html.feed(child.content)
+    html.close()
+    return html
+
+
+def anchors(content: str) -> set[str]:
+    tokens = MARKDOWN.parse(content)
+    identifiers = parse_html(tokens).identifiers
+    for index, token in enumerate(tokens[:-1]):
+        if token.type != "heading_open":
+            continue
+        heading = "".join(child.content for child in tokens[index + 1].children or ()
+                          if child.type in {"text", "code_inline"})
         base = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
         identifier = base
         suffix = 0
@@ -102,11 +111,12 @@ def anchors(content: str) -> set[str]:
 def check_links(root: Path, paths: list[Path]) -> list[str]:
     errors = []
     for document in paths:
-        content = prose(document.read_text(encoding="utf-8"))
+        source = document.read_text(encoding="utf-8")
+        tokens = MARKDOWN.parse(source)
+        content = prose(source, tokens)
         targets = re.findall(r"\]\(<?([^\s)>]+)>?(?:\s+\"[^\"]*\")?\)", content)
         targets.extend(re.findall(r"^\s*\[[^\]]+\]:\s*<?([^\s>]+)", content, re.MULTILINE))
-        media = MediaLinks()
-        media.feed(content)
+        media = parse_html(tokens)
         for target in targets + media.targets:
             parts = urlsplit(target)
             if parts.scheme or parts.netloc:
@@ -126,6 +136,8 @@ def documents(root: Path) -> list[Path]:
         *root.glob("skills/**/*.md"), *root.glob("tests/**/*.md"),
         *root.glob("shared/video-production/notebooklm-workflow.md"),
         *root.glob("shared/video-production/workshop/**/*.md"), *root.glob("tools/system-design-video/**/*.md"),
+        *root.glob("shared/design-graph/README.md"), *root.glob("shared/video-production/production-context.md"),
+        *root.glob("experiments/instruction-ablation/REPORT.md"),
     })
 
 

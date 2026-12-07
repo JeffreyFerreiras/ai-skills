@@ -1,6 +1,6 @@
-path,available_A,available_B,available_C,body_reads_A,body_reads_B,body_reads_C,catalog_A,catalog_B,catalog_C,root_injected
+path,available_A,available_B,available_C,runs_with_read_A,runs_with_read_B,runs_with_read_C,catalog_A,catalog_B,catalog_C,root_injected
 .codex/agents/janitor.toml,1,0,0,0,0,0,0,0,0,0
-AGENTS.md,1,1,1,0,6,3,0,0,0,1
+AGENTS.md,1,1,1,0,4,2,0,0,0,1
 README.md,1,0,0,0,0,0,0,0,0,0
 docs/architecture.md,1,1,0,0,0,0,0,0,0,0
 docs/assets/skill-lifecycle-prompts.txt,1,0,0,0,0,0,0,0,0,0
@@ -89,7 +89,7 @@ skills/full-send/references/repository-delivery.md,1,0,0,0,0,0,0,0,0,0
 skills/full-stop/LICENSE.txt,1,0,0,0,0,0,0,0,0,0
 skills/full-stop/SKILL.md,1,0,0,0,0,0,1,0,0,0
 skills/full-stop/agents/openai.yaml,1,0,0,0,0,0,0,0,0,0
-skills/generate-unit-tests/SKILL.md,1,0,0,2,0,0,1,0,0,0
+skills/generate-unit-tests/SKILL.md,1,0,0,0,0,0,1,0,0,0
 skills/generate-unit-tests/agents/openai.yaml,1,0,0,0,0,0,0,0,0,0
 skills/generic-loop/SKILL.md,1,0,0,0,0,0,1,0,0,0
 skills/generic-loop/agents/openai.yaml,1,0,0,0,0,0,0,0,0,0
@@ -114,7 +114,7 @@ skills/mcp-builder/reference/evaluation.md,1,0,0,0,0,0,0,0,0,0
 skills/mcp-builder/reference/mcp_best_practices.md,1,0,0,0,0,0,0,0,0,0
 skills/mcp-builder/reference/node_mcp_server.md,1,0,0,0,0,0,0,0,0,0
 skills/mcp-builder/reference/python_mcp_server.md,1,0,0,0,0,0,0,0,0,0
-skills/notebooklm-video/SKILL.md,1,1,0,0,1,0,1,1,0,0
+skills/notebooklm-video/SKILL.md,1,1,0,0,0,0,1,1,0,0
 skills/notebooklm-video/agents/openai.yaml,1,1,0,0,0,0,0,0,0,0
 skills/notebooklm-video/assets/Production.md,1,1,0,0,0,0,0,0,0,0
 skills/notebooklm-video/references/cinematic.md,1,1,0,0,0,0,0,0,0,0

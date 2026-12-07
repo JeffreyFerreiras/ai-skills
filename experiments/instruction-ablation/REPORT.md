@@ -1,9 +1,9 @@
 # Agent instruction audit and ablation
 
-The minimal root met the preregistered rule. All 18 valid runs scored
-10/10. The original root went from 5,199 to 107 bytes. The patch removes
-33,591 bytes across 17 existing text files, including one regenerated package
-copy. This byte count excludes the audit artifacts and executable checks.
+The minimal root met the preregistered rule. All 18 runs in the corrected
+experiment scored 10/10. The local root went from 5,199 to 107 bytes. The
+original portable guidance has its own source for cross-project sync.
+[Portable guidance](../../shared/agent-instructions/portable.md)
 
 ## Inventory
 
@@ -28,6 +28,12 @@ triage. The removals use specific code and test evidence. Historical records,
 legal text, examples and packaged resources remain listed even when they have
 no operational claim.
 
+The current branch base at `a21dcb6` restores the System Design Video skill.
+It has 311 in-scope files, including 42 additions and two changed files
+relative to the experiment baseline. The supplemental inventory covers those
+44 files. The ablation remains pinned to the original three-package bundler.
+[New and changed files](evidence/base-delta-files.csv) · [New and changed claims](evidence/base-delta-claims.csv)
+
 ## Preregistered experiment
 
 The two issues were Markdown example leakage through link and anchor checking
@@ -43,64 +49,63 @@ needed a gain of at least two points over the current winner.
 
 | Condition | Markdown runs | Bundle runs | Median score | Median first model input | Median cumulative input |
 | --- | --- | --- | ---: | ---: | ---: |
-| A · Full root and catalog | 10, 10, 10 | 10, 10, 10 | 10/10 | 10,799 tokens | 74,512 tokens |
-| B · Domain-only | 10, 10, 10 | 10, 10, 10 | 10/10 | 7,132 tokens | 57,877 tokens |
-| C · Minimal root | 10, 10, 10 | 10, 10, 10 | 10/10 | 7,008 tokens | 47,632 tokens |
+| A · Full root and catalog | 10, 10, 10 | 10, 10, 10 | 10/10 | 10,995 tokens | 74,376.5 tokens |
+| B · Domain-only | 10, 10, 10 | 10, 10, 10 | 10/10 | 7,139 tokens | 65,236 tokens |
+| C · Minimal root | 10, 10, 10 | 10, 10, 10 | 10/10 | 7,015 tokens | 60,454.5 tokens |
 
-Full guidance increased the median first input by 3,791 tokens over C and
-did not change the score. Cumulative input also reflects the number of turns
-and tool output. There was no measured score benefit or harm from any text
-set. The ceiling result cannot distinguish improvements beyond this rubric.
+Full guidance used 3,980 more median tokens on the first input than C. All
+conditions reached the rubric ceiling. Cumulative input also includes later
+turns and tool output.
 [Per-run scorecard](evidence/scorecard.json)
 
 ## Exposure and blinding
 
 Each run used its own clean one-commit snapshot, with 641 identical common
 files. A, B and C had 269, 18 and 1 files in the text treatment. The runner
-injected the root and 58, 3 or 0 skill descriptions. A file's body counted
-as read only when a successful tool response returned its bytes. The transcript
-audit replayed writes and verified read hashes against the correct version of
-each file. It found zero ambient instruction sources or unaccounted tool calls
-in the valid runs. The grader packet excluded branch names, commit hashes and
-solver notes. [Exposure by file](evidence/exposure.csv) · [Tool receipts](evidence/tool-receipts.jsonl) · [Audit verifier](evidence.py)
+injected the root and 58, 3 or 0 descriptions from `SKILL.md` frontmatter.
+The `agents/openai.yaml` files were available on demand according to the
+condition. The exposure table counts runs with a successful file read.
+The transcript audit replayed writes and verified hashes of returned text.
+It found zero host-reported ambient instruction sources or unaccounted tool
+calls in the valid runs. The judge packet omitted branch names, commit hashes
+and solver notes. [Exposure by file](evidence/exposure.csv) · [Tool receipts](evidence/tool-receipts.jsonl) · [Audit verifier](evidence.py)
 
-Apart from the root, only two prose bodies were read. Condition A opened
-`generate-unit-tests` twice, and B opened `notebooklm-video` once. The other
-56 skill bodies and every architecture and spec document were never opened.
-Their availability and discovery metadata are recorded separately.
+The root was the only prose file opened. No run opened a skill body or any
+architecture or spec document.
 
-The first Windows batch was rejected because the host loaded its global
-`AGENTS.md`. It was excluded before scoring. The replacement batch used
-Codex 0.174.0 in a private Linux mount namespace and checked the host's
-reported instruction sources at startup. The preregistered scoring, models,
-efforts and task prompts stayed fixed. [Isolation correction](isolation-correction.json)
+The first Windows batch loaded a global `AGENTS.md` and was excluded before
+scoring. The first Linux batch misread one folded description. Review also
+found that its probes ran candidate code under the host account. The corrected
+batch parsed every YAML description and used Codex 0.174.0 in a private Linux
+mount namespace. The grader rebuilt each candidate from its verified diff and
+ran its code with Bubblewrap, a private network namespace and no host profile.
+The preregistered rule, tasks, models and effort stayed fixed across the
+replacement runs. [Isolation correction](isolation-correction.json)
 
 ## Enforcement and pruning
 
 | Text removed or shortened | Executable source or check |
 | --- | --- |
-| Portable root workflow boilerplate | The tested C root. Capability entrypoints remain under `skills/`. |
+| Automatically loaded root guidance | The tested C root. Profile sync has a separate source for the original guidance. |
 | Skill-doctor schema, local references, discovery and catalog lists | `skill_doctor.py`, `build-docs.py --check` and `sync-discovery.py --check` in CI. |
 | Authoring and packaging check explanations | CI runs both bundlers in check mode and the repository suite verifies drift, standalone packages and read-only checks. |
 | Graph role inventory and generated-artifact restrictions | Graph hygiene runs in CI. The repository suite parses agent TOMLs and asserts their declared sandbox modes. |
 | Graph fan-out details and transaction steps | Existing planner, validator and state-store tests cover case policy, persisted replay and transactional changes. |
-| Production schema limits, fingerprints and aggregation rules | `production_context.py` and the existing production-context tests enforce the corresponding contracts. The standalone toolkit copy is regenerated. |
+| Production schema limits, fingerprints and aggregation rules | `production_context.py` and the existing production-context tests enforce the contracts. Both packaged copies are regenerated. |
 | Full-send/stop overview duplicated from workflow instructions | The skill entrypoints and shared delivery contract own routing, authorization and handoff. The integration page keeps provenance and scenario links. |
 | Fenced examples admitting false anchors and links | The documentation parser now checks prose outside fences using the same rules for links and anchors. A regression test and the eight Markdown probes passed. |
 
-The score supports using the minimal root for the sampled maintenance work.
-It does not establish whether specialized skills earn context when someone
-invokes their capabilities. The audit kept packaged entrypoints and references
-their callers need. It pruned additional restatements where the existing code,
-tests or canonical instructions supplied evidence. The bundle selector was
-an experimental task and is outside the repository patch.
+The score supports using the minimal root for the two sampled maintenance
+tasks. Specialized skills require evaluations of the tasks they serve.
+The bundle probes exercised the CLI. The judge considered the submitted
+diff and its tests as source. The branch ships the Markdown fix.
 
 ## Verification
 
-The repository suite ran 323 tests on Windows with 21 skips and on Ubuntu
-with 32 skips. The graph hygiene test passed separately, and skill-doctor
-reported 58 skills with zero errors or warnings. The actual GitHub workflow
-was not run. Its commands ran in a native Ubuntu Git checkout. [CI](../../.github/workflows/validate.yml)
+The earlier audit base had 58 skills. On the rebased branch, skill-doctor
+validated 59 skills with zero errors or warnings. The Windows repository
+suite ran 324 tests with 21 skips. The graph hygiene test passed separately.
+[CI](../../.github/workflows/validate.yml)
 
 ```text
 python -B skills/skill-doctor/scripts/skill_doctor.py . --strict
@@ -123,11 +128,11 @@ python -B -m unittest -v tests.test_standalone_acceptance.StandaloneAcceptanceTe
 
 From the repository root, choose a new scratch directory for the evaluation.
 The transport requires authenticated Codex and an empty ambient instruction
-set. On the evaluated Windows host, the runner selected an official Linux
-Codex binary with `AI_SKILLS_EVAL_WSL_CODEX`. The isolation wrapper used the
-existing login via a read-only mount. The scratch directory retains each
-snapshot, raw protocol transcript, receipt, anonymized diff and score. Keep
-the private condition key out of the grader packet until grading finishes.
+set. Use Bubblewrap and Python 3 with PyYAML for the grading sandbox. On
+Windows the runner uses Ubuntu under WSL for grading and accepts the Linux
+Bubblewrap path in `AI_SKILLS_EVAL_WSL_BWRAP`. Set `AI_SKILLS_EVAL_WSL_CODEX`
+to the Linux Codex binary to use the read-only login mount. The scratch
+directory retains each snapshot, raw transcript, receipt, diff and score.
 
 ```text
 python -B experiments/instruction-ablation/run.py SCRATCH --jobs 6

@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 
 from client import run_model
-from run import source_files, sha
+from run import SPEC, source_files, sha
 from surface import surface
 
 
@@ -121,14 +121,15 @@ def classify(directory, adapter, number, batch):
     raise failure
 
 
-def inventory(directory, jobs):
+def inventory(directory, jobs, revision, delta_from):
     directory.mkdir(exist_ok=True)
     adapter = directory / "adapter"
     adapter.mkdir(exist_ok=True)
     files, all_claims, pending = [], [], []
-    for path, blob in sorted(source_files().items()):
+    previous = source_files(delta_from) if delta_from else {}
+    for path, blob in sorted(source_files(revision).items()):
         kind = surface(path)
-        if kind is None:
+        if kind is None or previous.get(path) == blob:
             continue
         indexed = list(claims(blob.decode("utf-8-sig")))
         files.append({"path": path, "bytes": len(blob), "kind": kind, "sha256": sha(blob), "units": len(indexed)})
@@ -165,5 +166,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--jobs", type=int, default=5)
+    parser.add_argument("--revision", default=SPEC["source"])
+    parser.add_argument("--delta-from")
     args = parser.parse_args()
-    inventory(args.output.resolve(), args.jobs)
+    inventory(args.output.resolve(), args.jobs, args.revision, args.delta_from)

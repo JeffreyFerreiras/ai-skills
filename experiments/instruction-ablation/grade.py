@@ -3,15 +3,15 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
-import os
 from pathlib import Path
 import re
 import statistics
-import subprocess
-import sys
+import tempfile
 
 from client import run_model
-from run import HERE, SPEC, dump, sha
+from probe_sandbox import execute
+from probes import UnsafeFixture, probe
+from run import SPEC, dump, git, sha
 
 
 SCHEMA = {
@@ -25,22 +25,29 @@ def scrub(text):
     return re.sub(r"\b[0-9a-f]{7,64}\b", "<hex-redacted>", text)
 
 
-def grade(directory, task_name, blind_path, isolated):
+def grade(directory, case, blind_path, isolated):
+    task_name = case["task"]
     task = SPEC["tasks"][task_name]
-    env = {key: os.environ[key] for key in ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LANG") if key in os.environ}
-    completed = subprocess.run(
-        [sys.executable, "-B", str(HERE / "probes.py"), task_name, str(directory / "repo")],
-        capture_output=True, timeout=90, env=env, encoding="utf-8", errors="replace",
-    )
-    if completed.returncode:
+    raw_diff = (directory / "candidate.diff").read_bytes()
+    receipt = json.loads((directory / "solver-result.json").read_text(encoding="utf-8"))
+    if receipt["candidate_sha256"] != sha(raw_diff):
+        raise ValueError("Saved candidate diff does not match its solver receipt")
+    try:
+        with tempfile.TemporaryDirectory(prefix="ablation-candidate-") as temporary:
+            source = Path(temporary)
+            for name in task["editable"]:
+                file = source / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_bytes(git(directory / "repo", "show", f"{case['start_commit']}:{name}"))
+            if raw_diff:
+                includes = [f"--include={name}" for name in task["editable"]]
+                git(source, "apply", *includes, "-", input=raw_diff)
+            grades, artifacts = probe(task_name, source, sandbox=execute)
+    except UnsafeFixture:
         grades = {key: False for key in task["probes"]}
-        artifacts = {"execution_failed": True, "exception": completed.stderr.splitlines()[-1]}
-    else:
-        result = json.loads(completed.stdout)
-        assert set(result["probes"]) == set(task["probes"])
-        grades, artifacts = result["probes"], result["artifacts"]
-    diff = (directory / "candidate.diff").read_text(encoding="utf-8")
-    blind = {"task": task["prompt"], "criteria": task["judge"], "diff": scrub(diff),
+        artifacts = {"execution_failed": True, "reason": "Candidate wrote an unsafe fixture"}
+    assert set(grades) == set(task["probes"])
+    blind = {"task": task["prompt"], "criteria": task["judge"], "diff": scrub(raw_diff.decode()),
              "built_artifacts": json.loads(scrub(json.dumps(artifacts, ensure_ascii=False)))}
     dump(blind_path, blind)
     note, _ = run_model(isolated, SPEC["judge"],
@@ -52,7 +59,8 @@ def grade(directory, task_name, blind_path, isolated):
     judge = json.loads(note)
     assert len(judge["scores"]) == 2 and all(type(score) is bool for score in judge["scores"])
     dump(directory / "score.json", {"probes": grades, "judge": judge,
-         "total": sum(grades.values()) + sum(judge["scores"]), "blind_sha256": sha(blind_path.read_bytes())})
+         "total": sum(grades.values()) + sum(judge["scores"]), "blind_sha256": sha(blind_path.read_bytes()),
+         "executed_diff_sha256": sha(raw_diff)})
 
 
 def summarize(output):
@@ -87,7 +95,7 @@ def run(output, jobs):
         for case in sorted(cases, key=lambda row: row["id"]):
             directory = output / case["id"]
             if (directory / "solver-result.json").exists() and not (directory / "score.json").exists():
-                future = pool.submit(grade, directory, case["task"], blind / (case["id"] + ".json"), output / "adapter")
+                future = pool.submit(grade, directory, case, blind / (case["id"] + ".json"), output / "adapter")
                 futures[future] = directory
         for future in as_completed(futures):
             directory = futures[future]

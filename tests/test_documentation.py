@@ -91,6 +91,21 @@ class DocumentationTests(unittest.TestCase):
                               "README.md: missing missing.md"], build_docs.check_links(root, [document]))
             self.assertEqual({"explicit"}, build_docs.anchors(document.read_text(encoding="utf-8")))
 
+    def test_markdown_literal_contexts_preserve_visible_links_and_anchors(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            document = root / "README.md"
+            document.write_text(
+                "Use `<script>` and `<a id='literal'>` as code.\n\n"
+                "<!--\n```md\n-->\n\n<a id='visible'></a>\n\n"
+                "- An example\n\n  ```md\n  [example](hidden.md)\n\n"
+                "[broken](missing.md) [visible](#visible) [bad](#literal)\n\n"
+                "> ```md\n> [another example](hidden.md)\n> ```\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(["README.md: missing missing.md", "README.md: missing anchor #literal"],
+                             build_docs.check_links(root, [document]))
+
     def test_repository_documentation_links_resolve(self) -> None:
         self.assertEqual([], build_docs.check_links(REPOSITORY_ROOT, build_docs.documents(REPOSITORY_ROOT)))
 

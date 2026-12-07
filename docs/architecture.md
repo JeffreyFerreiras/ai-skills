@@ -28,7 +28,8 @@ checks its local conventions.
 
 ## Source ownership
 
-`sync-agents-md` uses the root `AGENTS.md` as the portable instruction source.
+`sync-agents-md` copies the portable instructions to authorized targets.
+[Portable source](../shared/agent-instructions/portable.md)
 The [graph migration record](migrations/software-engineering-graph-20260906.md)
 preserves its prior source and installation history.
 

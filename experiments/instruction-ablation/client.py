@@ -33,8 +33,9 @@ def launch(cwd):
     wrapper = Path(__file__).resolve().with_name("isolated-codex.sh")
     auth = Path.home() / ".codex" / "auth.json"
     argv = ["wsl", "-d", "Ubuntu", "-u", "root", "--cd", "/tmp", "--exec",
-            "unshare", "--mount", "--propagation", "private", "/bin/sh",
-            wsl_path(wrapper), wsl_path(binary), wsl_path(auth), "app-server", *OPTIONS]
+            "unshare", "--mount", "--propagation", "private", "/bin/sh", "-c",
+            wrapper.read_text(encoding="utf-8"), "isolated-codex",
+            wsl_path(binary), wsl_path(auth), "app-server", *OPTIONS]
     return argv, "/root/adapter"
 
 
