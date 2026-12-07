@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suggest Next Actions"
+  short_description: "Recommend the next action for the active task"
+  default_prompt: "Use $suggest-next-actions to recommend what to do next on the active task."
+policy:
+  allow_implicit_invocation: false
