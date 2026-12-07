@@ -20,7 +20,7 @@ My working library of engineering, review, orchestration, and maintenance skills
 From a checkout of this repository, use Python **3.12+**:
 
 ```powershell
-python -m pip install PyYAML
+python -m pip install PyYAML "markdown-it-py>=3,<5"
 python skills/skill-doctor/scripts/skill_doctor.py .
 ```
 
@@ -35,13 +35,16 @@ python scripts/sync-discovery.py --check
 python -m unittest discover -s tests -v
 ```
 
-The [authoring guide](docs/authoring.md) includes a minimal complete example. Discovery checking is read-only: a canonical-only checkout needs no repository copy, and the command says so. It checks parity if an optional Cursor copy exists.
+The authoring guide links a small example skill and the repository checks.
+[Authoring guide](docs/authoring.md)
 
 ## Delivery workflows
 
-Full-send completes authorized delivery; full-stop leaves the reviewed result ready for your final action. Both route code through the review panel and requested prose through the writing loop. The [integration guide](docs/full-send-stop-integration.md) covers dependencies, graph ownership, permissions, and their upstream source.
+Full-send completes authorized delivery. Full-stop leaves the reviewed result
+ready for your final action. [Delivery workflows](docs/full-send-stop-integration.md)
 
-When the agent confirms a task branch merged into the default branch, it runs [baseline](skills/baseline/SKILL.md) automatically. Baseline pulls the latest changes and cleans up the merged task.
+After confirming an authorized merge into the default branch, use baseline
+to update the checkout and clean up the merged task. [Baseline](skills/baseline/SKILL.md)
 
 ## Hooks
 
@@ -144,7 +147,8 @@ recommend Luna, Sol, or Astra for delegated work.
 | `SKILL.md` | Short selection metadata followed by workflow instructions. |
 | `agents/openai.yaml` | Display name, catalog summary, invocation prompt, and optional icons. Required here; not part of the portable minimum. |
 | `scripts/`, `references/`, `assets/` inside a skill | Deterministic helpers and task-specific supporting material. |
-| [`AGENTS.md`](AGENTS.md) | Shared profile guidance, also used as the default source by `sync-agents-md`. |
+| [`AGENTS.md`](AGENTS.md) | Local guidance for this repository. |
+| [Portable guidance](shared/agent-instructions/portable.md) | Default source for `sync-agents-md`. |
 | Installed profiles | Copies used by each agent host; updated through the profile sync workflow. |
 | Optional `.cursor/skills/` | Explicitly generated project discovery copy. This checkout does not ship one. |
 
@@ -159,19 +163,13 @@ The portable file format is shared by Codex, Cursor, Claude Code, and other Agen
 3. Keep the entrypoint lean. Link deeper references at the point they become relevant; add scripts for repeatable operations and gotchas from actual failures.
 4. Add `agents/openai.yaml`, regenerate the catalog, and run the checks. Evaluate routing or workflow changes with realistic requests.
 
-Use an installed `skill-creator` if available, or follow the [complete local example](docs/authoring.md#create-or-edit-a-skill). No scaffolder is required.
+Use an installed `skill-creator` or start from an [existing small skill](docs/authoring.md#create-or-edit-a-skill).
 
 ## Quality gates
 
-| Check | What it establishes |
-| --- | --- |
-| [Skill doctor](skills/skill-doctor/SKILL.md) | Skill schema, metadata, resources, Python syntax, catalog membership, and optional copy parity. |
-| [Documentation check](docs/authoring.md#prevent-catalog-drift) | Generated catalog freshness; local documentation links, anchors, and image paths. |
-| [Discovery check](docs/architecture.md#optional-project-discovery-copy) | Optional Cursor copy parity, or an explicit report that no copy is configured. |
-| Repository unit tests | Repository helper behavior and documentation drift regression checks. |
-| [Behavioral scenarios](tests/behavioral/README.md) | Live selection, authorization, actions, and results in isolated workspaces. Separate from unit tests. |
-
-Passing deterministic checks does **not** establish semantic review quality or reliable model behavior. Nested skill suites and live evaluations have separate procedures in the [validation guide](docs/authoring.md#validation).
+Use the [repository workflow](.github/workflows/validate.yml) for automated
+checks and the [behavioral scenarios](tests/behavioral/README.md) for live model
+evaluation.
 
 ## Go deeper
 

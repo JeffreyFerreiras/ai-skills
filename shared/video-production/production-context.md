@@ -26,12 +26,9 @@ digest, fixed visual/logical reviewers and exact-frame checks unchanged.
 
 Each gate has `id`, `prerequisite_nodes`, `required` assignments, `check_ids`,
 `consistency_coverage` and a `budget_checkpoint` artifact reference. Each required
-assignment contains distinct `role`, distinct `reviewer_id`, `scope_ids` and
-`criterion_ids`. Role IDs cannot contain `:`, which separates each role from its
-local finding ID. Freeze the actual obligations from the existing deliverable gate;
-the utility does not invent or waive roles. Optional `bounds` can lower
-`packet_bytes` (65536), `evidence_refs` (128), `readers` (4), and `writers` (1).
-Lower actual host limits still control dispatch.
+assignment contains `role`, `reviewer_id`, `scope_ids` and `criterion_ids`.
+Freeze the obligations from the existing deliverable gate. Use optional
+`bounds` when observed host limits require fewer resources.
 The Representative sample gate requires both
 `stage_kind: system-design-video-representative-sample` in the context and
 `round_policy: local_visual_polish` in the frozen gate. This includes an
@@ -49,24 +46,13 @@ default to `standard`.
 
 The budget checkpoint is the trusted prior cumulative state, frozen before the
 current candidate. The current reservation is separate, avoiding a hash cycle.
-Scoped review-contract comparison excludes the budget checkpoint and the
-reviewer IDs inside required assignments, with list order and all other role,
-scope, and criterion values preserved. The carried role keeps full equality, including
-its own reviewer ID and historical origin identity. All other gate semantics
-remain equal. Check current lineage separately.
-
-Recursive node fingerprints bind stable IDs, kind, scopes, sorted artifacts and
-dependency fingerprints. `contextDigest` binds all nodes, production/stage/generation
-and frozen gates. Keep the existing full `candidateDigest` as the review identity.
+Use the existing full `candidateDigest` as the review identity and check lineage
+separately.
 Keep packets, reviews and mutable state outside the declared candidate and exclude
 their paths explicitly. Never put a receipt inside its own candidate hash.
 
-Limits are 256 nodes, 32 dependencies and 64 artifacts per node, and 262144 manifest
-JSON bytes. Packet bounds include the complete transitive closure and validation
-references. Oversize input blocks with a named error; split bounded in-scope work
-explicitly, never truncate or silently expand resources. Duplicate JSON keys/IDs/edges,
-unknown nodes, cycles, links/reparse points, unsafe paths, missing files, changed
-hashes and unknown schemas fail closed.
+If the validator rejects a resource limit, split bounded in-scope work explicitly.
+Keep the full evidence needed for each inspection.
 
 ## Prepare one frozen review round
 
@@ -129,22 +115,13 @@ gate/reservation, candidate/context digests, actual technical `packet` ref,
 and artifact `evidence`. Each finding has a role-local stable `id`, `criterion_id`,
 `scope_id`, `locator`, observed `issue`, `effect` and bounded `repair`.
 
-Namespace findings by role, retain cross-role attribution, and sort by criterion,
-scope, role, ID and locator. Arrival order or majority voting cannot settle
-contradictions. Every prior ID requires a role-owned `resolved`, `still-open`,
-`reopened` or `blocked` disposition; omission remains open. Return all findings to
-the same Writer in one repair packet. Missing, duplicate, conflicting or cross-version
-evidence blocks aggregation. Any BLOCK blocks; REVISE/open findings require repair.
-APPROVE needs all roles, current checks and fresh final consistency. Empty new
-findings alone cannot close a gate. Negative or pending final consistency preserves
-the consolidated REVISE/BLOCK repair and unresolved IDs. Pending consistency may
-omit the receipt, or supply a current bound receipt with `status: pending` and no
-decision. A reviewed consistency BLOCK also blocks the repair outcome. None of
-these cases permits APPROVE advancement.
+Return the aggregated findings to the same Writer in one repair packet.
+Resolve disagreements by checking evidence and preserve role attribution.
+Use explicit dispositions for every prior finding. Follow the aggregate result
+and complete fresh consistency review before advancing.
 
-Changed/removed nodes and dependencies invalidate descendants through the union
-of old/new edges, even when descendant bytes match. Keep historical evidence
-immutable and report stale IDs. Whole-candidate approval never carries automatically.
+Keep historical evidence immutable and report stale IDs. Reuse approval only
+through a verified scoped carry receipt.
 
 A scoped carry receipt uses `status: carried_forward`, current bindings and exact
 role/scope/criteria, `prior_receipt` path/hash, `old_candidateDigest`,
@@ -180,12 +157,8 @@ Budget schema 1 contains production/stage identity, stable `lineage_id`, increas
 `id`, consecutive `round`, `candidateDigest` and `contextDigest`. Current state
 extends trusted prior state and preserves existing reservations. The effective
 cap is the smaller of the policy limit and the allowance.
-The standard policy permits at most three total rounds. Local visual polish sets
-the policy limit to seven for the initial review and six polish rounds.
-Script/storyboard polish requires three rounds for the initial review and two
-polish rounds. Both polish policies reserve one round at a time and require the
-previous aggregate review receipts in the trusted checkpoint. All roles share
-each reservation. Explicit allowance never erases spent work.
+Reserve one round at a time for both polish policies and retain prior aggregate
+receipts in the trusted checkpoint.
 For a shorter preview schedule, record the user's allowance reference in the
 trusted checkpoint and preserve its cap and evidence. The Supervisor verifies
 that the reference authorizes the stated limit. Without a narrower allowance,
@@ -238,15 +211,11 @@ python -B SKILL_DIR/scripts/production_context.py packet context.json --project 
 python -B SKILL_DIR/scripts/production_context.py aggregate context.json --project PROJECT --gate GATE --evidence index.json --output new-review-receipt.json
 ```
 
-Evidence index schema 1 contains runtime `gate`; aggregation also names exact
-`packets`, `results`, current `budget` and `previous_budget` artifact refs. No
-globs, media jobs, network, models or provider calls occur. Outputs use exclusive
-new paths and cannot overwrite history. Partial/uncertain writes remain unknown
-until reconciled. Aggregation exits zero only for `APPROVE`. A valid `POLISH`
-result exits nonzero and writes the completed round receipt. Preserve that
-receipt in the trusted checkpoint and continue polishing. Errors have `code`,
-`locator`, and `message`. Without migration records, retain the existing manual
-recovery duties.
+The evidence index uses `schema_version: 1` and supplies the runtime `gate`,
+plus exact `packets`, `results`,
+`budget` and `previous_budget` refs for aggregation. Reconcile partial or
+uncertain writes. Preserve any `POLISH` receipt written on a nonzero exit and
+continue the scheduled rounds.
 
 Apply [focused preflight](production-preflight.md) and the existing
 [teaching-opening criterion](teaching-opening.md). NotebookLM uses these boundaries

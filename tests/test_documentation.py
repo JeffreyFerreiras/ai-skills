@@ -75,6 +75,45 @@ class DocumentationTests(unittest.TestCase):
         readme = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
         self.assertEqual(readme, build_docs.replace_catalog(readme, build_docs.catalog(REPOSITORY_ROOT)))
 
+    def test_fenced_examples_do_not_create_links_or_anchors(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            document = root / "README.md"
+            document.write_text(
+                "   ~~~ html\n<a id='fake'></a>\n# Fake heading\n"
+                "```\n[example](missing-example.md)\n  ~~~~\n"
+                "<a name='explicit'></a>\n[valid](#explicit)\n"
+                "[bad](#fake)\n[bad](#fake-heading)\n[real broken link](missing.md)\n"
+                "```html\n<a id='unclosed'></a>\n[another example](also-missing.md)\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(["README.md: missing anchor #fake", "README.md: missing anchor #fake-heading",
+                              "README.md: missing missing.md"], build_docs.check_links(root, [document]))
+            self.assertEqual({"explicit"}, build_docs.anchors(document.read_text(encoding="utf-8")))
+
+    def test_markdown_literal_contexts_preserve_visible_links_and_anchors(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            document = root / "README.md"
+            document.write_text(
+                "Use `<script>` and `<a id='literal'>` as code.\n\n"
+                "<!--\n```md\n-->\n\n<a id='visible'></a>\n\n"
+                "- An example\n\n  ```md\n  [example](hidden.md)\n\n"
+                "[broken](missing.md) [visible](#visible) [bad](#literal)\n\n"
+                "> ```md\n> [another example](hidden.md)\n> ```\n\n"
+                "One\u2028two\u2028three [real](also-missing.md)\n\n"
+                "```md\n[another example](hidden.md)\n```\n\n"
+                "# ![Status](badge.svg) Setup\n\n[heading](#status-setup)\n\n"
+                "<a id='a&amp;b'></a>\n\n[jump](#a&amp;b)\n\n"
+                "<div>\n```text\n[literal text](hidden.md)\n```\n"
+                "<img src='badge.svg'>\n</div>\n",
+                encoding="utf-8",
+            )
+            (root / "badge.svg").touch()
+            self.assertEqual(["README.md: missing missing.md", "README.md: missing anchor #literal",
+                              "README.md: missing also-missing.md"],
+                             build_docs.check_links(root, [document]))
+
     def test_repository_documentation_links_resolve(self) -> None:
         self.assertEqual([], build_docs.check_links(REPOSITORY_ROOT, build_docs.documents(REPOSITORY_ROOT)))
 

@@ -59,7 +59,7 @@ v2/v3 to record selections (node keys, not role-profile names):
 New delivery plans list `code_reviewer`, `code_reviewer_architecture`, `code_reviewer_naming`, and
 `code_reviewer_bug_hunter` as four mandatory assignments sharing the `code_reviewer` profile.
 Each can have its own override. Bug hunting requires `review-bugbot` on Cursor, `review-agent`
-on Codex, or the repository-owned [bug-hunter-review](../../bug-hunter-review/SKILL.md) on Claude.
+on Codex, or the separately installed `bug-hunter-review` on Claude.
 Verify the selected skill source; skill selection does not change the approved model or effort.
 The naming default is Muse Spark 1.3 / xhigh on Codex revisions 11 and 12, GPT-6.1 Sol / low on
 the explicit Astra catalog, Sonnet 5.5 / low on Claude, and Gemini 3.8 Flash / low on Cursor.

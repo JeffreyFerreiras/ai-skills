@@ -60,7 +60,7 @@ the roles the work needs:
 - **Four Code Reviewers** independently review the completed change: one applies `clean-code-review`,
   one applies `clean-architecture-review`, one reviews naming only, and one hunts concrete introduced
   bugs using Cursor's built-in `review-bugbot`, Codex's built-in `review-agent`, or the repository-owned
-  [bug-hunter-review](../bug-hunter-review/SKILL.md) on Claude. They share the reusable
+  separately installed `bug-hunter-review` on Claude. They share the reusable
   `code_reviewer` profile but receive separate focus assignments, branch identities, and reports.
   Each skill-based reviewer reports the checks and conclusions from its assigned skill. The naming
   reviewer reports concrete naming checks and does not activate either broad review workflow.

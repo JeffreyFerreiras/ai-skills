@@ -257,14 +257,9 @@ the branch is preserved and recursive deletion, force, prune, and branch deletio
 
 ## Fan-out validation
 
-`validate_fanout_ordering` requires an explicit `case_sensitive` keyword. It preserves the existing
-normalization of path separators and trailing separators, graph reachability, cycle detection,
-resource conflict checks, service capacity checks, dependency normalization, sorting, and error
-codes.
-
-Case-only resource names conflict when `case_sensitive` is false and remain distinct when it is true.
-The same value is used when recording a live assessment and when later validating persisted state,
-including status, ready/next, mutation closure, and resume flows.
+The live assessment and persisted replay share the same filesystem case policy.
+See [the planner invariants](../tests/test_planner_unit.py) and
+[replay validation](../tests/test_validator.py).
 
 ## Reviewer-initiated conditional fan-out
 
@@ -417,21 +412,9 @@ attempt fences remain invalid at every point.
 
 ## Mutation transaction contract
 
-`StateStore.mutate` requires a semantic validator for every new mutation. Its ordering is fixed:
-
-1. Compute the request digest.
-2. Begin an immediate transaction.
-3. Look up the operation. Roll back and replay an identical operation, or reject a conflicting one.
-4. Load the run and validate command and run-state eligibility.
-5. Validate semantic state before the action.
-6. Run the action and build the result.
-7. Invoke the existing pre-commit fault hook.
-8. Update the revision, then insert the operation and event.
-9. Reload and validate semantic state after the action.
-10. Commit, or roll back on any exception.
-
-Replay never invokes the action or semantic validator and returns the original resulting revision.
-Post-action validation failure rolls back the action, revision, operation, and event together.
+Keep replay ahead of new mutation work and roll back semantic validation failure
+as one transaction. See [StateStore](../graph_engine/state.py) and its
+[replay and rollback tests](../tests/test_state.py).
 
 ## Preserved compatibility
 
@@ -439,21 +422,8 @@ Delegation-disabled CLI behavior, exit codes, stable IDs, routes, specialist pro
 and SQLite transition semantics remain unchanged. State schema 6 is authoritative. Schema 5 and older
 runs fail closed in this engine without migration.
 
-The supported reusable profile inventory is exactly:
-
-- `impact_mapper.toml`
-- `tech_lead.toml`
-- `software_architect.toml`
-- `senior_engineer.toml`
-- `code_reviewer.toml`
-- `test_engineer.toml`
-- `security_reviewer.toml`
-- `evidence_scout.toml`
-- `validation_executor.toml`
-
-Optional application-specialist protocol identifiers remain supported by topology and contract
-validation even though their role TOMLs are not part of the reusable profile set. No role
-substitution or topology change is introduced.
+Reusable role profiles are in [profile-agents](../profile-agents/).
+The host supplies optional application specialists.
 
 Revision 3 defaults are recommendations, and explicit human-selected supported pairs are bound to
 the task and approval. Historical model-class constraints remain unchanged for older plans.
@@ -502,7 +472,7 @@ four mandatory nodes sharing the `code_reviewer` profile and capability ceiling:
 applies `clean-code-review`, `code_reviewer_architecture` applies `clean-architecture-review`, and
 `code_reviewer_naming` reviews naming only, and `code_reviewer_bug_hunter` applies the host's
 assigned defect review (`review-bugbot` on Cursor, `review-agent` on Codex, or the repository-owned
-[bug-hunter-review](../../bug-hunter-review/SKILL.md) on Claude). Each has a separate stable identity, model/effort
+separately installed `bug-hunter-review` on Claude). Each has a separate stable identity, model/effort
 assignment, review artifact, and decision. Their node templates derive from the existing policy's
 Code Reviewer template, so no profile or policy migration is required. Envelopes bind the focus
 and required skill in `code_review_assignment`. The delivery join requires all four plus the

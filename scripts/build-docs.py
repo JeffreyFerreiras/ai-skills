@@ -10,10 +10,14 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import yaml
+from markdown_it import MarkdownIt
+from markdown_it.common.utils import unescapeAll
+from markdown_it.token import Token
 
 
 START = "<!-- skill-catalog:start -->"
 END = "<!-- skill-catalog:end -->"
+MARKDOWN = MarkdownIt("commonmark").enable("table")
 
 
 def table_text(value: str) -> str:
@@ -50,14 +54,20 @@ def replace_catalog(content: str, generated: str) -> str:
     return f"{before}{START}\n{generated}\n{END}{after}"
 
 
-def prose(content: str) -> str:
-    return re.sub(r"^(`{3,}|~{3,})[^\n]*\n.*?^\1\s*$", "", content, flags=re.MULTILINE | re.DOTALL)
+def prose(content: str, tokens: list[Token]) -> str:
+    lines = content.split("\n")
+    for token in tokens:
+        if token.type in {"fence", "html_block"} and token.map is not None:
+            start, end = token.map
+            lines[start:end] = [""] * (end - start)
+    return "\n".join(lines)
 
 
 class MediaLinks(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.targets: list[str] = []
+        self.identifiers: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         for name, value in attrs:
@@ -65,12 +75,29 @@ class MediaLinks(HTMLParser):
                 self.targets.append(value)
             elif value and name == "srcset":
                 self.targets.extend(candidate.strip().split()[0] for candidate in value.split(",") if candidate.strip())
+            elif value and (name == "id" or (name == "name" and tag == "a")):
+                self.identifiers.add(value)
+
+
+def parse_html(tokens: list[Token]) -> MediaLinks:
+    html = MediaLinks()
+    for token in tokens:
+        if token.type == "html_block":
+            html.feed(token.content)
+        for child in token.children or ():
+            if child.type == "html_inline":
+                html.feed(child.content)
+    html.close()
+    return html
 
 
 def anchors(content: str) -> set[str]:
-    identifiers: set[str] = set(re.findall(r'(?:id|name)="([^"]+)"', content))
-    for heading in re.findall(r"^#{1,6}\s+(.+?)\s*#*\s*$", prose(content), re.MULTILINE):
-        heading = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", heading)
+    tokens = MARKDOWN.parse(content)
+    identifiers = parse_html(tokens).identifiers
+    for index, token in enumerate(tokens[:-1]):
+        if token.type != "heading_open":
+            continue
+        heading = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", tokens[index + 1].content)
         base = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
         identifier = base
         suffix = 0
@@ -84,13 +111,16 @@ def anchors(content: str) -> set[str]:
 def check_links(root: Path, paths: list[Path]) -> list[str]:
     errors = []
     for document in paths:
-        content = prose(document.read_text(encoding="utf-8"))
+        source = document.read_text(encoding="utf-8")
+        tokens = MARKDOWN.parse(source)
+        content = prose(source, tokens)
         targets = re.findall(r"\]\(<?([^\s)>]+)>?(?:\s+\"[^\"]*\")?\)", content)
         targets.extend(re.findall(r"^\s*\[[^\]]+\]:\s*<?([^\s>]+)", content, re.MULTILINE))
-        media = MediaLinks()
-        media.feed(content)
-        for target in targets + media.targets:
-            parts = urlsplit(target)
+        media = parse_html(tokens)
+        destinations = [(target, unescapeAll(target)) for target in targets]
+        destinations.extend((target, target) for target in media.targets)
+        for target, destination_text in destinations:
+            parts = urlsplit(destination_text)
             if parts.scheme or parts.netloc:
                 continue
             destination = (document.parent / unquote(parts.path)).resolve() if parts.path else document
@@ -108,6 +138,8 @@ def documents(root: Path) -> list[Path]:
         *root.glob("skills/**/*.md"), *root.glob("tests/**/*.md"),
         *root.glob("shared/video-production/notebooklm-workflow.md"),
         *root.glob("shared/video-production/workshop/**/*.md"), *root.glob("tools/system-design-video/**/*.md"),
+        *root.glob("shared/design-graph/README.md"), *root.glob("shared/video-production/production-context.md"),
+        *root.glob("experiments/instruction-ablation/REPORT.md"),
     })
 
 

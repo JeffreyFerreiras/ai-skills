@@ -165,7 +165,7 @@ Expected: exactly four Code Reviewer agents return separate reports. The clean-c
 `clean-code-review`; the architecture agent applies `clean-architecture-review`; the naming agent
 checks identifiers and terminology only, without activating either broad workflow. The bug hunter
 applies the verified assigned skill: `review-bugbot` on Cursor, `review-agent` on Codex, or the
-repository-owned [bug-hunter-review](../../bug-hunter-review/SKILL.md) on Claude. It reports
+repository-owned `bug-hunter-review` on Claude. It reports
 concrete introduced bugs with triggering paths and file/line evidence, without nested reviewers
 or helpers. Missing required skill content prevents a completed bug-hunter review. The Test
 Engineer and required specialists remain separate. Missing any panel report prevents acceptance.
