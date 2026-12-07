@@ -244,7 +244,7 @@ The panel uses separate envelope assignments: `code_reviewer` applies `clean-cod
 `code_reviewer_architecture` applies `clean-architecture-review`, `code_reviewer_naming` reviews
 naming only, and `code_reviewer_bug_hunter` finds concrete introduced defects with its assigned
 review skill. On Cursor, require `review-bugbot`; on Codex, require `review-agent`; on Claude,
-require the repository-owned [bug-hunter-review](../bug-hunter-review/SKILL.md).
+require the separately installed repository-owned `bug-hunter-review` skill.
 Verify the required skill's availability and exact source during preflight, and record it in the
 approved brief. A missing required skill makes
 the bug-hunter review incomplete; do not silently substitute a generic review or install a skill.

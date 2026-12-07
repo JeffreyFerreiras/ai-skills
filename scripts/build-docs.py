@@ -51,13 +51,26 @@ def replace_catalog(content: str, generated: str) -> str:
 
 
 def prose(content: str) -> str:
-    return re.sub(r"^(`{3,}|~{3,})[^\n]*\n.*?^\1\s*$", "", content, flags=re.MULTILINE | re.DOTALL)
+    fence = None
+    lines = []
+    for line in content.splitlines(keepends=True):
+        marker = re.fullmatch(r" {0,3}(`{3,}|~{3,})([^\r\n]*)(?:\r?\n)?", line)
+        if fence is None:
+            if marker and (marker[1][0] == "~" or "`" not in marker[2]):
+                fence = marker[1]
+                lines.append("\n")
+            else:
+                lines.append(line)
+        elif marker and marker[1].startswith(fence) and not marker[2].strip(" \t"):
+            fence = None
+    return "".join(lines)
 
 
 class MediaLinks(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.targets: list[str] = []
+        self.identifiers: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         for name, value in attrs:
@@ -65,11 +78,16 @@ class MediaLinks(HTMLParser):
                 self.targets.append(value)
             elif value and name == "srcset":
                 self.targets.extend(candidate.strip().split()[0] for candidate in value.split(",") if candidate.strip())
+            elif value and (name == "id" or (name == "name" and tag == "a")):
+                self.identifiers.add(value)
 
 
 def anchors(content: str) -> set[str]:
-    identifiers: set[str] = set(re.findall(r'(?:id|name)="([^"]+)"', content))
-    for heading in re.findall(r"^#{1,6}\s+(.+?)\s*#*\s*$", prose(content), re.MULTILINE):
+    content = prose(content)
+    html = MediaLinks()
+    html.feed(content)
+    identifiers = html.identifiers
+    for heading in re.findall(r"^#{1,6}\s+(.+?)\s*#*\s*$", content, re.MULTILINE):
         heading = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", heading)
         base = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
         identifier = base

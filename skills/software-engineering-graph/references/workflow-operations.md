@@ -112,7 +112,7 @@ At a stable checkpoint, dispatch exactly four fresh Code Reviewers and a Test En
 only when their resources do not conflict. The reviewers receive separate assignments: clean code
 with `clean-code-review`, clean architecture with `clean-architecture-review`, naming only, and
 bug hunting with the verified assigned skill (`review-bugbot` on Cursor, `review-agent` on Codex,
-or the repository-owned [bug-hunter-review](../../bug-hunter-review/SKILL.md) on Claude).
+or the separately installed `bug-hunter-review` on Claude).
 All four reviews are mandatory. The bug hunter traces concrete introduced failures and applies
 the assigned skill in place, without helpers or nested reviewers. The Supervisor supplies the approved
 comparison and Cursor's already-reviewer prompt shape when applicable. Missing required skill content

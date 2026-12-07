@@ -159,19 +159,13 @@ The portable file format is shared by Codex, Cursor, Claude Code, and other Agen
 3. Keep the entrypoint lean. Link deeper references at the point they become relevant; add scripts for repeatable operations and gotchas from actual failures.
 4. Add `agents/openai.yaml`, regenerate the catalog, and run the checks. Evaluate routing or workflow changes with realistic requests.
 
-Use an installed `skill-creator` if available, or follow the [complete local example](docs/authoring.md#create-or-edit-a-skill). No scaffolder is required.
+Use an installed `skill-creator` or start from an [existing small skill](docs/authoring.md#create-or-edit-a-skill).
 
 ## Quality gates
 
-| Check | What it establishes |
-| --- | --- |
-| [Skill doctor](skills/skill-doctor/SKILL.md) | Skill schema, metadata, resources, Python syntax, catalog membership, and optional copy parity. |
-| [Documentation check](docs/authoring.md#prevent-catalog-drift) | Generated catalog freshness; local documentation links, anchors, and image paths. |
-| [Discovery check](docs/architecture.md#optional-project-discovery-copy) | Optional Cursor copy parity, or an explicit report that no copy is configured. |
-| Repository unit tests | Repository helper behavior and documentation drift regression checks. |
-| [Behavioral scenarios](tests/behavioral/README.md) | Live selection, authorization, actions, and results in isolated workspaces. Separate from unit tests. |
-
-Passing deterministic checks does **not** establish semantic review quality or reliable model behavior. Nested skill suites and live evaluations have separate procedures in the [validation guide](docs/authoring.md#validation).
+Use the [repository workflow](.github/workflows/validate.yml) for automated
+checks and the [behavioral scenarios](tests/behavioral/README.md) for live model
+evaluation.
 
 ## Go deeper
 

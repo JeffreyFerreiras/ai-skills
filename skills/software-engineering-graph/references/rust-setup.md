@@ -26,7 +26,7 @@ versions. Network access may be needed for the oracle revision and Cargo crates.
 Source hashes and compatibility hashes must match; never work around a mismatch
 by editing a manifest or accepting newly generated input.
 
-The installed `scripts/graphctl` and `scripts/helper-register` are native binaries
+The installed skill's scripts directory contains the native `graphctl` and `helper-register` binaries
 (`.exe` on Windows). Legacy `.py` launchers execute those binaries, not the Python
 engine. Both binaries must pass `--help` smoke checks before setup publishes the
 installation. No model calls, repository mutations, or live graph runs are part

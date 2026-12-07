@@ -75,6 +75,22 @@ class DocumentationTests(unittest.TestCase):
         readme = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
         self.assertEqual(readme, build_docs.replace_catalog(readme, build_docs.catalog(REPOSITORY_ROOT)))
 
+    def test_fenced_examples_do_not_create_links_or_anchors(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            document = root / "README.md"
+            document.write_text(
+                "   ~~~ html\n<a id='fake'></a>\n# Fake heading\n"
+                "```\n[example](missing-example.md)\n  ~~~~\n"
+                "<a name='explicit'></a>\n[valid](#explicit)\n"
+                "[bad](#fake)\n[bad](#fake-heading)\n[real broken link](missing.md)\n"
+                "```html\n<a id='unclosed'></a>\n[another example](also-missing.md)\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(["README.md: missing anchor #fake", "README.md: missing anchor #fake-heading",
+                              "README.md: missing missing.md"], build_docs.check_links(root, [document]))
+            self.assertEqual({"explicit"}, build_docs.anchors(document.read_text(encoding="utf-8")))
+
     def test_repository_documentation_links_resolve(self) -> None:
         self.assertEqual([], build_docs.check_links(REPOSITORY_ROOT, build_docs.documents(REPOSITORY_ROOT)))
 
