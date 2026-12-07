@@ -393,7 +393,12 @@ def decoded_samples(video, indexes, ffmpeg):
     command = [ffmpeg, "-v", "error", "-nostdin", "-i", str(video), "-map", "0:v:0",
                "-vf", f"select={selection}", "-fps_mode", "passthrough", "-enc_time_base:v", "-1",
                "-threads:v", "1", "-f", "framehash", "-hash", "sha256", "-"]
-    result = subprocess.run(command, capture_output=True, text=True, timeout=120, check=True)
+    result = subprocess.run(command, capture_output=True, text=True, timeout=120)
+    if result.returncode and "Invalid time base: -1" in result.stderr:
+        # New FFmpeg releases spell the input stream's original time base "demux".
+        command[command.index("-enc_time_base:v") + 1] = "demux"
+        result = subprocess.run(command, capture_output=True, text=True, timeout=120)
+    result.check_returncode()
     time_base = None
     samples = []
     for line in result.stdout.splitlines():

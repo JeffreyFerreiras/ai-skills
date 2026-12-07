@@ -55,7 +55,7 @@ environments, logs, and machine configuration stay outside this repository.
 Use the [Video Production workshop](shared/video-production/workshop/00_START_HERE.md) for a one-turn local render or a revision. Each new episode gets an editable `Episodes/<title>/Production.md`.
 
 - [Video production brief](skills/video-production-brief/SKILL.md) writes `Production.md` for handoff.
-- Invoke `$system-design-video` for the [crew-reviewed workflow](skills/system-design-video/SKILL.md) for narrated system design videos.
+- Invoke [`$system-design-video`](skills/system-design-video/SKILL.md) for crew-reviewed, narrated system design videos.
 - [NotebookLM video](skills/notebooklm-video/SKILL.md) prepares a packet, verifies uploads, or generates a short or cinematic lesson.
 - [TikTok caption and cover](skills/tiktok-copy-cover/SKILL.md) makes the requested posting assets for an existing episode or a supplied topic.
 - [Video production Drive cleanup](skills/video-production-drive-cleanup/SKILL.md) handles a separately requested inventory or cleanup.

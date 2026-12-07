@@ -90,7 +90,7 @@ The design lookup in `clean-code` and `clean-code-review` has one canonical sour
 
 Each installed skill owns its bundled runtime script and manifest; neither needs a sibling skill or this repository. The shared source directory and generator are authoring tools only. The existing `review` filenames, schema, and Python names remain for compatibility with the review CLI. See [shared source ownership](../shared/design-graph/README.md). Deterministic tests establish packaging and search contracts, not live-model choices about when a pattern applies.
 
-The [video workshop](../shared/video-production/workshop/00_START_HERE.md) is the entry point for local rendering and revision. Runtime assets, episode examples and the lessons log belong in the user's workshop. Keep its private records outside this repository.
+For the workshop workflow, start at the [video workshop](../shared/video-production/workshop/00_START_HERE.md). For the crew-reviewed workflow, invoke [`$system-design-video`](../skills/system-design-video/SKILL.md). To compare them, use the same brief in separate episode folders. Runtime assets, episode examples and the lessons log belong in the user's workshop. Keep its private records outside this repository.
 
 Edit the [production brief template](../shared/video-production/Production.md) once. Run `python scripts/bundle-video-guidance.py` to copy it into the brief and NotebookLM skills. The same command updates shared resources for the [System Design Video skill](../skills/system-design-video/SKILL.md) and the retained local toolkit. Add `--check` to report drift. The [archived workflow](../tools/system-design-video/legacy-workflow.md) documents how to reproduce older jobs.
 
