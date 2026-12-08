@@ -353,6 +353,40 @@ class BaselineWorktreeTests(unittest.TestCase):
             self.assertTrue(loose.is_symlink())
             self.assertEqual(trailing, payload.read_bytes())
 
+    def test_symbolic_original_head_preserves_each_private_record_in_its_chain(self):
+        repo, linked = self.fixture.repo, self.fixture.paths[CLEAN]
+        head = self.records[CLEAN]["recorded_head"]
+        tree = git(linked, "rev-parse", "HEAD^{tree}").decode().strip()
+        checkpoint = git(linked, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid",
+                         "commit-tree", tree, "-p", head, "-m", "Only recovery pointer").strip()
+        admin = helper.git_path(linked, "--absolute-git-dir")
+        git(linked, "update-ref", "CHECKPOINT", head)
+        git(linked, "symbolic-ref", "ALIAS_HEAD", "CHECKPOINT")
+        git(linked, "symbolic-ref", "ORIG_HEAD", "worktrees/" + admin.name + "/ALIAS_HEAD")
+        self.assertIsNone(helper.check(repo, CLEAN, head, linked))
+        for name, payload in (("CHECKPOINT", head.encode() + b"\n" + checkpoint + b"\n"),
+                              ("ALIAS_HEAD", b"ref: CHECKPOINT\0" + checkpoint)):
+            with self.subTest(name=name):
+                path = admin / name
+                original = path.read_bytes()
+                path.write_bytes(payload)
+                result = self.inspect(CLEAN, "--worktree", linked, "--remove-worktree")
+                self.assertIn("ORIG_HEAD", result["reason"])
+                self.assertEqual(payload, path.read_bytes())
+                path.write_bytes(original)
+        git(repo, "update-ref", "refs/heads/fetch-checkpoint", checkpoint.decode())
+        git(linked, "fetch", "--no-tags", str(repo), CLEAN, "fetch-checkpoint")
+        git(repo, "update-ref", "-d", "refs/heads/fetch-checkpoint", checkpoint.decode())
+        git(linked, "symbolic-ref", "ORIG_HEAD", "FETCH_HEAD")
+        fetched = (admin / "FETCH_HEAD").read_bytes()
+        self.assertIn(checkpoint, fetched.splitlines()[1])
+        self.assertIn("ORIG_HEAD", self.inspect(CLEAN, "--worktree", linked, "--remove-worktree")["reason"])
+        self.assertEqual(fetched, (admin / "FETCH_HEAD").read_bytes())
+        git(repo, "update-ref", "refs/heads/retained-checkpoint", checkpoint.decode())
+        git(linked, "symbolic-ref", "ORIG_HEAD", "ALIAS_HEAD")
+        self.assertTrue(self.inspect(CLEAN, "--worktree", linked, "--remove-worktree")["local_cleanup_ready"])
+        self.assertFalse(linked.exists())
+
     def test_legacy_git_resolves_symbolic_original_heads_and_rejects_malformed_records(self):
         repo, linked = self.fixture.repo, self.fixture.paths[CLEAN]
         head = self.records[CLEAN]["recorded_head"]
@@ -430,6 +464,14 @@ class BaselineWorktreeTests(unittest.TestCase):
         self.assertTrue(linked.is_dir())
         git(linked, "cherry-pick", "--abort")
         self.assertIsNone(helper.check(repo, "task", head, linked))
+        git(linked, "symbolic-ref", "ORIG_HEAD", "HEAD")
+        self.assertIsNone(helper.check(repo, "task", head, linked))
+        git(linked, "update-ref", "CHECKPOINT", head)
+        git(linked, "symbolic-ref", "ORIG_HEAD", "CHECKPOINT")
+        extra = admin / "CHECKPOINT"
+        extra.write_bytes(checkpoint.encode() + b"\n")
+        self.assertIn("ORIG_HEAD", helper.check(repo, "task", head, linked, remove=True))
+        self.assertEqual(checkpoint.encode(), extra.read_bytes().strip())
 
     def test_missing_worktree_and_replaced_directory(self):
         f = self.fixture

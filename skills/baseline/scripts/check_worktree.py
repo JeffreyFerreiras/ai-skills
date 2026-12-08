@@ -120,6 +120,37 @@ def original_head_commit(repo, storage):
     return git(repo, "rev-parse", "--verify", oid + "^{commit}").strip()
 
 
+def valid_loose_recovery_record(path, administrative, storage):
+    if storage != b"files":
+        # Reftable writes a compatibility HEAD file. Other loose values are outside the table.
+        return path == administrative / "HEAD" and path.is_file() and path.read_bytes() == b"ref: refs/heads/.invalid\n"
+    if path.is_file():
+        record = path.read_bytes()
+        return b"\0" not in record and len(record.removeprefix(b"ref:").split(None, 1)) == 1
+    # Git can resolve a dangling filesystem symlink through the common ref store.
+    return path.is_symlink() and not path.exists()
+
+
+def valid_private_recovery_chain(repo, administrative, storage):
+    ref = "ORIG_HEAD"
+    seen = set()
+    while ref not in seen:
+        seen.add(ref)
+        if not ref.startswith("main-worktree/"):
+            path = administrative / ref
+            if ref.startswith("worktrees/"):
+                path = administrative.parent / ref.removeprefix("worktrees/")
+            if (path.parent.resolve().is_relative_to(administrative) and os.path.lexists(path)
+                    and not valid_loose_recovery_record(path, administrative, storage)):
+                return False
+        try:
+            target = git(repo, "symbolic-ref", "--quiet", "--no-recurse", "--", ref)
+        except subprocess.CalledProcessError as error:
+            return error.returncode == 1  # A direct ref ends the chain.
+        ref = os.fsdecode(target.removesuffix(b"\n"))
+    return False
+
+
 def recovery_blocker(repo, refs, merged_head, administrative=None, storage=None):
     # A retained entry can be the last reference to its old commit after earlier entries expire.
     tips = set()
@@ -145,19 +176,12 @@ def recovery_blocker(repo, refs, merged_head, administrative=None, storage=None)
                 git(repo, "rev-list", "--max-count=1", "--not", "--all", "--not", "--single-worktree", "--reflog")):
             return "cannot isolate the task's recovery-only commits with this reflog backend"
     if administrative is not None and root_ref_exists(repo, administrative, storage, "ORIG_HEAD"):
-        loose = administrative / "ORIG_HEAD"
-        if os.path.lexists(loose):
-            if storage != b"files":
-                return "worktree has a loose ORIG_HEAD outside the active Git ref backend"
-            # Native Git can resolve a damaged record by ignoring everything after the first value.
-            if loose.is_file():
-                record = loose.read_bytes()
-                if b"\0" in record or len(record.removeprefix(b"ref:").split(None, 1)) != 1:
-                    return "cannot verify the worktree's ORIG_HEAD"
-            elif not loose.is_symlink() or loose.exists():  # Git can resolve a dangling symlink through its ref store.
-                return "cannot verify the worktree's ORIG_HEAD"
+        if storage != b"files" and os.path.lexists(administrative / "ORIG_HEAD"):
+            return "worktree has a loose ORIG_HEAD outside the active Git ref backend"
         try:
             tips.add(original_head_commit(repo, storage))
+            if not valid_private_recovery_chain(repo, administrative, storage):
+                return "cannot verify the worktree's ORIG_HEAD"
         except (subprocess.CalledProcessError, ValueError):
             return "cannot verify the worktree's ORIG_HEAD"
     tips.discard(merged_head.lower().encode("ascii"))
