@@ -338,6 +338,36 @@ class BaselineWorktreeTests(unittest.TestCase):
         self.assertIn("cannot verify", helper.check(repo, CLEAN, head, linked, remove=True))
         self.assertEqual(b"HEAD\n", loose.read_bytes())
 
+    def test_legacy_git_resolves_symbolic_original_heads_and_rejects_malformed_records(self):
+        repo, linked = self.fixture.repo, self.fixture.paths[CLEAN]
+        head = self.records[CLEAN]["recorded_head"]
+        loose = helper.git_path(linked, "--absolute-git-dir") / "ORIG_HEAD"
+        git(repo, "update-ref", "refs/tags/ORIG_HEAD", head)
+        git(repo, "update-ref", "ORIG_HEAD", head)
+        native = helper.git
+
+        def legacy_git(worktree, *args, **kwargs):
+            if args == ("show-ref", "--verify", "--hash", "--", "ORIG_HEAD"):
+                raise subprocess.CalledProcessError(128, args)
+            return native(worktree, *args, **kwargs)
+
+        with patch.object(helper, "git", legacy_git):
+            git(linked, "symbolic-ref", "ORIG_HEAD", "main-worktree/ORIG_HEAD")
+            self.assertIsNone(helper.check(repo, CLEAN, head, linked))
+            target = "refs/heads/" + CLEAN
+            git(linked, "-c", "core.preferSymlinkRefs=true", "symbolic-ref", "ORIG_HEAD", target)
+            if os.name != "nt":
+                self.assertTrue(loose.is_symlink())
+            self.assertIsNone(helper.check(repo, CLEAN, head, linked))
+            git(linked, "symbolic-ref", "--delete", "ORIG_HEAD")
+            for prefix in (b"ref:", b"ref:\t"):
+                loose.write_bytes(prefix + target.encode() + b"\n")
+                self.assertIsNone(helper.check(repo, CLEAN, head, linked))
+            for malformed in (b" " + head.encode() + b"\n", b"ref: refs/heads/missing\n"):
+                loose.write_bytes(malformed)
+                self.assertIn("cannot verify", helper.check(repo, CLEAN, head, linked, remove=True))
+                self.assertEqual(malformed, loose.read_bytes())
+
     def test_reftable_preserves_an_old_reflog_endpoint(self):
         repo = self.fixture.root / "reftable"
         result = subprocess.run(["git", "init", "--quiet", "--ref-format=reftable", "--initial-branch=main", str(repo)],

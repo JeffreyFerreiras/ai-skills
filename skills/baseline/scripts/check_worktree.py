@@ -105,6 +105,21 @@ def root_ref_exists(repo, administrative, storage, name):
     return True
 
 
+def original_head_commit(repo, storage):
+    try:
+        oid = git(repo, "show-ref", "--verify", "--hash", "--", "ORIG_HEAD").strip().decode("ascii")
+    except subprocess.CalledProcessError:
+        if storage != b"files":
+            raise
+        # Before Git 2.44, show-ref --verify only supported HEAD and refs/ names.
+        lookup = ("-c", "core.warnAmbiguousRefs=false", "rev-parse", "--verify")
+        matched = git(repo, *lookup, "--symbolic-full-name", "ORIG_HEAD").removesuffix(b"\n")
+        if matched != b"ORIG_HEAD" and matched != git(repo, "symbolic-ref", "--quiet", "ORIG_HEAD").removesuffix(b"\n"):
+            raise ValueError("ORIG_HEAD resolved through a different ref")
+        return git(repo, *lookup, "ORIG_HEAD^{commit}").strip()
+    return git(repo, "rev-parse", "--verify", oid + "^{commit}").strip()
+
+
 def recovery_blocker(repo, refs, merged_head, administrative=None, storage=None):
     # A retained entry can be the last reference to its old commit after earlier entries expire.
     tips = set()
@@ -130,20 +145,12 @@ def recovery_blocker(repo, refs, merged_head, administrative=None, storage=None)
                 git(repo, "rev-list", "--max-count=1", "--not", "--all", "--not", "--single-worktree", "--reflog")):
             return "cannot isolate the task's recovery-only commits with this reflog backend"
     if administrative is not None and root_ref_exists(repo, administrative, storage, "ORIG_HEAD"):
-        loose = administrative / "ORIG_HEAD"
-        if storage == b"files":
-            # Older Git cannot look up root refs with show-ref --verify.
-            value = loose.read_bytes().strip()
-            if value.startswith(b"ref: "):
-                target = git(repo, "symbolic-ref", "ORIG_HEAD").removesuffix(b"\n")
-                value = git(repo, "show-ref", "--verify", "--hash", "--", os.fsdecode(target)).strip()
-            if not re.fullmatch(rb"[0-9a-fA-F]{%d}" % len(merged_head), value):
-                return "cannot verify the worktree's loose ORIG_HEAD"
-        elif os.path.lexists(loose):
+        if storage != b"files" and os.path.lexists(administrative / "ORIG_HEAD"):
             return "worktree has a loose ORIG_HEAD outside the active Git ref backend"
-        else:
-            value = git(repo, "show-ref", "--verify", "--hash", "ORIG_HEAD").strip()
-        tips.add(git(repo, "rev-parse", "--verify", value.decode("ascii") + "^{commit}").strip())
+        try:
+            tips.add(original_head_commit(repo, storage))
+        except (subprocess.CalledProcessError, ValueError):
+            return "cannot verify the worktree's ORIG_HEAD"
     tips.discard(merged_head.lower().encode("ascii"))
     if tips and git(repo, "rev-list", "--max-count=1", "--stdin", "--not", "--all",
                     input_data=b"\n".join(tips) + b"\n"):
