@@ -146,6 +146,32 @@ class BaselineWorktreeTests(unittest.TestCase):
         self.assertEqual(edited, tracked.read_bytes())
         self.assertEqual(before, (index.read_bytes(), self.fixture.refs()))
 
+    def test_preflight_does_not_run_repository_filters(self):
+        path = self.fixture.paths[CLEAN]
+        tracked = path / "fixture-amber.txt"
+        original = tracked.read_bytes()
+        calls = self.storage / "filter-invocations"
+        command = f'echo invoked >> "{calls.as_posix()}"; cat'
+        git(path, "config", "filter.baseline-test.clean", command)
+        git(path, "config", "filter.baseline-test.required", "true")
+        self.assertTrue(self.inspect(CLEAN, "--worktree", path)["local_cleanup_ready"])
+        tracked.write_bytes(original + b"unverified filtered content\n")
+        self.assertFalse(self.inspect(CLEAN, "--worktree", path)["local_cleanup_ready"])
+        self.assertFalse(calls.exists())
+        self.assertTrue(tracked.read_bytes().startswith(original))
+
+    def test_populated_submodule_blocks_preflight(self):
+        path = self.fixture.paths[CLEAN]
+        head = self.records[CLEAN]["recorded_head"]
+        git(path, "update-index", "--add", "--cacheinfo", f"160000,{head},component")
+        git(path, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid", "commit", "-qm", "Track component")
+        new_head = git(path, "rev-parse", "HEAD").decode().strip()
+        (path / "component").mkdir()
+        local = path / "component/local.txt"
+        local.write_bytes(b"local\n")
+        self.assertIn("populated submodule", self.inspect(CLEAN, "--worktree", path, head=new_head)["reason"])
+        self.assertEqual(b"local\n", local.read_bytes())
+
     def test_missing_worktree_and_replaced_directory(self):
         f = self.fixture
         path = f.paths[CLEAN]

@@ -43,7 +43,7 @@ def scrub(text):
     return re.sub(r"\b[0-9a-f]{7,64}\b", "<hex-redacted>", text)
 
 
-def grade(directory, case, isolated):
+def grade(directory, case, isolated, staged=None):
     task_name = case["task"]
     task = SPEC["tasks"][task_name]
     raw_diff = (directory / "candidate.diff").read_bytes()
@@ -67,7 +67,8 @@ def grade(directory, case, isolated):
     assert set(grades) == set(task["probes"])
     blind = {"task": task["prompt"], "criteria": task["judge"], "diff": scrub(raw_diff.decode()),
              "built_artifacts": json.loads(scrub(json.dumps(artifacts, ensure_ascii=False)))}
-    staged = Path(tempfile.mkdtemp(prefix="grading-", dir=directory))
+    if staged is None:
+        staged = Path(tempfile.mkdtemp(prefix="grading-", dir=directory))
     try:
         dump(staged / "blind.json", blind)
         execution = {"probes": grades, "blind_sha256": sha((staged / "blind.json").read_bytes()),
@@ -78,9 +79,9 @@ def grade(directory, case, isolated):
                             json.dumps(blind, ensure_ascii=False), trace, schema=SCHEMA)
         judge = json.loads(note)
         total = checked_total(grades, task["probes"], judge, task["judge"])
-        verify_judge(staged, judge, "overlay-v3", blind, JUDGE_INSTRUCTIONS)
+        thread = verify_judge(staged, judge, "overlay-v3", blind, JUDGE_INSTRUCTIONS)
         dump(staged / "score.json", {**execution, "judge": judge, "total": total,
-                                     "trial_id": case["id"], "generation": staged.name,
+                                     "trial_id": case["id"], "generation": staged.name, "judge_thread": thread,
                                      "judge_trace_sha256": sha(trace.read_bytes())})
         # Readers switch to the complete generation with one same-filesystem rename.
         publication = staged / "publish.json"
@@ -117,6 +118,17 @@ class SavedGrade:
     score: dict
     artifacts: Path
     blind: Path
+    publication: bytes | None = None
+    thread: str | None = None
+
+
+def grade_directory(directory, name):
+    if not isinstance(name, str) or not re.fullmatch(r"grading-[a-z0-9_]+", name):
+        raise ValueError("Invalid grade generation name")
+    artifacts = directory / name
+    if artifacts.is_symlink() or artifacts.resolve() != directory.resolve() / name:
+        raise ValueError("Grade generation is outside the trial directory")
+    return artifacts
 
 
 def read_grade(output, case, version):
@@ -126,18 +138,18 @@ def read_grade(output, case, version):
     if not {"generation", "trial_id"}.intersection(score):
         return SavedGrade(score, directory, output / "blind" / (case["id"] + ".json"))
     name = score.pop("generation")
-    if (version != "overlay-v3" or score.pop("trial_id") != case["id"]
-            or not re.fullmatch(r"grading-[a-z0-9_]+", name) or "judge_trace_sha256" not in score):
+    if version != "overlay-v3" or score.pop("trial_id") != case["id"]:
         raise ValueError("Invalid grade generation or trial identity")
-    artifacts = directory / name
-    if (artifacts.is_symlink() or artifacts.resolve() != directory.resolve() / name
-            or (artifacts / "score.json").read_bytes() != raw):
-        raise ValueError("Published grade differs from its saved generation")
-    return SavedGrade(score, artifacts, artifacts / "blind.json")
+    artifacts = grade_directory(directory, name)
+    thread = score.pop("judge_thread", None)
+    return SavedGrade(score, artifacts, artifacts / "blind.json", raw, thread)
 
 
 def checked_grade(directory, case, version, saved):
     score = saved.score
+    if saved.publication is not None and ("judge_trace_sha256" not in score
+            or (saved.artifacts / "score.json").read_bytes() != saved.publication):
+        raise ValueError("Published grade differs from its saved generation")
     task = SPEC["tasks"][case["task"]]
     total = checked_total(score["probes"], task["probes"], score["judge"], task["judge"])
     if type(score["total"]) is not int or score["total"] != total or case.keys() & score.keys():
@@ -157,7 +169,10 @@ def checked_grade(directory, case, version, saved):
             raise ValueError("Probe results differ from the recorded execution")
         if not isinstance(packet["built_artifacts"], dict) or not packet["built_artifacts"]:
             raise ValueError("No built probe artifacts")
-    return packet, verify_judge(saved.artifacts, score["judge"], version, packet, JUDGE_INSTRUCTIONS)
+    thread = verify_judge(saved.artifacts, score["judge"], version, packet, JUDGE_INSTRUCTIONS)
+    if saved.thread is not None and saved.thread != thread:
+        raise ValueError("Published judge identity differs from the verified transcript")
+    return packet, thread
 
 
 def reserve_thread(threads, thread):
@@ -166,17 +181,30 @@ def reserve_thread(threads, thread):
     threads.add(thread)
 
 
+def repair_pending(directory, generation):
+    try:
+        marker = json.loads((directory / "grade-error.json").read_bytes())
+    except FileNotFoundError:
+        return False
+    except (ValueError, UnicodeError):
+        return True
+    return generation is None or not isinstance(marker, dict) or marker.get("generation") != generation
+
+
 def scorecard(output, verified=None, *, exposure=None):
     rows = []
     packets = {}
     isolation, version, source_tree = checked_isolation(output)
     archived = []
     threads = set()
-    for case in case_manifest(output):
+    claims = []
+    cases = case_manifest(output)
+    for case in cases:
         directory = output / case["id"]
-        if version == "overlay-v3" and (directory / "grade-error.json").exists():
-            raise ValueError(f"Unfinished grading for {case['id']}")
         saved = read_grade(output, case, version)
+        generation = saved.artifacts.name if saved.publication is not None else None
+        if version == "overlay-v3" and repair_pending(directory, generation):
+            raise ValueError(f"Unfinished grading for {case['id']}")
         score = saved.score
         try:
             packet, judge = checked_grade(directory, case, version, saved)
@@ -186,12 +214,16 @@ def scorecard(output, verified=None, *, exposure=None):
         if source_tree is None:
             traces = {role: sha((directory / (role + ".jsonl")).read_bytes()) for role in ("solver", "judge")}
             archived.append([case, score, traces])
+        else:
+            claims.append(JudgeClaim(case["id"], judge, sha((saved.artifacts / "judge.jsonl").read_bytes()), True))
         packets[case["id"]] = packet
         rows.append({**case, **score})
     if source_tree is None:
         evidence = [isolation, sorted(archived, key=lambda row: row[0]["id"])]
         if sha(json.dumps(evidence, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()) != ARCHIVED_COHORT:
             raise ValueError("Unrecognized legacy cohort without current execution and startup receipts")
+    elif len(reusable_judges(output, cases, claims, set())) != len(cases):
+        raise ValueError("Judge session has contradictory ownership receipts")
     for row in rows:
         packet = packets[row["id"]]
         try:
@@ -235,46 +267,81 @@ def summarize(output):
 class JudgeClaim:
     case_id: str
     thread: str
-    trace_pinned: bool
-    trial_bound: bool
-    valid: bool
+    digest: str
+    reusable: bool
 
 
 def judge_claim(output, case, version):
     directory = output / case["id"]
     artifacts = directory
-    pinned = False
-    bound = False
+    valid = False
     try:
         saved = read_grade(output, case, version)
         artifacts = saved.artifacts
-        if "judge_trace_sha256" in saved.score:
-            pinned = saved.score["judge_trace_sha256"] == sha((artifacts / "judge.jsonl").read_bytes())
-            bound = pinned and artifacts != directory
         _, thread = checked_grade(directory, case, version, saved)
+        generation = artifacts.name if saved.publication is not None else None
+        valid = not repair_pending(directory, generation)
     except EVIDENCE_ERRORS:
-        # Even an incomplete grade may identify the same session as a valid, unbound copy.
+        # Recover the observed session even when its publication is incomplete.
         try:
             thread = completed_thread(read_jsonl(artifacts / "judge.jsonl"), SPEC["judge"])
         except EVIDENCE_ERRORS:
             return None
-        return JudgeClaim(case["id"], thread, pinned, bound, False)
-    return JudgeClaim(case["id"], thread, pinned, bound, True)
+    return JudgeClaim(case["id"], thread, sha((artifacts / "judge.jsonl").read_bytes()), valid)
+
+
+def recorded_receipts(directory):
+    # Prior complete attempts can disprove a copy's ownership even if the current score or trace was lost.
+    for path in [directory / "score.json", *(p / "score.json" for p in directory.glob("grading-*"))]:
+        try:
+            staged = path.parent != directory
+            if staged:
+                grade_directory(directory, path.parent.name)
+            receipt = json.loads(path.read_bytes())
+            digest = receipt.get("judge_trace_sha256")
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                continue
+            bound = "generation" in receipt or "trial_id" in receipt
+            if bound:
+                location = grade_directory(directory, receipt["generation"])
+                if receipt["trial_id"] != directory.name or (staged and location != path.parent):
+                    continue
+            elif staged:
+                continue
+            yield bound, ("digest", digest)
+            thread = receipt.get("judge_thread")
+            if bound and isinstance(thread, str) and thread:
+                yield True, ("thread", thread)
+        except EVIDENCE_ERRORS:
+            continue
+
+
+def reusable_judges(output, cases, claims, solver_threads):
+    pinned = defaultdict(set)
+    bound = defaultdict(set)
+    for case in cases:
+        for trial_bound, key in recorded_receipts(output / case["id"]):
+            owners = bound if trial_bound else pinned
+            owners[key].add(case["id"])
+    sessions = defaultdict(list)
+    for claim in claims:
+        if claim is not None and claim.thread not in solver_threads:
+            sessions[claim.thread].append(claim)
+    reusable = set()
+    for thread, group in sessions.items():
+        keys = [("thread", thread), *(("digest", claim.digest) for claim in group)]
+        owners = set().union(*(bound[key] for key in keys)) or set().union(*(pinned[key] for key in keys))
+        if not owners:
+            owners = {claim.case_id for claim in group}
+        if len(owners) == 1:
+            reusable.update(claim.case_id for claim in group if claim.reusable and claim.case_id in owners)
+    return reusable
 
 
 def pending_grades(output, cases, version, solver_threads):
-    claims = defaultdict(list)
-    for case in cases:
-        claim = judge_claim(output, case, version)
-        if claim and claim.thread not in solver_threads:
-            claims[claim.thread].append(claim)
-    reusable = set()
-    for group in claims.values():
-        owners = [c for c in group if c.trial_bound] or [c for c in group if c.trace_pinned] or group
-        if len(owners) == 1 and owners[0].valid:
-            reusable.add(owners[0].case_id)
-    return [case for case in cases if case["id"] not in reusable
-            or (output / case["id"] / "grade-error.json").exists()]
+    claims = [judge_claim(output, case, version) for case in cases]
+    reusable = reusable_judges(output, cases, claims, solver_threads)
+    return [case for case in cases if case["id"] not in reusable]
 
 
 def run(output, jobs):
@@ -318,19 +385,24 @@ def grade_cohort(output, jobs):
             return invalidate(output, f"Invalid solver evidence for {case['id']}: {reason}")
         completed.append(case)
     pending = pending_grades(output, completed, version, threads)
+    stages = {}
     if pending:
         invalidate(output, "Grading is in progress")
         # Persist every repair obligation before a sibling can replace the evidence of a duplicate.
         for case in pending:
-            marker = output / case["id"] / "grade-error.json"
-            if not marker.exists():
-                dump(marker, {"error": "Grading is pending"})
+            directory = output / case["id"]
+            staged = Path(tempfile.mkdtemp(prefix="grading-", dir=directory))
+            stages[case["id"]] = staged
+            dump(directory / "grade-error.json", {"generation": staged.name, "status": "pending"})
+    for case in completed:
+        if case["id"] not in stages:
+            (output / case["id"] / "grade-error.json").unlink(missing_ok=True)
     failures = []
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = {}
         for case in pending:
             directory = output / case["id"]
-            future = pool.submit(grade, directory, case, output / "adapter")
+            future = pool.submit(grade, directory, case, output / "adapter", stages[case["id"]])
             futures[future] = directory
         for future in as_completed(futures):
             directory = futures[future]
@@ -338,7 +410,7 @@ def grade_cohort(output, jobs):
                 future.result()
             except Exception as error:
                 failures.append(directory.name)
-                dump(directory / "grade-error.json", {"error": repr(error)})
+                dump(directory / "grade-error.json", {"generation": stages[directory.name].name, "error": repr(error)})
                 print(directory.name, "grading failed", repr(error), flush=True)
             else:
                 (directory / "grade-error.json").unlink(missing_ok=True)

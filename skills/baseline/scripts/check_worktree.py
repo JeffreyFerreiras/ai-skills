@@ -20,6 +20,15 @@ def git_path(repo, option):
     return Path(os.fsdecode(git(repo, "rev-parse", "--path-format=absolute", option).removesuffix(b"\n"))).resolve()
 
 
+def disable_external_filters(path):
+    config = []
+    keys = git(path, "config", "--null", "--name-only", "--list").split(b"\0")
+    for key in sorted(set(keys)):
+        if key.startswith(b"filter.") and key.rsplit(b".", 1)[-1] in (b"clean", b"process", b"smudge", b"required"):
+            config.extend(["-c", os.fsdecode(key) + ("=false" if key.endswith(b".required") else "=")])
+    return config
+
+
 def sparse_omissions(path, head, missing):
     try:
         included = git(path, "sparse-checkout", "check-rules", "-z", input_data=b"\0".join(missing) + b"\0")
@@ -32,16 +41,13 @@ def sparse_omissions(path, head, missing):
             checkout.mkdir()
             env = {**os.environ, "GIT_INDEX_FILE": str(scratch / "index")}
             config = ["--work-tree=" + str(checkout), "-c", "core.splitIndex=false", "-c", "index.sparse=false"]
-            keys = git(path, "config", "--null", "--name-only", "--list").split(b"\0")
-            for key in keys:
-                if key.startswith(b"filter.") and key.rsplit(b".", 1)[-1] in (b"process", b"smudge", b"required"):
-                    config.extend(["-c", os.fsdecode(key) + ("=false" if key.endswith(b".required") else "=")])
+            config.extend(disable_external_filters(path))
             git(path, *config, "read-tree", "-mu", head, env=env)
             entries = git(path, *config, "ls-files", "-t", "-z", env=env).split(b"\0")
             return set(missing) & {entry[2:] for entry in entries if entry.startswith(b"S ")}
 
 
-def tracked_changes(path, head):
+def tracked_changes(path, head, filter_config):
     absent_sparse = set()
     if git(path, "config", "--type=bool", "--default=false", "--get", "core.sparseCheckout").strip() == b"true":
         entries = git(path, "ls-files", "-t", "-z").split(b"\0")
@@ -52,7 +58,7 @@ def tracked_changes(path, head):
     # An index built from HEAD has neither cached worktree timestamps nor user-set validity flags.
     with TemporaryDirectory(prefix="baseline-index-") as directory:
         env = {**os.environ, "GIT_INDEX_FILE": str(Path(directory) / "index")}
-        config = ("-c", "core.splitIndex=false", "-c", "core.sparseCheckout=false", "-c", "index.sparse=false",
+        config = (*filter_config, "-c", "core.splitIndex=false", "-c", "core.sparseCheckout=false", "-c", "index.sparse=false",
                   "-c", "core.ignoreStat=false")
         git(path, *config, "read-tree", head, env=env)
         if absent_sparse:
@@ -101,10 +107,17 @@ def check(repo, branch, merged_head, expected_path=None, require_removed=False):
             or os.fsdecode(git(path, "symbolic-ref", "--quiet", "HEAD").removesuffix(b"\n")) != ref
             or git(path, "rev-parse", "HEAD").decode().strip() != merged_head.lower()):
         return "checkout at the expected path differs from the registered task worktree"
-    if git(path, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored", "--ignore-submodules=none"):
+    # Git refuses ordinary removal of a populated submodule. Avoid invoking its local filters during status.
+    for record in git(path, "ls-files", "--stage", "-z").split(b"\0"):
+        if record.startswith(b"160000 "):
+            submodule = path / os.fsdecode(record.split(b"\t", 1)[1])
+            if submodule.is_dir() and any(submodule.iterdir()):
+                return "worktree contains a populated submodule"
+    filter_config = disable_external_filters(path)
+    if git(path, *filter_config, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored", "--ignore-submodules=none"):
         return "worktree contains modified, untracked or ignored files"
-    if tracked_changes(path, merged_head):
-        return "tracked worktree contents differ from the recorded head"
+    if tracked_changes(path, merged_head, filter_config):
+        return "tracked contents differ from the recorded head when checked without external filters"
     return None
 
 

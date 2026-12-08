@@ -40,7 +40,7 @@ class GradeTests(unittest.TestCase):
             with self.subTest(row=records[-1]), self.assertRaises(ValueError):
                 validate_matrix(records, run.SPEC["conditions"], run.SPEC["tasks"], 3)
 
-    def cohort(self):
+    def cohort(self, passes_judge=None):
         output = Path(self.enterContext(TemporaryDirectory()))
         cases = self.cases()
         shared = output / "source"
@@ -76,8 +76,10 @@ class GradeTests(unittest.TestCase):
                       "built_artifacts": {key: {"exit": 0} for key in task["probes"]}}
             blind = output / "blind" / (case["id"] + ".json")
             run.dump(blind, packet)
+            verdict = True if passes_judge is None else passes_judge(case)
             score = {"probes": dict.fromkeys(task["probes"], True),
-                     "judge": {"scores": [True, True], "evidence": ["fixture\u0085line\u2028and\u2029paragraph", "diff"]}, "total": 10,
+                     "judge": {"scores": [verdict, verdict], "evidence": ["fixture\u0085line\u2028and\u2029paragraph", "diff"]},
+                     "total": len(task["probes"]) + 2 * verdict,
                      "executed_diff_sha256": digest, "blind_sha256": run.sha(blind.read_bytes())}
             run.dump(root / "score.json", score)
             run.dump(root / "probe-receipt.json", {k: score[k] for k in ("probes", "executed_diff_sha256", "blind_sha256")})
@@ -255,26 +257,17 @@ class GradeTests(unittest.TestCase):
         self.assertEqual(last, worker.call_args.args[4].parent.parent)
         self.assertEqual("C", grade.scorecard(output)["winner"])
 
-    def test_regrading_the_copy_restores_the_registered_two_point_decision(self):
-        output, cases = self.cohort()
-        for case in cases:
-            if case["condition"] == "A" and (case["task"], case["replicate"]) != ("markdown", 1):
-                continue
-            root = output / case["id"]
-            score = json.loads((root / "score.json").read_bytes())
-            score["judge"]["scores"] = [False, False]
-            score["total"] = 8
-            run.dump(root / "score.json", score)
-            trace = root / "judge.jsonl"
-            events = [json.loads(line) for line in trace.read_bytes().split(b"\n") if line.strip()]
-            for event in events:
-                item = event.get("params", {}).get("item", {})
-                if item.get("type") == "agentMessage":
-                    item["text"] = json.dumps(score["judge"])
-            trace.write_bytes(b"\n".join(json.dumps(event).encode() for event in events))
+    def threshold_cases(self):
+        def passes_judge(case):
+            return case["condition"] == "A" and (case["task"], case["replicate"]) != ("markdown", 1)
 
+        output, cases = self.cohort(passes_judge)
         copy, donor = [case for case in cases if case["task"] == "markdown" and case["replicate"] == 2
                        and case["condition"] in ("A", "C")]
+        return output, copy, donor
+
+    def test_regrading_the_copy_restores_the_registered_two_point_decision(self):
+        output, copy, donor = self.threshold_cases()
         worker = self.stub_workers(output, [copy])
         expected = grade.scorecard(output)
         self.assertEqual({"A": 10, "B": 8, "C": 8}, expected["medians"])
@@ -293,6 +286,60 @@ class GradeTests(unittest.TestCase):
         actual = json.loads((output / "scorecard.json").read_bytes())
         self.assertEqual(expected["medians"], actual["medians"])
         self.assertEqual(expected["winner"], actual["winner"])
+
+    def test_damaged_generation_retains_ownership_of_its_judgment(self):
+        output, copy, donor = self.threshold_cases()
+        worker = self.stub_workers(output, [copy, donor])
+        owner, copied = output / donor["id"], output / copy["id"]
+        grade.grade(owner, donor, output / "adapter")
+        bound = grade.read_grade(output, donor, "overlay-v3")
+        (copied / "judge.jsonl").write_bytes((bound.artifacts / "judge.jsonl").read_bytes())
+        run.dump(copied / "score.json", bound.score)
+        # Older bound receipts contain only a digest. It identifies the copy even if the original trace is lost.
+        record = json.loads((owner / "score.json").read_bytes())
+        record.pop("judge_thread")
+        for path in (owner / "score.json", bound.artifacts / "score.json"):
+            run.dump(path, record)
+        for path in (owner / "score.json", bound.artifacts / "score.json", bound.artifacts / "judge.jsonl"):
+            with self.subTest(damaged=path):
+                original = path.read_bytes()
+                path.unlink()
+                self.assertEqual([copy, donor], grade.pending_grades(output, [copy, donor], "overlay-v3", set()))
+                path.write_bytes(original)
+        with (owner / "score.json").open("ab") as stream:
+            stream.write(b"\n")
+        worker.reset_mock()
+        self.assertTrue(grade.run(output, 2))
+        self.assertEqual(2, worker.call_count)
+        self.assertEqual({copied, owner}, {call.args[4].parent.parent for call in worker.call_args_list})
+        self.assertEqual({"A": 10, "B": 8, "C": 8}, grade.scorecard(output)["medians"])
+
+    def test_resume_reuses_a_grade_published_before_interruption(self):
+        output, case, _ = self.threshold_cases()
+        worker = self.stub_workers(output, [case])
+        copied = output / case["id"]
+        # Interrupt after the authoritative rename, before the coordinator acknowledges the repair.
+        marker = copied / "grade-error.json"
+        run.dump(marker, {"error": "retry"})
+        unlink = Path.unlink
+
+        def interrupt_after_publication(path, *args, **kwargs):
+            if path == marker:
+                self.assertEqual(json.loads(marker.read_bytes())["generation"],
+                                 json.loads((copied / "score.json").read_bytes())["generation"])
+                raise KeyboardInterrupt
+            return unlink(path, *args, **kwargs)
+
+        with patch.object(Path, "unlink", interrupt_after_publication), self.assertRaises(KeyboardInterrupt):
+            grade.run(output, 1)
+        publication = (copied / "score.json").read_bytes()
+        self.assertIsNone(json.loads((output / "scorecard.json").read_bytes())["winner"])
+        worker.reset_mock()
+        self.assertTrue(grade.run(output, 1))
+        worker.assert_not_called()
+        self.assertFalse(marker.exists())
+        self.assertEqual(publication, (copied / "score.json").read_bytes())
+        self.assertEqual("A", json.loads((output / "scorecard.json").read_bytes())["winner"])
 
     def test_interrupted_grades_preserve_every_committed_file_and_retry(self):
         output, cases = self.cohort()
