@@ -120,7 +120,10 @@ def checked_isolation(output, cases):
         source_tree = git(ROOT, "rev-parse", SPEC["source"] + "^{tree}").strip()
         paths = set(git(ROOT, "ls-tree", "-rz", "--name-only", SPEC["source"]).decode().split("\0")) - {""}
         bound = "assignment_sha256" in isolation
-        if isolation != isolation_record(paths, cases if bound else None):
+        expected = isolation_record(paths, cases if bound else None)
+        if bound and isolation["assignment_sha256"] != expected["assignment_sha256"]:
+            raise ValueError("Cohort trial assignments differ from the isolation record")
+        if isolation != expected:
             raise ValueError("Exposure record differs from the registered tree and treatment")
     return isolation, version, source_tree
 

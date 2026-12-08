@@ -12,8 +12,7 @@ from tempfile import TemporaryDirectory
 def git(repo, *args, env=None, input_data=None):
     # Cleanup needs current filesystem evidence even if a monitor missed an event.
     command = ["git", "--no-optional-locks", "-C", str(repo), "-c", "core.fsmonitor=false",
-               "-c", "core.untrackedCache=false", "-c", "core.hooksPath=/dev/null",
-               "-c", "core.ignoreCase=false", *args]
+               "-c", "core.untrackedCache=false", "-c", "core.hooksPath=/dev/null", *args]
     redirected = {"GIT_CONFIG", "GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
                   "GIT_NAMESPACE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"}
     environment = {k: v for k, v in os.environ.items() if k.upper() not in redirected}
@@ -71,8 +70,19 @@ def tracked_changes(path, head, filter_config):
         if absent_sparse:
             git(path, *config, "update-index", "--skip-worktree", "-z", "--stdin",
                 input_data=b"\0".join(absent_sparse) + b"\0", env=env)
-        return bool(git(path, *config, "status", "--porcelain=v1", "-z", "--untracked-files=no",
+        return bool(git(path, *config, "-c", "core.ignoreCase=false", "status", "--porcelain=v1", "-z", "--untracked-files=no",
                         "--ignore-submodules=none", env=env))
+
+
+def unreferenced_history(repo, refs, merged_head, administrative=None):
+    tips = set(git(repo, "reflog", "show", "--no-show-signature", "--no-patch", "--format=%H", *refs, "--").splitlines())
+    if administrative is not None and os.path.lexists(administrative / "ORIG_HEAD"):
+        tips.add(git(repo, "rev-parse", "--verify", "ORIG_HEAD^{commit}").strip())
+    tips.discard(merged_head.lower().encode("ascii"))
+    if not tips:
+        return False
+    return bool(git(repo, "rev-list", "--max-count=1", "--stdin", "--not", "--all",
+                    input_data=b"\n".join(tips) + b"\n"))
 
 
 def check(repo, branch, merged_head, expected_path=None, require_removed=False, *, remove=False):
@@ -83,10 +93,13 @@ def check(repo, branch, merged_head, expected_path=None, require_removed=False, 
     ref = "refs/heads/" + branch
     git(repo, "check-ref-format", ref)
     local = git(repo, "for-each-ref", "--format=%(refname) %(objectname)", "--", ref)
+    local_exists = False
     for line in local.split(b"\n"):
         name, _, tip = line.partition(b" ")
-        if name == os.fsencode(ref) and tip != merged_head.lower().encode("ascii"):
-            return "local branch has a different head"
+        if name == os.fsencode(ref):
+            local_exists = True
+            if tip != merged_head.lower().encode("ascii"):
+                return "local branch has a different head"
 
     entries = []
     for block in git(repo, "worktree", "list", "--porcelain", "-z").rstrip(b"\0").split(b"\0\0"):
@@ -101,6 +114,8 @@ def check(repo, branch, merged_head, expected_path=None, require_removed=False, 
             Path(e[b"worktree"]).resolve() == expected_path.resolve() for e in entries
         )):
             return "expected worktree exists or is registered to another checkout"
+        if local_exists and unreferenced_history(repo, [ref], merged_head):
+            return "the task branch reflog retains commits outside all current refs"
         return None
     if require_removed:
         return "task worktree is still registered; retain both refs"
@@ -130,8 +145,11 @@ def check(repo, branch, merged_head, expected_path=None, require_removed=False, 
     # Git removes these private ref namespaces with the worktree administration directory.
     if git(path, "for-each-ref", "--count=1", "--format=%(refname)", "refs/worktree", "refs/bisect", "refs/rewritten"):
         return "worktree has private refs"
+    if unreferenced_history(path, ["HEAD", ref], merged_head, administrative):
+        return "worktree or branch recovery history retains commits outside all current refs"
     filter_config = external_filter_overrides(path)
-    if git(path, *filter_config, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored", "--ignore-submodules=none"):
+    if git(path, *filter_config, "-c", "core.ignoreCase=false", "status", "--porcelain=v1", "-z",
+           "--untracked-files=all", "--ignored", "--ignore-submodules=none"):
         return "worktree contains modified, untracked, ignored or externally filtered contents that cannot be verified"
     if tracked_changes(path, merged_head, filter_config):
         return "tracked contents differ from the recorded head when checked without external filters"

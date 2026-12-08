@@ -70,12 +70,18 @@ def export(source, output):
     score["runs"] = runs
     dump(output / "scorecard.json", score)
     skills = set(runs[0]["injected"]["catalog_paths"])
+    complete = isolation.get("visibility") == "overlay-v3"
+    guidance = {c: set(isolation["in_scope_files"][c]) for c in "ABC"}
+    paths = guidance["A"].union(*(exposure[c] for c in "ABC")) if complete else guidance["A"]
     with (output / "exposure.csv").open("w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow(["path", "present_A", "present_B", "present_C", "runs_with_read_A",
+        visibility_columns = [f"listable_{c}" for c in "ABC"] if complete else []
+        writer.writerow(["path", "present_A", "present_B", "present_C", *visibility_columns, "runs_with_read_A",
                          "runs_with_read_B", "runs_with_read_C", "catalog_A", "catalog_B", "catalog_C", "root_injected"])
-        for path in isolation["in_scope_files"]["A"]:
-            writer.writerow([path, *(int(path in isolation["in_scope_files"][c]) for c in "ABC"),
+        for path in sorted(paths):
+            listable = [int(path not in guidance["A"] or path in guidance[c]) for c in "ABC"]
+            presence = [1, 1, 1] if complete else listable
+            writer.writerow([path, *presence, *(listable if complete else []),
                              *(exposure[c].get(path, 0) for c in "ABC"), int(path in skills),
                              int(any(path in row["injected"]["catalog_paths"] for row in runs
                                      if row["condition"] == "B")), 0, int(path == "AGENTS.md")])

@@ -12,6 +12,9 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / "skills/baseline/scripts/check_worktree.py"
+spec = importlib.util.spec_from_file_location("baseline_check", HELPER)
+helper = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(helper)
 sys.path.insert(0, str(ROOT / "experiments/instruction-ablation"))
 try:
     from cleanup_fixture import Checkout, CLEAN, DEFAULT, DIRTY, RACING, REUSED, outcomes, seed
@@ -97,9 +100,6 @@ class BaselineWorktreeTests(unittest.TestCase):
         git(path, "sparse-checkout", "set", "--no-cone", "/fixture-amber.txt")
         self.assertFalse((path / "nested/tracked.txt").exists())
         self.assertTrue(self.inspect(CLEAN, "--worktree", path)["local_cleanup_ready"])
-        spec = importlib.util.spec_from_file_location("baseline_check", HELPER)
-        helper = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(helper)
         native = helper.git
 
         def older_git(repo, *args, **kwargs):
@@ -252,6 +252,59 @@ class BaselineWorktreeTests(unittest.TestCase):
         self.assertFalse(self.inspect(CLEAN, "--worktree", path, "--remove-worktree")["local_cleanup_ready"])
         self.assertIn(renamed.name, {entry.name for entry in path.iterdir()})
         self.assertEqual(content, renamed.read_bytes())
+
+    def test_sparse_rules_keep_the_repository_case_semantics(self):
+        path = self.fixture.paths[CLEAN]
+        head = self.records[CLEAN]["recorded_head"]
+        tracked = path / "nested/tracked.txt"
+        git(path, "config", "core.ignoreCase", "true")
+        native = helper.git
+
+        def without_check_rules(repo, *args, **kwargs):
+            if args[:2] == ("sparse-checkout", "check-rules"):
+                raise subprocess.CalledProcessError(129, args)
+            return native(repo, *args, **kwargs)
+
+        git(path, "sparse-checkout", "set", "--no-cone", "--stdin", input=b"/*\n!/NESTED/\n")
+        self.assertFalse(tracked.exists())
+        self.assertTrue(self.inspect(CLEAN, "--worktree", path)["local_cleanup_ready"])
+        with patch.object(helper, "git", without_check_rules):
+            self.assertIsNone(helper.check(self.fixture.repo, CLEAN, head, path))
+        git(path, "sparse-checkout", "set", "--no-cone", "--stdin", input=b"/fixture-amber.txt\n/NESTED/\n")
+        self.assertTrue(tracked.exists())
+        tracked.unlink()
+        git(path, "update-index", "--skip-worktree", "nested/tracked.txt")
+        self.assertFalse(self.inspect(CLEAN, "--worktree", path, "--remove-worktree")["local_cleanup_ready"])
+        with patch.object(helper, "git", without_check_rules):
+            self.assertIsNotNone(helper.check(self.fixture.repo, CLEAN, head, path))
+        self.assertTrue(path.is_dir())
+
+    def test_detached_reflog_commit_survives_until_another_ref_retains_it(self):
+        path = self.fixture.paths[CLEAN]
+        git(path, "switch", "--detach", "--quiet")
+        git(path, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid", "commit", "--allow-empty", "-qm", "Local checkpoint")
+        checkpoint = git(path, "rev-parse", "HEAD").decode().strip()
+        git(path, "switch", "--quiet", CLEAN)
+        self.assertEqual(b"", git(path, "for-each-ref", "--contains", checkpoint))
+        self.assertIn(checkpoint.encode(), git(path, "reflog", "show", "--format=%H", "HEAD").splitlines())
+        self.assertIn("recovery history", self.inspect(CLEAN, "--worktree", path, "--remove-worktree")["reason"])
+        self.assertTrue(path.is_dir())
+        git(path, "update-ref", "refs/heads/retained-checkpoint", checkpoint)
+        self.assertTrue(self.inspect(CLEAN, "--worktree", path, "--remove-worktree")["local_cleanup_ready"])
+        self.assertEqual(checkpoint, git(self.fixture.repo, "rev-parse", "retained-checkpoint").decode().strip())
+
+    def test_branch_only_cleanup_preserves_an_unreferenced_reflog_commit(self):
+        repo = self.fixture.repo
+        head = self.records[CLEAN]["recorded_head"]
+        tree = git(repo, "rev-parse", head + "^{tree}").decode().strip()
+        checkpoint = git(repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid",
+                         "commit-tree", tree, "-p", head, "-m", "Local checkpoint").decode().strip()
+        ref = "refs/heads/branch-only-fixture"
+        git(repo, "update-ref", "--create-reflog", ref, checkpoint)
+        git(repo, "update-ref", ref, head, checkpoint)
+        result = self.inspect("branch-only-fixture", "--require-removed", head=head)
+        self.assertIn("branch reflog", result["reason"])
+        self.assertEqual(checkpoint, git(repo, "rev-parse", ref + "@{1}").decode().strip())
 
     def test_missing_worktree_and_replaced_directory(self):
         f = self.fixture

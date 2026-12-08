@@ -15,6 +15,7 @@ sys.path.insert(0, str(HARNESS))
 try:
     import cleanup_eval
     import client
+    import evidence
     import grade
     import inventory
     import probes
@@ -45,7 +46,7 @@ class GradeTests(unittest.TestCase):
         output = Path(self.enterContext(TemporaryDirectory()))
         cases = self.cases()
         shared = output / "source"
-        files = {"AGENTS.md": b"# Fixture\n"}
+        files = {"AGENTS.md": b"# Fixture\n", "shared/video-production/Production.md": b"Product input\n"}
         files.update({name: b"# original\n" for task in run.SPEC["tasks"].values() for name in task["editable"]})
         run.snapshot(shared, files)
         source = run.git(shared, "rev-parse", "HEAD").decode().strip()
@@ -133,7 +134,9 @@ class GradeTests(unittest.TestCase):
         with patch.object(grade, "grade") as unexpected:
             self.assertFalse(grade.run(output, 1))
             unexpected.assert_not_called()
-        self.assertIsNone(json.loads((output / "scorecard.json").read_bytes())["winner"])
+        card = json.loads((output / "scorecard.json").read_bytes())
+        self.assertIsNone(card["winner"])
+        self.assertIn("trial assignments", card["error"])
         # Even an updated cohort digest cannot override the independent assignment saved by each solver.
         isolation["assignment_sha256"] = run.isolation_record([], altered)["assignment_sha256"]
         run.dump(isolation_file, isolation)
@@ -157,6 +160,20 @@ class GradeTests(unittest.TestCase):
             grade.scorecard(output)
         same_scores = [{**c, "total": 10} for c in cases]
         grade.check_unbound_pairing(same_scores, {"A": 10, "B": 10, "C": 10}, set())
+
+    def test_complete_export_distinguishes_tracked_listable_read_and_injected_guidance(self):
+        output, _ = self.cohort()
+        self.assertTrue(grade.summarize(output))
+        published = output / "published"
+        evidence.export(output, published)
+        with (published / "exposure.csv").open(newline="", encoding="utf-8") as stream:
+            rows = {row["path"]: row for row in csv.DictReader(stream)}
+        product = rows["shared/video-production/Production.md"]
+        self.assertEqual(["1", "1", "1"], [product["present_" + c] for c in "ABC"])
+        self.assertEqual(["1", "0", "0"], [product["listable_" + c] for c in "ABC"])
+        self.assertEqual(["0", "0", "0"], [product["runs_with_read_" + c] for c in "ABC"])
+        self.assertEqual("0", product["root_injected"])
+        self.assertEqual("1", rows["AGENTS.md"]["root_injected"])
 
     def stub_workers(self, output, cases):
         answers = {}
