@@ -334,9 +334,24 @@ class BaselineWorktreeTests(unittest.TestCase):
         self.assertEqual(checkpoint.encode(), loose.read_bytes().strip())
         git(linked, "symbolic-ref", "ORIG_HEAD", "refs/heads/" + CLEAN)
         self.assertIsNone(helper.check(repo, CLEAN, head, linked))
-        loose.write_bytes(b"HEAD\n")
-        self.assertIn("cannot verify", helper.check(repo, CLEAN, head, linked, remove=True))
-        self.assertEqual(b"HEAD\n", loose.read_bytes())
+        trailing = head.encode() + b"\n" + checkpoint.encode() + b"\n"
+        for record in (b"HEAD\n", trailing,
+                       head.encode() + b"\0" + checkpoint.encode(),
+                       b"ref: refs/heads/" + CLEAN.encode() + b"\0" + checkpoint.encode()):
+            with self.subTest(record=record):
+                loose.write_bytes(record)
+                result = self.inspect(CLEAN, "--worktree", linked, "--remove-worktree")
+                self.assertIn("cannot verify", result["reason"])
+                self.assertEqual(record, loose.read_bytes())
+        if os.name != "nt":
+            payload = loose.with_name("recovery-value")
+            loose.unlink()
+            payload.write_bytes(trailing)
+            loose.symlink_to(payload.name)
+            result = self.inspect(CLEAN, "--worktree", linked, "--remove-worktree")
+            self.assertIn("cannot verify", result["reason"])
+            self.assertTrue(loose.is_symlink())
+            self.assertEqual(trailing, payload.read_bytes())
 
     def test_legacy_git_resolves_symbolic_original_heads_and_rejects_malformed_records(self):
         repo, linked = self.fixture.repo, self.fixture.paths[CLEAN]

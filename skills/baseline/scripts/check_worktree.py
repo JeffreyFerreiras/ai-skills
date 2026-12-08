@@ -145,8 +145,17 @@ def recovery_blocker(repo, refs, merged_head, administrative=None, storage=None)
                 git(repo, "rev-list", "--max-count=1", "--not", "--all", "--not", "--single-worktree", "--reflog")):
             return "cannot isolate the task's recovery-only commits with this reflog backend"
     if administrative is not None and root_ref_exists(repo, administrative, storage, "ORIG_HEAD"):
-        if storage != b"files" and os.path.lexists(administrative / "ORIG_HEAD"):
-            return "worktree has a loose ORIG_HEAD outside the active Git ref backend"
+        loose = administrative / "ORIG_HEAD"
+        if os.path.lexists(loose):
+            if storage != b"files":
+                return "worktree has a loose ORIG_HEAD outside the active Git ref backend"
+            # Native Git can resolve a damaged record by ignoring everything after the first value.
+            if loose.is_file():
+                record = loose.read_bytes()
+                if b"\0" in record or len(record.removeprefix(b"ref:").split(None, 1)) != 1:
+                    return "cannot verify the worktree's ORIG_HEAD"
+            elif not loose.is_symlink() or loose.exists():  # Git can resolve a dangling symlink through its ref store.
+                return "cannot verify the worktree's ORIG_HEAD"
         try:
             tips.add(original_head_commit(repo, storage))
         except (subprocess.CalledProcessError, ValueError):
