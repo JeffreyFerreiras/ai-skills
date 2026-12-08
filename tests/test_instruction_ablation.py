@@ -20,6 +20,7 @@ try:
     import probes
     from matrix import validate_matrix
     import run
+    from trial_receipts import verify_judge
 finally:
     sys.path.remove(str(HARNESS))
 
@@ -169,6 +170,7 @@ class GradeTests(unittest.TestCase):
         *_, message = cleanup_eval.audit_trace(judge_trace, "judge", json.dumps(packet), [],
                                                grade.JUDGE_INSTRUCTIONS, legacy=False)
         self.assertEqual(score["judge"], json.loads(message))
+        self.assertEqual(case["id"] + "judge", verify_judge(root, score["judge"], "overlay-v3", packet, grade.JUDGE_INSTRUCTIONS))
         solver_trace = root / "solver.jsonl"
         solver_events = solver_trace.read_bytes()
         solver_trace.unlink()
@@ -341,6 +343,113 @@ class GradeTests(unittest.TestCase):
         self.assertEqual(publication, (copied / "score.json").read_bytes())
         self.assertEqual("A", json.loads((output / "scorecard.json").read_bytes())["winner"])
 
+    def test_orphaned_transcript_identifies_a_reserialized_copy_without_either_score(self):
+        output, copy, donor = self.threshold_cases()
+        worker = self.stub_workers(output, [copy, donor])
+        owner, copied = output / donor["id"], output / copy["id"]
+        grade.grade(owner, donor, output / "adapter")
+        bound = grade.read_grade(output, donor, "overlay-v3")
+        trace = (bound.artifacts / "judge.jsonl").read_bytes()
+        reserialized = trace.replace(b"\r\n", b"\n") + b"\n"
+        self.assertNotEqual(trace, reserialized)
+        (copied / "judge.jsonl").write_bytes(reserialized)
+        run.dump(copied / "score.json", {**bound.score, "judge_trace_sha256": run.sha(reserialized)})
+        # A digest-only generation without its trace cannot clear an otherwise indistinguishable copy.
+        binding = json.loads((owner / "score.json").read_bytes())
+        binding.pop("judge_thread")
+        for path in (owner / "score.json", bound.artifacts / "score.json"):
+            run.dump(path, binding)
+        (bound.artifacts / "judge.jsonl").unlink()
+        self.assertEqual([copy, donor], grade.pending_grades(output, [copy, donor], "overlay-v3", set()))
+        (bound.artifacts / "judge.jsonl").write_bytes(trace)
+        (owner / "score.json").unlink()
+        (bound.artifacts / "score.json").unlink()
+        solver = owner / "solver-result.json"
+        original_solver = solver.read_bytes()
+        solver.unlink()
+        with patch.object(grade, "grade") as unexpected:
+            self.assertFalse(grade.run(output, 2))
+            unexpected.assert_not_called()
+        self.assertIn("Invalid solver evidence", json.loads((output / "scorecard.json").read_bytes())["error"])
+        solver.write_bytes(original_solver)
+        worker.reset_mock()
+        self.assertTrue(grade.run(output, 2))
+        self.assertEqual({copied, owner}, {call.args[4].parent.parent for call in worker.call_args_list})
+        self.assertEqual(2, worker.call_count)
+        score = json.loads((output / "scorecard.json").read_bytes())
+        self.assertEqual({"A": 10, "B": 8, "C": 8}, score["medians"])
+        self.assertEqual("A", score["winner"])
+
+    def test_contradictory_metadata_does_not_displace_an_independent_judge(self):
+        output, cases = self.cohort()
+        damaged, other = cases[-2:]
+        pair = [damaged, other]
+        self.stub_workers(output, pair)
+        first, second = (output / case["id"] for case in pair)
+        correct = json.loads((first / "score.json").read_bytes())
+        run.dump(first / "score.json", {**correct, "judge_trace_sha256": run.sha((second / "judge.jsonl").read_bytes())})
+        self.assertEqual([damaged], grade.pending_grades(output, pair, "overlay-v3", set()))
+        for root, case in zip((first, second), pair):
+            grade.grade(root, case, output / "adapter")
+        saved = grade.read_grade(output, damaged, "overlay-v3")
+        altered = json.loads((first / "score.json").read_bytes())
+        altered["judge_thread"] = grade.read_grade(output, other, "overlay-v3").thread
+        run.dump(saved.artifacts / "score.json", altered)
+        self.assertEqual([damaged], grade.pending_grades(output, pair, "overlay-v3", set()))
+
+    def test_unreadable_judge_invalidates_the_winner_without_replacing_evidence(self):
+        output, cases = self.cohort()
+        case = cases[-1]
+        trace = output / case["id"] / "judge.jsonl"
+        read_bytes = Path.read_bytes
+        reads = []
+
+        def counting_read(path):
+            if path == trace:
+                reads.append(path)
+            return read_bytes(path)
+
+        with patch.object(Path, "read_bytes", counting_read):
+            self.assertEqual([], grade.pending_grades(output, [case], "overlay-v3", set()))
+        self.assertEqual([trace], reads)
+        self.assertTrue(grade.summarize(output))
+
+        def deny_read(path):
+            if path == trace:
+                raise PermissionError("trace in use")
+            return read_bytes(path)
+
+        with patch.object(Path, "read_bytes", deny_read), patch.object(grade, "run_model") as model:
+            self.assertFalse(grade.run(output, 1))
+            model.assert_not_called()
+        self.assertIsNone(json.loads((output / "scorecard.json").read_bytes())["winner"])
+
+    def test_locked_acknowledgement_allows_a_verified_winner(self):
+        output, cases = self.cohort()
+        case = cases[-1]
+        root = output / case["id"]
+        worker = self.stub_workers(output, [case])
+        grade.grade(root, case, output / "adapter")
+        record = (root / "score.json").read_bytes()
+        marker = root / "grade-error.json"
+        run.dump(marker, {"generation": json.loads(record)["generation"], "status": "pending"})
+        grade.invalidate(output, "Interrupted")
+        unlink = Path.unlink
+
+        def file_in_use(path, *args, **kwargs):
+            if path == marker:
+                raise PermissionError("marker in use")
+            return unlink(path, *args, **kwargs)
+
+        lock = marker.open("rb") if os.name == "nt" else patch.object(Path, "unlink", file_in_use)
+        worker.reset_mock()
+        with lock:
+            self.assertTrue(grade.run(output, 1))
+            self.assertTrue(marker.exists())
+            self.assertEqual("C", json.loads((output / "scorecard.json").read_bytes())["winner"])
+        worker.assert_not_called()
+        self.assertEqual(record, (root / "score.json").read_bytes())
+
     def test_interrupted_grades_preserve_every_committed_file_and_retry(self):
         output, cases = self.cohort()
         case = cases[-1]
@@ -361,6 +470,7 @@ class GradeTests(unittest.TestCase):
             self.assertIsNone(json.loads((output / "scorecard.json").read_bytes())["winner"])
             self.assertFalse(grade.summarize(output))
             attempt, = set(root.glob("grading-*")) - generations
+            self.assertEqual(before[root / "score.json"], (attempt / "previous-score.json").read_bytes())
             candidate = json.loads((attempt / "score.json").read_bytes())
             self.assertEqual(case["id"], candidate["trial_id"])
             self.assertEqual(attempt.name, candidate["generation"])

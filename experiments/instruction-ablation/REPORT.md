@@ -63,11 +63,13 @@ aliases and omit branch names, hashes, file reads and solver notes.
 [Blind packets and tool receipts](evidence/cleanup-artifacts.jsonl) · [Verifier](cleanup_eval.py)
 
 The twelve trials cover one cleanup task through a restricted Git interface
-and predate the new read-only baseline preflight. Before deleting a worktree
-or either ref, the skill checks the local head, worktree identity and status,
-including ignored files and edits hidden by Git index flags. It checks that
-the worktree is gone before deleting either ref. Git regression tests cover
-both steps.
+and predate the new baseline helper. Its read-only check verifies the local
+head, worktree identity and contents. It detects ignored files, edits hidden
+by Git's index or cached timestamps, and unfinished Git operations. Its
+removal mode repeats the check and runs Git with external filters disabled.
+If verifying the contents requires an external filter, the worktree stays
+in place. Before deleting either ref, the skill confirms the worktree is gone.
+Git regression tests cover these steps.
 [Preflight](../../skills/baseline/scripts/check_worktree.py) · [Regression tests](../../tests/test_baseline_worktree.py)
 
 ## Inventory
@@ -205,8 +207,8 @@ unrelated file in the destination. The historical scorecard stays frozen.
 
 PR #124 validated 59 skills and ran 324 Windows tests with 21 skips.
 The correction validated the same 59 skills with zero errors or warnings.
-The Windows suite ran 334 tests with 21 skips. The graph hygiene test passed
-separately.
+The repository suite passed on Windows and Ubuntu. The graph hygiene test
+passed separately.
 [CI](../../.github/workflows/validate.yml)
 
 ```text

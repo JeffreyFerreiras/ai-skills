@@ -27,7 +27,9 @@ Before deleting the task worktree or either ref, run the read-only local
 check [`check_worktree.py`](scripts/check_worktree.py) with `--repo`,
 `--branch` and `--merged-head`. If a task worktree was created, also pass
 its expected path with `--worktree`. If the check fails, keep the worktree
-and both refs. Run `git worktree remove` from outside the verified worktree.
+and both refs. If the verified worktree is still present, rerun the command
+from outside it with `--remove-worktree` to remove it with external Git
+filters disabled.
 If removal fails, keep both refs. Before deleting either ref, repeat the
 local check with `--require-removed` and the same arguments. Recheck the
 ref's head and use a lease against the verified head for remote deletion.

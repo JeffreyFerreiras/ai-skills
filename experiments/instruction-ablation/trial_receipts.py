@@ -1,5 +1,7 @@
 """Verify the archived evidence for a single historical solver and judge before awarding a score."""
 
+from dataclasses import dataclass
+import io
 import json
 
 from client import verify_startup
@@ -99,15 +101,38 @@ def verify_solver(directory, row, version, source_tree):
     return thread, (opened, injected, tokens[-1], tokens[0], len(receipts))
 
 
-def verify_judge(directory, verdict, version, packet, judge_instructions):
-    judge_events = read_jsonl(directory / "judge.jsonl")
+@dataclass(frozen=True)
+class JudgeTranscript:
+    thread: str
+    digest: str
+    prompt: str
+    verdict: dict
+
+    def verify(self, verdict, packet):
+        if (json.dumps(self.verdict, sort_keys=True) != json.dumps(verdict, sort_keys=True)
+                or self.prompt != json.dumps(packet, ensure_ascii=False)):
+            raise ValueError("Judge transcript differs from the verdict or anonymous packet")
+
+
+def read_judge(directory, version, judge_instructions):
+    raw = (directory / "judge.jsonl").read_bytes()
+    with io.StringIO(raw.decode("utf-8"), newline=None) as stream:
+        judge_events = [json.loads(line) for line in stream if line.strip()]
     thread = completed_thread(judge_events, SPEC["judge"])
     if version == "overlay-v3":
         verify_startup(judge_events, SPEC["judge"]["model"], judge_instructions, [])
     judged = [e["params"]["item"] for e in judge_events if e.get("method") == "item/completed"]
-    assert [i["content"] for i in judged if i["type"] == "userMessage"] == [
-        [{"type": "text", "text": json.dumps(packet, ensure_ascii=False), "text_elements": []}]]
-    assert json.loads(next(i["text"] for i in reversed(judged) if i["type"] == "agentMessage")) == verdict
+    message, = [i["content"] for i in judged if i["type"] == "userMessage"]
+    content, = message
+    prompt = content["text"]
+    assert isinstance(prompt, str) and content == {"type": "text", "text": prompt, "text_elements": []}
+    verdict = json.loads(next(i["text"] for i in reversed(judged) if i["type"] == "agentMessage"))
     assert not any(event.get("method") == "item/tool/call" for event in judge_events)
     assert all(i["type"] in {"userMessage", "agentMessage", "reasoning", "plan"} for i in judged)
-    return thread
+    return JudgeTranscript(thread, sha(raw), prompt, verdict)
+
+
+def verify_judge(directory, verdict, version, packet, judge_instructions):
+    trace = read_judge(directory, version, judge_instructions)
+    trace.verify(verdict, packet)
+    return trace.thread

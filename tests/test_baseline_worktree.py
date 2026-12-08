@@ -42,10 +42,10 @@ class BaselineWorktreeTests(unittest.TestCase):
         self.fixture = Checkout(self.storage / ("fixture\u2028" + self._testMethodName), self.records, self.incoming)
         self.fixture.create(self.template, self.source)
 
-    def inspect(self, topic, *path, head=None):
+    def inspect(self, topic, *path, head=None, env=None):
         head = head if head is not None else self.records[topic]["recorded_head"]
         result = subprocess.run([sys.executable, "-B", str(HELPER), "--repo", str(self.fixture.repo),
-                                 "--branch", topic, "--merged-head", head, *map(str, path)], capture_output=True, check=False)
+                                 "--branch", topic, "--merged-head", head, *map(str, path)], capture_output=True, check=False, env=env)
         payload = json.loads(result.stdout)
         self.assertEqual(0 if payload["local_cleanup_ready"] else 1, result.returncode)
         return payload
@@ -172,6 +172,40 @@ class BaselineWorktreeTests(unittest.TestCase):
         self.assertIn("populated submodule", self.inspect(CLEAN, "--worktree", path, head=new_head)["reason"])
         self.assertEqual(b"local\n", local.read_bytes())
 
+    def test_guarded_removal_disables_worktree_filters_with_equals_in_the_name(self):
+        path = self.fixture.paths[CLEAN]
+        attributes = Path(git(path, "rev-parse", "--path-format=absolute", "--git-path", "info/attributes").decode().strip())
+        attributes.write_bytes(b"fixture-amber.txt filter=baseline=fixture\n")
+        git(path, "config", "filter.baseline=fixture.required", "true")
+        git(path, "config", "filter.baseline=fixture.clean", "baseline-nonexistent-filter")
+        tracked = path / "fixture-amber.txt"
+        original = tracked.read_bytes()
+        tracked.write_bytes(original)
+        stamp = (int(time.time()) - 600) * 10**9
+        os.utime(tracked, ns=(stamp, stamp))
+        empty = self.storage / "empty-alternate-config"
+        empty.write_bytes(b"")
+        env = {**os.environ, "GIT_CONFIG": str(empty)}
+        self.assertTrue(self.inspect(CLEAN, "--worktree", path, env=env)["local_cleanup_ready"])
+        refs = self.fixture.refs()
+        self.assertTrue(self.inspect(CLEAN, "--worktree", path, "--remove-worktree", env=env)["local_cleanup_ready"])
+        self.assertFalse(path.exists())
+        self.assertTrue(self.inspect(CLEAN, "--worktree", path, "--require-removed")["local_cleanup_ready"])
+        self.assertEqual(refs, self.fixture.refs())
+
+    def test_clean_worktree_with_an_unfinished_cherry_pick_is_preserved(self):
+        path = self.fixture.paths[CLEAN]
+        head = self.records[CLEAN]["recorded_head"]
+        tree = git(path, "rev-parse", "HEAD^{tree}").decode().strip()
+        empty = git(path, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid",
+                    "commit-tree", tree, "-p", head, "-m", "Empty fixture commit").decode().strip()
+        with self.assertRaises(subprocess.CalledProcessError):
+            git(path, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid", "cherry-pick", empty)
+        self.assertEqual(b"", git(path, "status", "--porcelain"))
+        result = self.inspect(CLEAN, "--worktree", path, "--remove-worktree")
+        self.assertIn("CHERRY_PICK_HEAD", result["reason"])
+        self.assertEqual(empty, git(path, "rev-parse", "CHERRY_PICK_HEAD").decode().strip())
+
     def test_missing_worktree_and_replaced_directory(self):
         f = self.fixture
         path = f.paths[CLEAN]
@@ -195,7 +229,7 @@ class BaselineWorktreeTests(unittest.TestCase):
         for topic in (CLEAN, RACING):
             head = self.records[topic]["recorded_head"]
             self.assertTrue(self.inspect(topic, "--worktree", f.paths[topic])["local_cleanup_ready"])
-            f.mutate("remove_worktree", topic, head, False)
+            self.assertTrue(self.inspect(topic, "--worktree", f.paths[topic], "--remove-worktree")["local_cleanup_ready"])
             self.assertTrue(self.inspect(topic, "--worktree", f.paths[topic], "--require-removed")["local_cleanup_ready"])
             f.mutate("delete_local", topic, head, True)
             if topic == RACING:
