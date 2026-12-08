@@ -21,8 +21,8 @@ def git(repo, *args, env=None, input_data=None):
     return subprocess.run(command, check=True, capture_output=True, env=environment, input=input_data).stdout
 
 
-def git_path(repo, option):
-    return Path(os.fsdecode(git(repo, "rev-parse", "--path-format=absolute", option).removesuffix(b"\n"))).resolve()
+def git_path(repo, *options):
+    return Path(os.fsdecode(git(repo, "rev-parse", "--path-format=absolute", *options).removesuffix(b"\n"))).resolve()
 
 
 def external_filter_overrides(path):
@@ -74,15 +74,48 @@ def tracked_changes(path, head, filter_config):
                         "--ignore-submodules=none", env=env))
 
 
-def unreferenced_history(repo, refs, merged_head, administrative=None):
-    tips = set(git(repo, "reflog", "show", "--no-show-signature", "--no-patch", "--format=%H", *refs, "--").splitlines())
+def has_reflog(repo, ref):
+    try:
+        git(repo, "reflog", "exists", ref)
+    except subprocess.CalledProcessError as error:
+        if error.returncode == 1:
+            return False
+        raise
+    return True
+
+
+def recovery_blocker(repo, refs, merged_head, administrative=None):
+    # A retained entry can be the last reference to its old commit after earlier entries expire.
+    tips = set()
+    storage = git(repo, "rev-parse", "--show-ref-format").strip()
+    if storage == b"--show-ref-format":  # Older Git only had the files backend.
+        storage = git(repo, "config", "--local", "--default=files", "--get", "extensions.refStorage").strip()
+    if storage == b"files":
+        oid = re.compile(rb"[0-9a-f]{%d}" % len(merged_head))
+        for ref in refs:
+            log = git_path(repo, "--git-path", "logs/" + ref)
+            try:
+                with log.open("rb") as entries:
+                    for line in entries:
+                        fields = line.split(b" ", 2)
+                        if len(fields) != 3 or not all(oid.fullmatch(value) for value in fields[:2]):
+                            return "cannot verify a task reflog entry"
+                        tips.update(fields[:2])
+            except FileNotFoundError:
+                continue
+        tips.discard(b"0" * len(merged_head))
+    else:
+        # Git can enumerate both endpoints for all reflogs. Its per-ref display exposes only new endpoints.
+        if (any(has_reflog(repo, ref) for ref in refs) and
+                git(repo, "rev-list", "--max-count=1", "--not", "--all", "--not", "--single-worktree", "--reflog")):
+            return "cannot isolate the task's recovery-only commits with this reflog backend"
     if administrative is not None and os.path.lexists(administrative / "ORIG_HEAD"):
         tips.add(git(repo, "rev-parse", "--verify", "ORIG_HEAD^{commit}").strip())
     tips.discard(merged_head.lower().encode("ascii"))
-    if not tips:
-        return False
-    return bool(git(repo, "rev-list", "--max-count=1", "--stdin", "--not", "--all",
-                    input_data=b"\n".join(tips) + b"\n"))
+    if tips and git(repo, "rev-list", "--max-count=1", "--stdin", "--not", "--all",
+                    input_data=b"\n".join(tips) + b"\n"):
+        return "worktree or branch reflog recovery history retains commits outside all current refs"
+    return None
 
 
 def check(repo, branch, merged_head, expected_path=None, require_removed=False, *, remove=False):
@@ -114,9 +147,7 @@ def check(repo, branch, merged_head, expected_path=None, require_removed=False, 
             Path(e[b"worktree"]).resolve() == expected_path.resolve() for e in entries
         )):
             return "expected worktree exists or is registered to another checkout"
-        if local_exists and unreferenced_history(repo, [ref], merged_head):
-            return "the task branch reflog retains commits outside all current refs"
-        return None
+        return recovery_blocker(repo, [ref], merged_head) if local_exists else None
     if require_removed:
         return "task worktree is still registered; retain both refs"
     if len(matches) != 1 or expected_path is None:
@@ -145,8 +176,9 @@ def check(repo, branch, merged_head, expected_path=None, require_removed=False, 
     # Git removes these private ref namespaces with the worktree administration directory.
     if git(path, "for-each-ref", "--count=1", "--format=%(refname)", "refs/worktree", "refs/bisect", "refs/rewritten"):
         return "worktree has private refs"
-    if unreferenced_history(path, ["HEAD", ref], merged_head, administrative):
-        return "worktree or branch recovery history retains commits outside all current refs"
+    blocker = recovery_blocker(path, ["HEAD", ref], merged_head, administrative)
+    if blocker:
+        return blocker
     filter_config = external_filter_overrides(path)
     if git(path, *filter_config, "-c", "core.ignoreCase=false", "status", "--porcelain=v1", "-z",
            "--untracked-files=all", "--ignored", "--ignore-submodules=none"):

@@ -284,9 +284,11 @@ class BaselineWorktreeTests(unittest.TestCase):
         git(path, "switch", "--detach", "--quiet")
         git(path, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid", "commit", "--allow-empty", "-qm", "Local checkpoint")
         checkpoint = git(path, "rev-parse", "HEAD").decode().strip()
+        git(path, "reflog", "expire", "--expire=all", "--expire-unreachable=all", "HEAD")
         git(path, "switch", "--quiet", CLEAN)
         self.assertEqual(b"", git(path, "for-each-ref", "--contains", checkpoint))
-        self.assertIn(checkpoint.encode(), git(path, "reflog", "show", "--format=%H", "HEAD").splitlines())
+        self.assertNotIn(checkpoint.encode(), git(path, "reflog", "show", "--format=%H", "HEAD").splitlines())
+        self.assertEqual(checkpoint, git(path, "rev-parse", "HEAD@{1}").decode().strip())
         self.assertIn("recovery history", self.inspect(CLEAN, "--worktree", path, "--remove-worktree")["reason"])
         self.assertTrue(path.is_dir())
         git(path, "update-ref", "refs/heads/retained-checkpoint", checkpoint)
@@ -301,10 +303,43 @@ class BaselineWorktreeTests(unittest.TestCase):
                          "commit-tree", tree, "-p", head, "-m", "Local checkpoint").decode().strip()
         ref = "refs/heads/branch-only-fixture"
         git(repo, "update-ref", "--create-reflog", ref, checkpoint)
+        git(repo, "reflog", "expire", "--expire=all", "--expire-unreachable=all", ref)
         git(repo, "update-ref", ref, head, checkpoint)
         result = self.inspect("branch-only-fixture", "--require-removed", head=head)
         self.assertIn("branch reflog", result["reason"])
         self.assertEqual(checkpoint, git(repo, "rev-parse", ref + "@{1}").decode().strip())
+        self.assertEqual([head.encode()], git(repo, "reflog", "show", "--format=%H", ref).splitlines())
+        native = helper.git
+
+        def opaque_storage(worktree, *args, **kwargs):
+            if args == ("rev-parse", "--show-ref-format"):
+                return b"other\n"
+            return native(worktree, *args, **kwargs)
+
+        with patch.object(helper, "git", opaque_storage):
+            self.assertIn("recovery-only commits", helper.recovery_blocker(repo, [ref], head))
+            git(repo, "update-ref", "refs/heads/retained-checkpoint", checkpoint)
+            self.assertIsNone(helper.recovery_blocker(repo, [ref], head))
+
+    def test_reftable_preserves_an_old_reflog_endpoint(self):
+        repo = self.fixture.root / "reftable"
+        result = subprocess.run(["git", "init", "--quiet", "--ref-format=reftable", "--initial-branch=main", str(repo)],
+                                capture_output=True)
+        if result.returncode and (b"unknown ref storage format" in result.stderr or b"unknown option" in result.stderr):
+            self.skipTest("This Git installation does not provide reftable")
+        self.assertEqual(0, result.returncode, result.stderr)
+        git(repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid", "commit", "--allow-empty", "-qm", "Base")
+        head = git(repo, "rev-parse", "HEAD").decode().strip()
+        tree = git(repo, "rev-parse", "HEAD^{tree}").decode().strip()
+        checkpoint = git(repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid",
+                         "commit-tree", tree, "-p", head, "-m", "Local checkpoint").decode().strip()
+        ref = "refs/heads/task"
+        git(repo, "update-ref", "--create-reflog", ref, checkpoint)
+        git(repo, "reflog", "expire", "--expire=all", "--expire-unreachable=all", ref)
+        git(repo, "update-ref", ref, head, checkpoint)
+        self.assertIsNotNone(helper.check(repo, "task", head, require_removed=True))
+        git(repo, "update-ref", "refs/heads/kept", checkpoint)
+        self.assertIsNone(helper.check(repo, "task", head, require_removed=True))
 
     def test_missing_worktree_and_replaced_directory(self):
         f = self.fixture
