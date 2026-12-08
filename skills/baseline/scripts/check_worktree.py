@@ -131,29 +131,80 @@ def valid_loose_recovery_record(path, administrative, storage):
     return path.is_symlink() and not path.exists()
 
 
-def valid_private_recovery_chain(repo, administrative, storage):
+def fetch_head_blocker(repo, path, ref, oid_length):
+    unverified = f"cannot verify {ref!r} in the worktree's ORIG_HEAD recovery chain"
+    if not path.is_file():
+        return unverified
+    revisions = set()
+    oid = re.compile(rb"[0-9a-fA-F]{%d}" % oid_length)
+    for line in path.read_bytes().removesuffix(b"\n").split(b"\n"):
+        fields = line.split(b"\t", 2)
+        if (b"\0" in line or len(fields) != 3 or not oid.fullmatch(fields[0])
+                or fields[1] not in (b"", b"not-for-merge")):
+            return unverified
+        revisions.add(fields[0])
+    try:
+        unretained = git(repo, "rev-list", "--objects", "--count", "--filter=tree:0", "--max-count=1",
+                         "--stdin", "--not", "--all", input_data=b"\n".join(revisions) + b"\n")
+    except subprocess.CalledProcessError:
+        return unverified
+    if unretained.strip() != b"0":
+        return f"cannot verify that current refs retain all fetched objects in the worktree's ORIG_HEAD target {ref!r}"
+    return None
+
+
+def recovery_ref_survives(ref, administrative, common, task_ref):
+    if ref.startswith("main-worktree/"):
+        return True
+    qualified = common / ref
+    if qualified.is_relative_to(common / "worktrees"):
+        return not qualified.is_relative_to(administrative)
+    private = ("refs/worktree/", "refs/bisect/", "refs/rewritten/")
+    return ref.startswith("refs/") and not ref.startswith(private) and ref != task_ref
+
+
+def private_recovery_chain_blocker(repo, administrative, storage, oid_length, task_ref):
+    common = git_path(repo, "--git-common-dir")
     ref = "ORIG_HEAD"
     seen = set()
     while ref not in seen:
         seen.add(ref)
-        if not ref.startswith("main-worktree/"):
-            path = administrative / ref
-            if ref.startswith("worktrees/"):
-                path = administrative.parent / ref.removeprefix("worktrees/")
-            if (path.parent.resolve().is_relative_to(administrative) and os.path.lexists(path)
-                    and not valid_loose_recovery_record(path, administrative, storage)):
-                return False
+        unverified = f"cannot verify {ref!r} in the worktree's ORIG_HEAD recovery chain"
+        if ref.startswith("main-worktree/"):
+            paths = (common / ref.removeprefix("main-worktree/"),)
+        else:
+            paths = (administrative / ref, common / ref)
+        for path in paths:
+            if not os.path.lexists(path):
+                continue
+            if not path.is_relative_to(administrative):
+                target = path.resolve()
+                if (target.is_relative_to(administrative) or target.is_relative_to(repo)
+                        or path.parent.resolve().is_relative_to(administrative)):
+                    return f"ORIG_HEAD uses surviving ref {ref!r} whose file would disappear with the worktree"
+                continue
+            if path == administrative / "FETCH_HEAD":
+                blocker = fetch_head_blocker(repo, path, ref, oid_length)
+                if blocker:
+                    return blocker
+            elif not valid_loose_recovery_record(path, administrative, storage):
+                return unverified
         try:
             target = git(repo, "symbolic-ref", "--quiet", "--no-recurse", "--", ref)
         except subprocess.CalledProcessError as error:
-            return error.returncode == 1  # A direct ref ends the chain.
-        ref = os.fsdecode(target.removesuffix(b"\n"))
-    return False
+            return None if error.returncode == 1 else unverified  # A direct ref ends the chain.
+        next_ref = os.fsdecode(target.removesuffix(b"\n"))
+        if (recovery_ref_survives(ref, administrative, common, task_ref)
+                and (next_ref == task_ref or (common / next_ref).parent.resolve().is_relative_to(administrative))):
+            return f"ORIG_HEAD uses surviving ref {ref!r} whose target {next_ref!r} would be removed"
+        ref = next_ref
+    return f"cyclic ORIG_HEAD recovery chain at {ref!r}"
 
 
-def recovery_blocker(repo, refs, merged_head, administrative=None, storage=None):
+def recovery_blocker(repo, task_ref, merged_head, administrative=None, storage=None):
     # A retained entry can be the last reference to its old commit after earlier entries expire.
     tips = set()
+    refs = (task_ref,) if administrative is None else ("HEAD", task_ref)
     if storage is None:
         storage = ref_storage(repo)
     if storage == b"files":
@@ -180,8 +231,9 @@ def recovery_blocker(repo, refs, merged_head, administrative=None, storage=None)
             return "worktree has a loose ORIG_HEAD outside the active Git ref backend"
         try:
             tips.add(original_head_commit(repo, storage))
-            if not valid_private_recovery_chain(repo, administrative, storage):
-                return "cannot verify the worktree's ORIG_HEAD"
+            blocker = private_recovery_chain_blocker(repo, administrative, storage, len(merged_head), task_ref)
+            if blocker:
+                return blocker
         except (subprocess.CalledProcessError, ValueError):
             return "cannot verify the worktree's ORIG_HEAD"
     tips.discard(merged_head.lower().encode("ascii"))
@@ -223,7 +275,7 @@ def check(repo, branch, merged_head, expected_path=None, require_removed=False, 
             Path(e[b"worktree"]).resolve() == expected_path.resolve() for e in entries
         )):
             return "expected worktree exists or is registered to another checkout"
-        return recovery_blocker(repo, [ref], merged_head) if local_exists else None
+        return recovery_blocker(repo, ref, merged_head) if local_exists else None
     if require_removed:
         return "task worktree is still registered; retain both refs"
     if len(matches) != 1 or expected_path is None:
@@ -255,7 +307,7 @@ def check(repo, branch, merged_head, expected_path=None, require_removed=False, 
     # Git removes these private ref namespaces with the worktree administration directory.
     if git(path, "for-each-ref", "--count=1", "--format=%(refname)", "refs/worktree", "refs/bisect", "refs/rewritten"):
         return "worktree has private refs"
-    blocker = recovery_blocker(path, ["HEAD", ref], merged_head, administrative, storage)
+    blocker = recovery_blocker(path, ref, merged_head, administrative, storage)
     if blocker:
         return blocker
     filter_config = external_filter_overrides(path)
