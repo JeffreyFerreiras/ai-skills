@@ -321,6 +321,23 @@ class BaselineWorktreeTests(unittest.TestCase):
             git(repo, "update-ref", "refs/heads/retained-checkpoint", checkpoint)
             self.assertIsNone(helper.recovery_blocker(repo, [ref], head))
 
+    def test_files_backend_reads_the_exact_original_head_with_a_namesake_tag(self):
+        repo, linked = self.fixture.repo, self.fixture.paths[CLEAN]
+        head = self.records[CLEAN]["recorded_head"]
+        tree = git(linked, "rev-parse", "HEAD^{tree}").decode().strip()
+        checkpoint = git(linked, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid",
+                         "commit-tree", tree, "-p", head, "-m", "Recovery").decode().strip()
+        git(repo, "update-ref", "refs/tags/ORIG_HEAD", head)
+        git(linked, "update-ref", "ORIG_HEAD", checkpoint)
+        self.assertIn("ORIG_HEAD", helper.check(repo, CLEAN, head, linked, remove=True))
+        loose = helper.git_path(linked, "--git-path", "ORIG_HEAD")
+        self.assertEqual(checkpoint.encode(), loose.read_bytes().strip())
+        git(linked, "symbolic-ref", "ORIG_HEAD", "refs/heads/" + CLEAN)
+        self.assertIsNone(helper.check(repo, CLEAN, head, linked))
+        loose.write_bytes(b"HEAD\n")
+        self.assertIn("cannot verify", helper.check(repo, CLEAN, head, linked, remove=True))
+        self.assertEqual(b"HEAD\n", loose.read_bytes())
+
     def test_reftable_preserves_an_old_reflog_endpoint(self):
         repo = self.fixture.root / "reftable"
         result = subprocess.run(["git", "init", "--quiet", "--ref-format=reftable", "--initial-branch=main", str(repo)],
@@ -350,6 +367,16 @@ class BaselineWorktreeTests(unittest.TestCase):
         self.assertIn("ORIG_HEAD", helper.check(repo, "task", head, linked, remove=True))
         self.assertEqual(checkpoint, git(linked, "rev-parse", "ORIG_HEAD").decode().strip())
         git(linked, "update-ref", "-d", "ORIG_HEAD", checkpoint)
+        git(repo, "update-ref", "refs/tags/ORIG_HEAD", head)
+        loose = admin / "ORIG_HEAD"
+        loose.write_bytes(checkpoint.encode() + b"\n")
+        self.assertIn("loose ORIG_HEAD", helper.check(repo, "task", head, linked, remove=True))
+        git(linked, "update-ref", "ORIG_HEAD", head)
+        self.assertIn("loose ORIG_HEAD", helper.check(repo, "task", head, linked, remove=True))
+        self.assertEqual(checkpoint.encode(), loose.read_bytes().strip())
+        loose.unlink()
+        self.assertIsNone(helper.check(repo, "task", head, linked))
+        git(linked, "update-ref", "-d", "ORIG_HEAD", head)
         with self.assertRaises(subprocess.CalledProcessError):
             git(linked, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid", "cherry-pick", checkpoint)
         self.assertEqual(b"", git(linked, "status", "--porcelain"))

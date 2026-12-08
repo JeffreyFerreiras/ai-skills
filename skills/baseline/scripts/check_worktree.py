@@ -130,12 +130,25 @@ def recovery_blocker(repo, refs, merged_head, administrative=None, storage=None)
                 git(repo, "rev-list", "--max-count=1", "--not", "--all", "--not", "--single-worktree", "--reflog")):
             return "cannot isolate the task's recovery-only commits with this reflog backend"
     if administrative is not None and root_ref_exists(repo, administrative, storage, "ORIG_HEAD"):
-        tips.add(git(repo, "rev-parse", "--verify", "ORIG_HEAD^{commit}").strip())
+        loose = administrative / "ORIG_HEAD"
+        if storage == b"files":
+            # Older Git cannot look up root refs with show-ref --verify.
+            value = loose.read_bytes().strip()
+            if value.startswith(b"ref: "):
+                target = git(repo, "symbolic-ref", "ORIG_HEAD").removesuffix(b"\n")
+                value = git(repo, "show-ref", "--verify", "--hash", "--", os.fsdecode(target)).strip()
+            if not re.fullmatch(rb"[0-9a-fA-F]{%d}" % len(merged_head), value):
+                return "cannot verify the worktree's loose ORIG_HEAD"
+        elif os.path.lexists(loose):
+            return "worktree has a loose ORIG_HEAD outside the active Git ref backend"
+        else:
+            value = git(repo, "show-ref", "--verify", "--hash", "ORIG_HEAD").strip()
+        tips.add(git(repo, "rev-parse", "--verify", value.decode("ascii") + "^{commit}").strip())
     tips.discard(merged_head.lower().encode("ascii"))
     if tips and git(repo, "rev-list", "--max-count=1", "--stdin", "--not", "--all",
                     input_data=b"\n".join(tips) + b"\n"):
         if administrative is not None:
-            return "worktree recovery history (ORIG_HEAD or a reflog) retains commits outside all current refs"
+            return "ORIG_HEAD, the worktree HEAD reflog, or the task branch reflog retains commits outside all current refs"
         return "the task branch reflog retains commits outside all current refs"
     return None
 
