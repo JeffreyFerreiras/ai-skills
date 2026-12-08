@@ -148,7 +148,8 @@ def recovery_blocker(repo, refs, merged_head, administrative=None, storage=None)
     if tips and git(repo, "rev-list", "--max-count=1", "--stdin", "--not", "--all",
                     input_data=b"\n".join(tips) + b"\n"):
         if administrative is not None:
-            return "ORIG_HEAD, the worktree HEAD reflog, or the task branch reflog retains commits outside all current refs"
+            return ("worktree recovery history retains commits outside all current refs "
+                    "(ORIG_HEAD, the worktree HEAD reflog, or the task branch reflog)")
         return "the task branch reflog retains commits outside all current refs"
     return None
 
