@@ -41,17 +41,15 @@ def sparse_omissions(path, head, missing):
             return set(missing) & {entry[2:] for entry in entries if entry.startswith(b"S ")}
 
 
-def masked_changes(path, head):
-    # Normal status skips these entries even when their worktree bytes have changed.
-    entries = git(path, "ls-files", "-v", "-z").split(b"\0")
-    masked = [entry for entry in entries if entry[:1].islower() or entry.startswith(b"S ")]
-    if not masked:
-        return False
-    missing = [entry[2:] for entry in masked if entry[:1].upper() == b"S"
-               and not os.path.lexists(path / os.fsdecode(entry[2:]))]
-    absent_sparse = []
-    if missing and git(path, "config", "--type=bool", "--default=false", "--get", "core.sparseCheckout").strip() == b"true":
-        absent_sparse = sparse_omissions(path, head, missing)
+def tracked_changes(path, head):
+    absent_sparse = set()
+    if git(path, "config", "--type=bool", "--default=false", "--get", "core.sparseCheckout").strip() == b"true":
+        entries = git(path, "ls-files", "-t", "-z").split(b"\0")
+        missing = [entry[2:] for entry in entries if entry.startswith(b"S ")
+                   and not os.path.lexists(path / os.fsdecode(entry[2:]))]
+        if missing:
+            absent_sparse = sparse_omissions(path, head, missing)
+    # An index built from HEAD has neither cached worktree timestamps nor user-set validity flags.
     with TemporaryDirectory(prefix="baseline-index-") as directory:
         env = {**os.environ, "GIT_INDEX_FILE": str(Path(directory) / "index")}
         config = ("-c", "core.splitIndex=false", "-c", "core.sparseCheckout=false", "-c", "index.sparse=false",
@@ -105,8 +103,8 @@ def check(repo, branch, merged_head, expected_path=None, require_removed=False):
         return "checkout at the expected path differs from the registered task worktree"
     if git(path, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored", "--ignore-submodules=none"):
         return "worktree contains modified, untracked or ignored files"
-    if masked_changes(path, merged_head):
-        return "worktree contains tracked changes hidden by index flags"
+    if tracked_changes(path, merged_head):
+        return "tracked worktree contents differ from the recorded head"
     return None
 
 

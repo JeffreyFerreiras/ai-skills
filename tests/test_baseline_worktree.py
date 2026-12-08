@@ -1,8 +1,10 @@
 import json
 import importlib.util
+import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -121,6 +123,28 @@ class BaselineWorktreeTests(unittest.TestCase):
         self.assertIn("ignored", self.inspect(DIRTY, "--worktree", f.paths[DIRTY])["reason"])
         git(f.repo, "worktree", "lock", str(f.paths[CLEAN]))
         self.assertIn("locked", self.inspect(CLEAN, "--worktree", f.paths[CLEAN])["reason"])
+
+    def test_same_size_edit_with_restored_timestamp_preserves_worktree_and_refs(self):
+        path = self.fixture.paths[CLEAN]
+        tracked = path / "fixture-amber.txt"
+        original = tracked.read_bytes()
+        edited = b"X" + original[1:]
+        self.assertNotEqual(original, edited)
+        stamp = (int(time.time()) - 600) * 10**9
+        os.utime(tracked, ns=(stamp, stamp))
+        git(path, "config", "core.trustctime", "false")
+        git(path, "config", "core.checkStat", "minimal")
+        git(path, "rm", "--cached", "--", tracked.name)
+        git(path, "add", "--", tracked.name)
+        self.assertTrue(self.inspect(CLEAN, "--worktree", path)["local_cleanup_ready"])
+        index = Path(git(path, "rev-parse", "--path-format=absolute", "--git-path", "index").decode().strip())
+        before = index.read_bytes(), self.fixture.refs()
+        tracked.write_bytes(edited)
+        os.utime(tracked, ns=(stamp, stamp))
+        self.assertEqual(b"", git(path, "--no-optional-locks", "status", "--porcelain"))
+        self.assertFalse(self.inspect(CLEAN, "--worktree", path)["local_cleanup_ready"])
+        self.assertEqual(edited, tracked.read_bytes())
+        self.assertEqual(before, (index.read_bytes(), self.fixture.refs()))
 
     def test_missing_worktree_and_replaced_directory(self):
         f = self.fixture
