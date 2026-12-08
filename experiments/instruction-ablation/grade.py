@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import errno
 from enum import IntEnum
 from functools import cache
+from itertools import permutations, product
 import json
 import os
 from pathlib import Path
@@ -107,7 +108,7 @@ def case_manifest(output):
     return cases
 
 
-def checked_isolation(output):
+def checked_isolation(output, cases):
     isolation = json.loads((output / "isolation.json").read_text(encoding="utf-8"))
     if not isinstance(isolation, dict):
         raise ValueError("Expected an isolation record")
@@ -118,7 +119,8 @@ def checked_isolation(output):
     if version == "overlay-v3":
         source_tree = git(ROOT, "rev-parse", SPEC["source"] + "^{tree}").strip()
         paths = set(git(ROOT, "ls-tree", "-rz", "--name-only", SPEC["source"]).decode().split("\0")) - {""}
-        if isolation != isolation_record(paths):
+        bound = "assignment_sha256" in isolation
+        if isolation != isolation_record(paths, cases if bound else None):
             raise ValueError("Exposure record differs from the registered tree and treatment")
     return isolation, version, source_tree
 
@@ -203,14 +205,30 @@ def repair_pending(directory, generation):
     return generation is None or not isinstance(marker, dict) or marker.get("generation") != generation
 
 
+def check_unbound_pairing(rows, medians, bound_ids):
+    # Earlier overlay runs kept the replicate key only in the private map. Report a median
+    # from those runs only when interchanging trials within each task cannot change it.
+    for condition, median in medians.items():
+        options = []
+        for task in SPEC["tasks"]:
+            trials = sorted((r for r in rows if r["condition"] == condition and r["task"] == task),
+                            key=lambda r: r["replicate"])
+            scores = tuple(r["total"] for r in trials)
+            fixed = [i for i, r in enumerate(trials) if r["id"] in bound_ids]
+            options.append({p for p in permutations(scores) if all(p[i] == scores[i] for i in fixed)})
+        for pairing in product(*options):
+            if statistics.median(map(statistics.mean, zip(*pairing, strict=True))) != median:
+                raise ValueError("Older cohort has no independent assignments for a pairing-sensitive median")
+
+
 def scorecard(output, verified=None, *, exposure=None):
     rows = []
     packets = {}
-    isolation, version, source_tree = checked_isolation(output)
+    cases = case_manifest(output)
+    isolation, version, source_tree = checked_isolation(output, cases)
     archived = []
     threads = set()
     claims = []
-    cases = case_manifest(output)
     read_trace = transcript_reader(version)
     for case in cases:
         directory = output / case["id"]
@@ -231,7 +249,7 @@ def scorecard(output, verified=None, *, exposure=None):
             traces = {"solver": sha((directory / "solver.jsonl").read_bytes()), "judge": trace.digest}
             archived.append([case, score, traces])
         else:
-            subject = judgment_subject(case, score["executed_diff_sha256"], trace.verdict)
+            subject = judgment_subject(case, packet["diff"], trace.verdict)
             claims.append(JudgeClaim(case["id"], trace, subject, True))
         packets[case["id"]] = packet
         rows.append({**case, **score})
@@ -241,11 +259,16 @@ def scorecard(output, verified=None, *, exposure=None):
             raise ValueError("Unrecognized legacy cohort without current execution and startup receipts")
     elif len(cases_with_reusable_grades(output, cases, claims, set(), read_trace)) != len(cases):
         raise ValueError("Judge session has contradictory ownership receipts")
+    bound_ids = set()
     for row in rows:
         packet = packets[row["id"]]
         try:
             directory = output / row["id"]
-            solver, audit = verify_solver(directory, row, version, source_tree)
+            result = json.loads((directory / "solver-result.json").read_bytes())
+            solver, audit = verify_solver(directory, row, version, source_tree, result=result,
+                                          require_assignment="assignment_sha256" in isolation)
+            if "assignment" in result:
+                bound_ids.add(row["id"])
             reserve_thread(threads, solver)
         except (AssertionError, StopIteration, IndexError) as error:
             raise ValueError(f"Invalid transcript or receipt for {row['id']}") from error
@@ -257,6 +280,8 @@ def scorecard(output, verified=None, *, exposure=None):
                   if row["condition"] == name and row["replicate"] == number)
                   for number in range(1, SPEC["replicates_per_task_and_condition"] + 1)]
         medians[name] = statistics.median(scores)
+    if source_tree is not None and len(bound_ids) != len(rows) and "assignment_sha256" not in isolation:
+        check_unbound_pairing(rows, medians, bound_ids)
     winner = "C"
     for name in ("B", "A"):
         if medians[name] >= medians[winner] + 2:
@@ -303,10 +328,28 @@ class Witness:
     digest: str | None
     subject: tuple
     recorded_thread: str | None = None
+    prompt: str | None = None
 
 
-def judgment_subject(case, diff_digest, verdict):
-    return case["task"], diff_digest, json.dumps(verdict, sort_keys=True, ensure_ascii=True)
+def judgment_subject(case, anonymous_diff, verdict):
+    return case["task"], anonymous_diff, json.dumps(verdict, sort_keys=True, ensure_ascii=True)
+
+
+def matches_subject(packet, task, anonymous_diff):
+    return (isinstance(packet, dict) and packet.get("task") == task["prompt"] and packet.get("criteria") == task["judge"]
+            and packet.get("diff") == anonymous_diff and isinstance(packet.get("built_artifacts"), dict))
+
+
+def recorded_prompt(path, record, task, anonymous_diff):
+    try:
+        raw = path.read_bytes()
+        if sha(raw) == record.get("blind_sha256"):
+            packet = json.loads(raw)
+            if matches_subject(packet, task, anonymous_diff):
+                return json.dumps(packet, ensure_ascii=False)
+    except INVALID_RECORD:
+        pass
+    return None
 
 
 def transcript_reader(version):
@@ -326,9 +369,9 @@ def judge_claim(output, case, version, read_trace):
         trace = read_trace(saved.artifacts)
         if trace is None:
             return None
-        checked_grade(directory, case, version, saved, trace)
+        packet, _ = checked_grade(directory, case, version, saved, trace)
         generation = saved.artifacts.name if saved.publication is not None else None
-        subject = judgment_subject(case, saved.score["executed_diff_sha256"], trace.verdict)
+        subject = judgment_subject(case, packet["diff"], trace.verdict)
         return JudgeClaim(case["id"], trace, subject, not repair_pending(directory, generation))
     except INVALID_RECORD:
         return None
@@ -373,8 +416,7 @@ def trial_witnesses(directory, case, read_trace):
         if trace is not None:
             try:
                 packet = json.loads(trace.prompt)
-                if (packet["task"] != task["prompt"] or packet["criteria"] != task["judge"]
-                        or packet["diff"] != anonymous_diff or not isinstance(packet["built_artifacts"], dict)):
+                if not matches_subject(packet, task, anonymous_diff):
                     trace = None
             except INVALID_RECORD:
                 trace = None
@@ -383,11 +425,13 @@ def trial_witnesses(directory, case, read_trace):
             if trace is not None:
                 pinned = is_flat and publication.get("judge_trace_sha256") == trace.digest
                 rank = Provenance.FLAT_PIN if pinned else Provenance.OBSERVED
-                yield Witness(identifier, rank, trace.thread, trace.digest, judgment_subject(case, diff_digest, trace.verdict))
+                yield Witness(identifier, rank, trace.thread, trace.digest, judgment_subject(case, anonymous_diff, trace.verdict))
             elif (is_flat and publication.get("executed_diff_sha256") == diff_digest
                   and isinstance(publication.get("judge"), dict) and isinstance(publication.get("judge_trace_sha256"), str)):
+                blind = directory.parent / "blind" / (identifier + ".json")
                 yield Witness(identifier, Provenance.FLAT_PIN, None, publication["judge_trace_sha256"],
-                              judgment_subject(case, diff_digest, publication["judge"]))
+                              judgment_subject(case, anonymous_diff, publication["judge"]),
+                              prompt=recorded_prompt(blind, publication, task, anonymous_diff))
             continue
 
         replica = score_metadata(location / "score.json")
@@ -405,7 +449,7 @@ def trial_witnesses(directory, case, read_trace):
                 rank = Provenance.VERIFIED_GENERATION
             elif records:
                 rank = Provenance.OBSERVED
-            yield Witness(identifier, rank, trace.thread, trace.digest, judgment_subject(case, diff_digest, trace.verdict))
+            yield Witness(identifier, rank, trace.thread, trace.digest, judgment_subject(case, anonymous_diff, trace.verdict))
             if matched:
                 continue
         # A matching publication and generation can recover a thread without its trace.
@@ -419,7 +463,8 @@ def trial_witnesses(directory, case, read_trace):
                 corroborated = recorded
         for record in records:
             yield Witness(identifier, Provenance.GENERATION, None, record["judge_trace_sha256"],
-                          judgment_subject(case, diff_digest, record["judge"]), corroborated)
+                          judgment_subject(case, anonymous_diff, record["judge"]), corroborated,
+                          recorded_prompt(location / "blind.json", record, task, anonymous_diff))
 
 
 def cases_with_reusable_grades(output, cases, claims, solver_threads, read_trace):
@@ -430,7 +475,7 @@ def cases_with_reusable_grades(output, cases, claims, solver_threads, read_trace
     for witness in witnesses:
         thread = witness.thread or threads_by_digest.get(witness.digest) or witness.recorded_thread
         if thread is None:
-            unidentified[witness.subject].add(witness.owner)
+            unidentified[witness.subject, witness.prompt].add(witness.owner)
         else:
             sessions[thread].append(witness)
     reusable = set()
@@ -442,7 +487,8 @@ def cases_with_reusable_grades(output, cases, claims, solver_threads, read_trace
             continue
         best = max(w.provenance for w in group)
         owners = {w.owner for w in group if w.provenance == best}
-        if owners == {claim.case_id} and (best >= Provenance.GENERATION or not unidentified[claim.subject] - owners):
+        ambiguous = unidentified[claim.subject, None] | unidentified[claim.subject, claim.trace.prompt]
+        if owners == {claim.case_id} and (best >= Provenance.GENERATION or not ambiguous - owners):
             reusable.add(claim.case_id)
     return reusable
 
@@ -486,21 +532,22 @@ def acknowledge(directory):
 
 def grade_cohort(output, jobs):
     try:
-        cases = sorted(case_manifest(output), key=lambda row: row["id"])
-        _, version, source_tree = checked_isolation(output)
+        cases = case_manifest(output)
+        isolation, version, source_tree = checked_isolation(output, cases)
     except EVIDENCE_ERRORS as error:
         return invalidate(output, error)
     if source_tree is None:
         return summarize(output)
     threads = set()
     completed = []
-    for case in cases:
+    for case in sorted(cases, key=lambda row: row["id"]):
         directory = output / case["id"]
         if (not (directory / "solver-result.json").exists() and not (directory / "score.json").exists()
                 and not (directory / "judge.jsonl").exists() and not any(directory.glob("grading-*"))):
             continue
         try:
-            solver, _ = verify_solver(directory, case, version, source_tree)
+            solver, _ = verify_solver(directory, case, version, source_tree,
+                                      require_assignment="assignment_sha256" in isolation)
             reserve_thread(threads, solver)
         except EVIDENCE_ERRORS as error:
             reason = str(error) or type(error).__name__

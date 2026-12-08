@@ -43,11 +43,19 @@ def visible_paths(paths, condition, *, structured=False):
             or (condition == "B" and domain(path, SPEC["domain_paths"]))}
 
 
-def isolation_record(paths):
+def trial_assignment(case):
+    return {key: case[key] for key in ("id", "condition", "task", "replicate", "start_commit")}
+
+
+def isolation_record(paths, cases=None):
     guidance = {path for path in paths if surface(path, structured=False)}
-    return {"visibility": "overlay-v3", "common_files": len(paths) - len(guidance),
-            "committed_files": {c: len(paths) for c in SPEC["conditions"]},
-            "in_scope_files": {c: sorted(visible_paths(guidance, c)) for c in SPEC["conditions"]}}
+    record = {"visibility": "overlay-v3", "common_files": len(paths) - len(guidance),
+              "committed_files": {c: len(paths) for c in SPEC["conditions"]},
+              "in_scope_files": {c: sorted(visible_paths(guidance, c)) for c in SPEC["conditions"]}}
+    if cases is not None:
+        assignments = [trial_assignment(c) for c in sorted(cases, key=lambda c: c["id"])]
+        record["assignment_sha256"] = sha(json.dumps(assignments, sort_keys=True).encode())
+    return record
 
 
 def root_guidance(original, condition):
@@ -126,6 +134,7 @@ def candidate_diff(repo, editable):
 
 
 def solve(directory, case, tree, isolated):
+    assignment = trial_assignment(case)
     task = SPEC["tasks"][case["task"]]
     repo = directory / "repo"
     receipts = directory / "tool-receipts.jsonl"
@@ -175,7 +184,7 @@ def solve(directory, case, tree, isolated):
                             directory / "solver.jsonl", TOOLS, call)
     blinded = candidate_diff(repo, task["editable"])
     (directory / "candidate.diff").write_bytes(blinded)
-    dump(directory / "solver-result.json", {"read_paths": sorted(seen), "usage": usage,
+    dump(directory / "solver-result.json", {"assignment": assignment, "read_paths": sorted(seen), "usage": usage,
          "candidate_sha256": sha(blinded), "note": note})
 
 
@@ -210,7 +219,7 @@ def run(output, jobs):
         case["start_commit"] = git(directory / "repo", "rev-parse", "HEAD").decode().strip()
         pending.append((directory, case, view, isolated))
     dump(output / "private-map.json", cases)
-    dump(output / "isolation.json", isolation_record(files))
+    dump(output / "isolation.json", isolation_record(files, cases))
     failed = False
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = {pool.submit(solve, *item): item[0] for item in pending}

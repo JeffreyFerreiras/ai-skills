@@ -41,7 +41,7 @@ class GradeTests(unittest.TestCase):
             with self.subTest(row=records[-1]), self.assertRaises(ValueError):
                 validate_matrix(records, run.SPEC["conditions"], run.SPEC["tasks"], 3)
 
-    def cohort(self, passes_judge=None):
+    def cohort(self, passes_judge=None, edits=None):
         output = Path(self.enterContext(TemporaryDirectory()))
         cases = self.cases()
         shared = output / "source"
@@ -54,7 +54,7 @@ class GradeTests(unittest.TestCase):
         for case in cases:
             case["start_commit"] = source
         run.dump(output / "private-map.json", cases)
-        isolation = run.isolation_record(files)
+        isolation = run.isolation_record(files, cases)
         run.dump(output / "isolation.json", isolation)
         (output / "blind").mkdir()
         for case in cases:
@@ -68,12 +68,13 @@ class GradeTests(unittest.TestCase):
                 (repo / name).parent.mkdir(parents=True, exist_ok=True)
                 (repo / name).write_bytes(content)
             edited = task["editable"][0]
-            arguments = {"path": edited, "text": "# revised\n"}
+            slot = case["condition"], case["task"], case["replicate"]
+            arguments = {"path": edited, "text": (edits or {}).get(slot, "# revised\n")}
             (repo / edited).write_bytes(arguments["text"].encode())
             diff = run.candidate_diff(repo, task["editable"])
             (root / "candidate.diff").write_bytes(diff)
             digest = run.sha(diff)
-            packet = {"task": task["prompt"], "criteria": task["judge"], "diff": diff.decode(),
+            packet = {"task": task["prompt"], "criteria": task["judge"], "diff": grade.scrub(diff.decode()),
                       "built_artifacts": {key: {"exit": 0} for key in task["probes"]}}
             blind = output / "blind" / (case["id"] + ".json")
             run.dump(blind, packet)
@@ -87,7 +88,7 @@ class GradeTests(unittest.TestCase):
             guide, _, instructions = run.trial_guidance(repo, files, case["condition"], task)
             run.dump(root / "injection.json", {"root_sha256": run.sha(guide), "catalog_sha256": run.sha(b""),
                                                "catalog_bytes": 0, "catalog_paths": []})
-            run.dump(root / "solver-result.json", {"candidate_sha256": digest, "read_paths": [],
+            run.dump(root / "solver-result.json", {"assignment": run.trial_assignment(case), "candidate_sha256": digest, "read_paths": [],
                                                    "usage": {"total": {"inputTokens": 1}}})
             receipt = {"tool": "write_file", "path": edited, "selector": {"path": edited}, "success": True,
                        "sha256": run.sha(b"Written.")}
@@ -118,9 +119,49 @@ class GradeTests(unittest.TestCase):
                 (root / (role + ".jsonl")).write_text("\n".join(json.dumps(e, ensure_ascii=False) for e in events), encoding="utf-8")
         return output, cases
 
+    def test_replicate_assignments_survive_reordering_and_reject_repair_with_a_swapped_pair(self):
+        output, cases = self.cohort(lambda c: c["condition"] == "A" and c["replicate"] != 1)
+        manifest = output / "private-map.json"
+        isolation_file = output / "isolation.json"
+        isolation = json.loads(isolation_file.read_bytes())
+        run.dump(manifest, list(reversed(cases)))
+        self.assertEqual("A", grade.scorecard(output)["winner"])
+        altered = [dict(c) for c in cases]
+        first, last = [c for c in altered if c["condition"] == "A" and c["task"] == "bundle" and c["replicate"] != 2]
+        first["replicate"], last["replicate"] = last["replicate"], first["replicate"]
+        run.dump(manifest, altered)
+        with patch.object(grade, "grade") as unexpected:
+            self.assertFalse(grade.run(output, 1))
+            unexpected.assert_not_called()
+        self.assertIsNone(json.loads((output / "scorecard.json").read_bytes())["winner"])
+        # Even an updated cohort digest cannot override the independent assignment saved by each solver.
+        isolation["assignment_sha256"] = run.isolation_record([], altered)["assignment_sha256"]
+        run.dump(isolation_file, isolation)
+        with self.assertRaisesRegex(ValueError, "different registered trial assignment"):
+            grade.scorecard(output)
+        # Earlier complete checkouts stored the pairing only in the private map.
+        del isolation["assignment_sha256"]
+        run.dump(isolation_file, isolation)
+        run.dump(manifest, cases)
+        self.assertEqual("A", grade.scorecard(output)["winner"])
+        for c in cases:
+            path = output / c["id"] / "solver-result.json"
+            receipt = json.loads(path.read_bytes())
+            del receipt["assignment"]
+            run.dump(path, receipt)
+        run.dump(manifest, cases)
+        with self.assertRaisesRegex(ValueError, "pairing-sensitive"):
+            grade.scorecard(output)
+        run.dump(manifest, altered)
+        with self.assertRaisesRegex(ValueError, "pairing-sensitive"):
+            grade.scorecard(output)
+        same_scores = [{**c, "total": 10} for c in cases]
+        grade.check_unbound_pairing(same_scores, {"A": 10, "B": 10, "C": 10}, set())
+
     def stub_workers(self, output, cases):
         answers = {}
         fixtures = {}
+        sources = {}
         for case in cases:
             directory = output / case["id"]
             saved = grade.read_grade(output, case, "overlay-v3")
@@ -128,6 +169,8 @@ class GradeTests(unittest.TestCase):
             trace = (saved.artifacts / "judge.jsonl").read_bytes()
             answers[directory.name] = (trace, saved.score["judge"], packet)
             fixtures[case["task"]] = (saved.score["probes"], packet["built_artifacts"])
+            edited = run.SPEC["tasks"][case["task"]]["editable"][0]
+            sources.setdefault(case["task"], set()).add((directory / "repo" / edited).read_bytes())
 
         def judge_response(adapter, config, instructions, prompt, trace, schema):
             case_id = trace.parent.parent.name
@@ -138,7 +181,7 @@ class GradeTests(unittest.TestCase):
 
         def probe_result(task_name, source, sandbox):
             edited = run.SPEC["tasks"][task_name]["editable"][0]
-            self.assertEqual("# revised\n", (source / edited).read_text(encoding="utf-8"))
+            self.assertIn((source / edited).read_bytes(), sources[task_name])
             return fixtures[task_name]
 
         self.enterContext(patch.object(grade, "probe", side_effect=probe_result))
@@ -259,11 +302,11 @@ class GradeTests(unittest.TestCase):
         self.assertEqual(last, worker.call_args.args[4].parent.parent)
         self.assertEqual("C", grade.scorecard(output)["winner"])
 
-    def threshold_cases(self):
+    def threshold_cases(self, edits=None):
         def passes_judge(case):
             return case["condition"] == "A" and (case["task"], case["replicate"]) != ("markdown", 1)
 
-        output, cases = self.cohort(passes_judge)
+        output, cases = self.cohort(passes_judge, edits)
         copy, donor = [case for case in cases if case["task"] == "markdown" and case["replicate"] == 2
                        and case["condition"] in ("A", "C")]
         return output, copy, donor
@@ -344,16 +387,22 @@ class GradeTests(unittest.TestCase):
         self.assertEqual("A", json.loads((output / "scorecard.json").read_bytes())["winner"])
 
     def test_orphaned_transcript_identifies_a_reserialized_copy_without_either_score(self):
-        output, copy, donor = self.threshold_cases()
+        output, copy, donor = self.threshold_cases({("A", "markdown", 2): "# revised 123abcd\n",
+                                                    ("C", "markdown", 2): "# revised 456abcd\n"})
         worker = self.stub_workers(output, [copy, donor])
         owner, copied = output / donor["id"], output / copy["id"]
         grade.grade(owner, donor, output / "adapter")
         bound = grade.read_grade(output, donor, "overlay-v3")
+        original = grade.read_grade(output, copy, "overlay-v3")
+        self.assertNotEqual(original.score["executed_diff_sha256"], bound.score["executed_diff_sha256"])
+        self.assertEqual(original.blind.read_bytes(), bound.blind.read_bytes())
         trace = (bound.artifacts / "judge.jsonl").read_bytes()
         reserialized = trace.replace(b"\r\n", b"\n") + b"\n"
         self.assertNotEqual(trace, reserialized)
         (copied / "judge.jsonl").write_bytes(reserialized)
-        run.dump(copied / "score.json", {**bound.score, "judge_trace_sha256": run.sha(reserialized)})
+        run.dump(copied / "score.json", {**original.score, "judge": bound.score["judge"], "total": bound.score["total"],
+                                         "judge_trace_sha256": run.sha(reserialized)})
+        grade.checked_grade(copied, copy, "overlay-v3", grade.read_grade(output, copy, "overlay-v3"))
         # A digest-only generation without its trace cannot clear an otherwise indistinguishable copy.
         binding = json.loads((owner / "score.json").read_bytes())
         binding.pop("judge_thread")
@@ -535,12 +584,14 @@ class GradeTests(unittest.TestCase):
             self.assertFalse(any(scores.values()))
             self.assertEqual({"invalid_probe_output": True}, observations)
             (root / "A/repo/scripts/build-docs.py").unlink()
-            for key in "ABC":
-                case = {"condition": key, "task": "markdown"}
+            for number, key in enumerate("ABC", 1):
                 location = root / key
+                case = {"id": f"{number:012x}", "condition": key, "task": "markdown", "replicate": 1,
+                        "start_commit": run.git(location / "repo", "rev-parse", "HEAD").decode().strip()}
                 # Use the ordinary solver entrypoint with a local stand-in for transport.
 
                 def interact(adapter, config, instructions, prompt, trace, tools, call):
+                    self.assertNotIn(case["id"], instructions + prompt)
                     listed = call("list_paths", {"prefix": ""})["contentItems"][0]["text"].splitlines()
                     self.assertEqual(set(listed), run.visible_paths(files, key))
                     self.assertEqual(key == "A", call("read_file", {"path": "shared/video-production/Production.md"})["success"])
@@ -553,6 +604,8 @@ class GradeTests(unittest.TestCase):
 
                 with patch.object(run, "run_model", side_effect=interact):
                     run.solve(location, case, run.visible_paths(files, key), root)
+                result = json.loads((location / "solver-result.json").read_bytes())
+                self.assertEqual(case, result["assignment"])
 
     def test_published_cleanup_evidence_reproduces_decision_and_exposure(self):
         evidence = HARNESS / "evidence"

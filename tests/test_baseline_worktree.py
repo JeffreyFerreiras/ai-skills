@@ -206,6 +206,53 @@ class BaselineWorktreeTests(unittest.TestCase):
         self.assertIn("CHERRY_PICK_HEAD", result["reason"])
         self.assertEqual(empty, git(path, "rev-parse", "CHERRY_PICK_HEAD").decode().strip())
 
+    def test_index_hook_is_disabled_for_preflight_and_removal(self):
+        path = self.fixture.paths[CLEAN]
+        hooks = self.fixture.root / "test-hooks"
+        hooks.mkdir()
+        marker = hooks / "invoked"
+        hook = hooks / "post-index-change"
+        hook.write_bytes(f'#!/bin/sh\nprintf test > "{marker.as_posix()}"\n'.encode())
+        hook.chmod(0o755)
+        git(path, "config", "core.hooksPath", hooks.as_posix())
+        # Establish that native Git runs the configured hook when writing a disposable index.
+        git(path, "-c", "core.hooksPath=" + hooks.as_posix(), "read-tree", "HEAD",
+            env={**os.environ, "GIT_INDEX_FILE": str(hooks / "control-index")})
+        self.assertTrue(marker.is_file())
+        marker.unlink()
+        self.assertTrue(self.inspect(CLEAN, "--worktree", path)["local_cleanup_ready"])
+        self.assertFalse(marker.exists())
+        self.assertTrue(self.inspect(CLEAN, "--worktree", path, "--remove-worktree")["local_cleanup_ready"])
+        self.assertFalse(marker.exists())
+
+    def test_guarded_removal_preserves_worktree_private_refs(self):
+        path = self.fixture.paths[CLEAN]
+        tree = git(path, "rev-parse", "HEAD^{tree}").decode().strip()
+        checkpoint = git(path, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid",
+                         "commit-tree", tree, "-p", "HEAD", "-m", "Private checkpoint").decode().strip()
+        refs = self.fixture.refs()
+        for namespace in ("worktree", "bisect", "rewritten"):
+            with self.subTest(namespace=namespace):
+                ref = "refs/" + namespace + "/checkpoint"
+                git(path, "update-ref", ref, checkpoint)
+                self.assertIn("private refs", self.inspect(CLEAN, "--worktree", path, "--remove-worktree")["reason"])
+                self.assertEqual(checkpoint, git(path, "rev-parse", ref).decode().strip())
+                self.assertEqual(refs, self.fixture.refs())
+                git(path, "update-ref", "-d", ref, checkpoint)
+
+    def test_guarded_removal_preserves_case_only_filename_change(self):
+        path = self.fixture.paths[CLEAN]
+        git(path, "config", "core.ignoreCase", "true")
+        tracked = path / "fixture-amber.txt"
+        renamed = path / "Fixture-Amber.txt"
+        content = tracked.read_bytes()
+        temporary = path / "intermediate-name"
+        tracked.rename(temporary)
+        temporary.rename(renamed)
+        self.assertFalse(self.inspect(CLEAN, "--worktree", path, "--remove-worktree")["local_cleanup_ready"])
+        self.assertIn(renamed.name, {entry.name for entry in path.iterdir()})
+        self.assertEqual(content, renamed.read_bytes())
+
     def test_missing_worktree_and_replaced_directory(self):
         f = self.fixture
         path = f.paths[CLEAN]

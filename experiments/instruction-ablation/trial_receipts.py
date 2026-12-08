@@ -5,7 +5,7 @@ import io
 import json
 
 from client import verify_startup
-from run import SPEC, TOOLS, candidate_diff, git, root_guidance, sha, trial_guidance, visible_paths
+from run import SPEC, TOOLS, candidate_diff, git, root_guidance, sha, trial_assignment, trial_guidance, visible_paths
 
 
 def read_jsonl(path):
@@ -27,7 +27,7 @@ def completed_thread(events, config):
     return thread["id"]
 
 
-def verify_solver(directory, row, version, source_tree):
+def verify_solver(directory, row, version, source_tree, *, require_assignment=False, result=None):
     condition = row["condition"]
     assert git(directory / "repo", "rev-parse", "HEAD").decode().strip() == row["start_commit"]
     if source_tree is not None and git(directory / "repo", "rev-parse", "HEAD^{tree}").strip() != source_tree:
@@ -35,7 +35,10 @@ def verify_solver(directory, row, version, source_tree):
     available = set(git(directory / "repo", "ls-tree", "-rz", "--name-only", "HEAD").decode().split("\0")) - {""}
     if version in ("overlay-v2", "overlay-v3"):
         available = visible_paths(available, condition, structured=version == "overlay-v2")
-    case = json.loads((directory / "solver-result.json").read_text(encoding="utf-8"))
+    case = result if result is not None else json.loads((directory / "solver-result.json").read_bytes())
+    if require_assignment or "assignment" in case:
+        if json.dumps(case.get("assignment"), sort_keys=True) != json.dumps(trial_assignment(row), sort_keys=True):
+            raise ValueError("Solver receipt has a different registered trial assignment")
     injected = json.loads((directory / "injection.json").read_text(encoding="utf-8"))
     events = read_jsonl(directory / "solver.jsonl")
     thread = completed_thread(events, SPEC["solver"])

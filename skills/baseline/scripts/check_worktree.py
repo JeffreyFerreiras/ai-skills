@@ -12,7 +12,8 @@ from tempfile import TemporaryDirectory
 def git(repo, *args, env=None, input_data=None):
     # Cleanup needs current filesystem evidence even if a monitor missed an event.
     command = ["git", "--no-optional-locks", "-C", str(repo), "-c", "core.fsmonitor=false",
-               "-c", "core.untrackedCache=false", *args]
+               "-c", "core.untrackedCache=false", "-c", "core.hooksPath=/dev/null",
+               "-c", "core.ignoreCase=false", *args]
     redirected = {"GIT_CONFIG", "GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
                   "GIT_NAMESPACE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"}
     environment = {k: v for k, v in os.environ.items() if k.upper() not in redirected}
@@ -126,6 +127,9 @@ def check(repo, branch, merged_head, expected_path=None, require_removed=False, 
                  "rebase-merge", "sequencer", "BISECT_START", "index.lock"):
         if os.path.lexists(administrative / name):
             return f"worktree has an unfinished Git operation ({name})"
+    # Git removes these private ref namespaces with the worktree administration directory.
+    if git(path, "for-each-ref", "--count=1", "--format=%(refname)", "refs/worktree", "refs/bisect", "refs/rewritten"):
+        return "worktree has private refs"
     filter_config = external_filter_overrides(path)
     if git(path, *filter_config, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored", "--ignore-submodules=none"):
         return "worktree contains modified, untracked, ignored or externally filtered contents that cannot be verified"
