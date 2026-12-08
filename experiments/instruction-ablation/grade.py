@@ -14,7 +14,7 @@ from matrix import checked_total, validate_matrix
 from probe_sandbox import execute
 from probes import UnsafeFixture, probe
 from run import ROOT, SPEC, dump, git, isolation_record, sha
-from trial_receipts import verify_run
+from trial_receipts import verify_judge, verify_solver
 
 
 JUDGE_INSTRUCTIONS = ("Grade the two listed criteria independently, in order, as pass or fail. "
@@ -24,6 +24,8 @@ JUDGE_INSTRUCTIONS = ("Grade the two listed criteria independently, in order, as
 
 # The published cohort predates outbound startup and separate probe receipts.
 ARCHIVED_COHORT = "934848faddb2980ae9d1c934d576f8ac096da224df9bc8f881562ef44bb29099"
+EVIDENCE_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError,
+                   AssertionError, StopIteration, subprocess.CalledProcessError)
 
 
 SCHEMA = {
@@ -61,14 +63,28 @@ def grade(directory, case, blind_path, isolated):
     assert set(grades) == set(task["probes"])
     blind = {"task": task["prompt"], "criteria": task["judge"], "diff": scrub(raw_diff.decode()),
              "built_artifacts": json.loads(scrub(json.dumps(artifacts, ensure_ascii=False)))}
-    dump(blind_path, blind)
-    execution = {"probes": grades, "blind_sha256": sha(blind_path.read_bytes()), "executed_diff_sha256": sha(raw_diff)}
-    dump(directory / "probe-receipt.json", execution)
-    note, _ = run_model(isolated, SPEC["judge"], JUDGE_INSTRUCTIONS,
-                        json.dumps(blind, ensure_ascii=False), directory / "judge.jsonl", schema=SCHEMA)
-    judge = json.loads(note)
-    total = checked_total(grades, task["probes"], judge, task["judge"])
-    dump(directory / "score.json", {**execution, "judge": judge, "total": total})
+    staged = Path(tempfile.mkdtemp(prefix="grading-", dir=directory))
+    try:
+        dump(staged / "blind.json", blind)
+        execution = {"probes": grades, "blind_sha256": sha((staged / "blind.json").read_bytes()),
+                     "executed_diff_sha256": sha(raw_diff)}
+        dump(staged / "probe-receipt.json", execution)
+        trace = staged / "judge.jsonl"
+        note, _ = run_model(isolated, SPEC["judge"], JUDGE_INSTRUCTIONS,
+                            json.dumps(blind, ensure_ascii=False), trace, schema=SCHEMA)
+        judge = json.loads(note)
+        total = checked_total(grades, task["probes"], judge, task["judge"])
+        verify_judge(staged, judge, "overlay-v3", blind, JUDGE_INSTRUCTIONS)
+        dump(staged / "score.json", {**execution, "judge": judge, "total": total,
+                                     "judge_trace_sha256": sha(trace.read_bytes())})
+        (staged / "blind.json").replace(blind_path)
+        if (staged / "judge.stderr").exists():
+            (staged / "judge.stderr").replace(directory / "judge.stderr")
+        for name in ("probe-receipt.json", "judge.jsonl", "score.json"):
+            (staged / name).replace(directory / name)
+    except Exception as error:
+        raise RuntimeError(f"{error} (grading attempt retained in {staged})") from error
+    staged.rmdir()
 
 
 def case_manifest(output):
@@ -93,7 +109,7 @@ def checked_isolation(output):
     return isolation, version, source_tree
 
 
-def checked_grade(output, case, source_tree):
+def checked_grade(output, case, version):
     directory = output / case["id"]
     score = json.loads((directory / "score.json").read_text(encoding="utf-8"))
     task = SPEC["tasks"][case["task"]]
@@ -107,15 +123,21 @@ def checked_grade(output, case, source_tree):
     packet = json.loads(blind)
     if packet["task"] != task["prompt"] or packet["criteria"] != task["judge"] or packet["diff"] != scrub(diff.decode()):
         raise ValueError(f"Blind packet does not match the registered task and candidate for {case['id']}")
-    if source_tree is not None:
-        if git(directory / "repo", "rev-parse", "HEAD^{tree}").strip() != source_tree:
-            raise ValueError("Trial tree differs from the registered source")
+    if version == "overlay-v3":
+        if "judge_trace_sha256" in score and score["judge_trace_sha256"] != sha((directory / "judge.jsonl").read_bytes()):
+            raise ValueError("Judge transcript differs from the recorded grade")
         receipt = json.loads((directory / "probe-receipt.json").read_text(encoding="utf-8"))
         if receipt != {key: score[key] for key in ("probes", "executed_diff_sha256", "blind_sha256")}:
             raise ValueError("Probe results differ from the recorded execution")
         if not isinstance(packet["built_artifacts"], dict) or not packet["built_artifacts"]:
             raise ValueError("No built probe artifacts")
     return score, packet
+
+
+def reserve_thread(threads, thread):
+    if thread in threads:
+        raise ValueError(f"Reused model thread {thread}")
+    threads.add(thread)
 
 
 def scorecard(output, verified=None, *, exposure=None):
@@ -125,7 +147,7 @@ def scorecard(output, verified=None, *, exposure=None):
     archived = []
     for case in case_manifest(output):
         directory = output / case["id"]
-        score, packet = checked_grade(output, case, source_tree)
+        score, packet = checked_grade(output, case, version)
         if source_tree is None:
             traces = {role: sha((directory / (role + ".jsonl")).read_bytes()) for role in ("solver", "judge")}
             archived.append([case, score, traces])
@@ -139,7 +161,10 @@ def scorecard(output, verified=None, *, exposure=None):
     for row in rows:
         packet = packets[row["id"]]
         try:
-            audit = verify_run(output / row["id"], row, version, threads, packet, JUDGE_INSTRUCTIONS)
+            directory = output / row["id"]
+            solver, audit = verify_solver(directory, row, version, source_tree)
+            reserve_thread(threads, solver)
+            reserve_thread(threads, verify_judge(directory, row["judge"], version, packet, JUDGE_INSTRUCTIONS))
         except (AssertionError, StopIteration, IndexError) as error:
             raise ValueError(f"Invalid transcript or receipt for {row['id']}") from error
         if verified is not None:
@@ -159,43 +184,62 @@ def scorecard(output, verified=None, *, exposure=None):
     return {"medians": medians, "winner": winner, "runs": rows}
 
 
+def invalidate(output, reason):
+    dump(output / "scorecard.json", {"winner": None, "medians": {}, "runs": [], "error": str(reason)})
+    return False
+
+
 def summarize(output):
     try:
         score = scorecard(output)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, subprocess.CalledProcessError) as error:
-        dump(output / "scorecard.json", {"winner": None, "medians": {}, "runs": [], "error": str(error)})
-        return False
+    except EVIDENCE_ERRORS as error:
+        return invalidate(output, error)
     dump(output / "scorecard.json", score)
     return True
 
 
-def reusable_grade(output, case, version, source_tree):
+def reusable_grade(output, case, version, threads):
     try:
-        score, packet = checked_grade(output, case, source_tree)
-        verify_run(output / case["id"], {**case, **score}, version, set(), packet, JUDGE_INSTRUCTIONS)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, AssertionError, StopIteration,
-            subprocess.CalledProcessError):
+        score, packet = checked_grade(output, case, version)
+        judge = verify_judge(output / case["id"], score["judge"], version, packet, JUDGE_INSTRUCTIONS)
+        reserve_thread(threads, judge)
+    except EVIDENCE_ERRORS:
         return False
     return True
 
 
 def run(output, jobs):
     try:
-        cases = case_manifest(output)
+        cases = sorted(case_manifest(output), key=lambda row: row["id"])
         _, version, source_tree = checked_isolation(output)
-    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError):
-        return summarize(output)
+    except EVIDENCE_ERRORS as error:
+        return invalidate(output, error)
     if source_tree is None:
         return summarize(output)
+    threads = set()
+    completed = []
+    for case in cases:
+        directory = output / case["id"]
+        if not (directory / "solver-result.json").exists() and not (directory / "score.json").exists():
+            continue
+        try:
+            solver, _ = verify_solver(directory, case, version, source_tree)
+            reserve_thread(threads, solver)
+        except EVIDENCE_ERRORS as error:
+            reason = str(error) or type(error).__name__
+            return invalidate(output, f"Invalid solver evidence for {case['id']}: {reason}")
+        completed.append(case)
+    pending = [case for case in completed if not reusable_grade(output, case, version, threads)]
+    if pending:
+        invalidate(output, "Grading is in progress")
     blind = output / "blind"
     blind.mkdir(exist_ok=True)
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = {}
-        for case in sorted(cases, key=lambda row: row["id"]):
+        for case in pending:
             directory = output / case["id"]
-            if (directory / "solver-result.json").exists() and not reusable_grade(output, case, version, source_tree):
-                future = pool.submit(grade, directory, case, blind / (case["id"] + ".json"), output / "adapter")
-                futures[future] = directory
+            future = pool.submit(grade, directory, case, blind / (case["id"] + ".json"), output / "adapter")
+            futures[future] = directory
         for future in as_completed(futures):
             directory = futures[future]
             try:
@@ -204,6 +248,7 @@ def run(output, jobs):
                 dump(directory / "grade-error.json", {"error": repr(error)})
                 print(directory.name, "grading failed", repr(error), flush=True)
             else:
+                (directory / "grade-error.json").unlink(missing_ok=True)
                 print(directory.name, "graded", flush=True)
     return summarize(output)
 

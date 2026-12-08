@@ -1,5 +1,6 @@
 import csv
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -72,12 +73,12 @@ class GradeTests(unittest.TestCase):
                 diff = run.candidate_diff(repo, task["editable"])
                 (root / "candidate.diff").write_bytes(diff)
                 digest = run.sha(diff)
-                packet = {"diff": diff.decode(), "task": task["prompt"], "criteria": task["judge"],
+                packet = {"task": task["prompt"], "criteria": task["judge"], "diff": diff.decode(),
                           "built_artifacts": {key: {"exit": 0} for key in task["probes"]}}
                 blind = output / "blind" / (case["id"] + ".json")
                 run.dump(blind, packet)
                 score = {"probes": dict.fromkeys(task["probes"], True),
-                         "judge": {"scores": [True, True], "evidence": ["fixture", "diff"]}, "total": 10,
+                         "judge": {"scores": [True, True], "evidence": ["fixture\u0085line\u2028and\u2029paragraph", "diff"]}, "total": 10,
                          "executed_diff_sha256": digest, "blind_sha256": run.sha(blind.read_bytes())}
                 run.dump(root / "score.json", score)
                 run.dump(root / "probe-receipt.json", {k: score[k] for k in ("probes", "executed_diff_sha256", "blind_sha256")})
@@ -91,10 +92,10 @@ class GradeTests(unittest.TestCase):
                 (root / "tool-receipts.jsonl").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
                 for role, user, answer, developer, tools in (
                     ("solver", task["prompt"], "done", instructions, run.TOOLS),
-                    ("judge", json.dumps(packet), json.dumps(score["judge"]), grade.JUDGE_INSTRUCTIONS, []),
+                    ("judge", json.dumps(packet), json.dumps(score["judge"], ensure_ascii=False), grade.JUDGE_INSTRUCTIONS, []),
                 ):
                     config = run.SPEC[role]
-                    thread = {"id": case["id"] + role, "ephemeral": True, "environments": []}
+                    thread = {"id": case["id"] + role, "ephemeral": True, "environments": [], "createdAt": 1}
                     receipt = client.startup_digest(config["model"], client.BASE_INSTRUCTIONS, developer, tools)
                     events = [
                         {"outbound_start": {"request_id": 2, "guidance_and_tools_sha256": receipt}},
@@ -112,19 +113,60 @@ class GradeTests(unittest.TestCase):
                                        {"method": "item/completed", "params": {"item": {
                                            **tool, "type": "dynamicToolCall", "success": True,
                                            "contentItems": [{"type": "inputText", "text": "Written."}]}}}]
-                    (root / (role + ".jsonl")).write_text("\n".join(map(json.dumps, events)), encoding="utf-8")
+                    (root / (role + ".jsonl")).write_text("\n".join(json.dumps(e, ensure_ascii=False) for e in events), encoding="utf-8")
             self.assertTrue(grade.summarize(output))
             self.assertEqual("C", json.loads((output / "scorecard.json").read_text())["winner"])
             judge_trace = root / "judge.jsonl"
             original = judge_trace.read_bytes()
+            *_, message = cleanup_eval.audit_trace(judge_trace, "judge", json.dumps(packet), [],
+                                                   grade.JUDGE_INSTRUCTIONS, legacy=False)
+            self.assertEqual(score["judge"], json.loads(message))
+            solver_trace = root / "solver.jsonl"
+            solver_events = solver_trace.read_bytes()
+            solver_trace.unlink()
+            with patch.object(grade, "grade") as retry:
+                self.assertFalse(grade.run(output, 1))
+            retry.assert_not_called()
+            self.assertEqual(original, judge_trace.read_bytes())
+            self.assertIn("Invalid solver evidence", json.loads((output / "scorecard.json").read_bytes())["error"])
+            solver_trace.write_bytes(solver_events)
             judge_trace.unlink()
             self.assertFalse(grade.summarize(output))
             self.assertIsNone(json.loads((output / "scorecard.json").read_text())["winner"])
-            def restore_judge(directory, trial, blind_path, adapter):
-                self.assertEqual(case["id"], trial["id"])
-                (directory / "judge.jsonl").write_bytes(original)
 
-            with patch.object(grade, "grade", side_effect=restore_judge) as retry:
+            def judge_response(adapter, config, instructions, prompt, trace, schema):
+                self.assertEqual(packet, json.loads(prompt))
+                trace.write_bytes(original)
+                return json.dumps(score["judge"]), {}
+
+            def probe_result(task_name, source, sandbox):
+                self.assertEqual(case["task"], task_name)
+                self.assertEqual(arguments["text"], (source / edited).read_text(encoding="utf-8"))
+                return score["probes"], packet["built_artifacts"]
+
+            with (patch.object(grade, "probe", side_effect=probe_result),
+                  patch.object(grade, "run_model", side_effect=judge_response) as retry):
+                self.assertTrue(grade.run(output, 1))
+            retry.assert_called_once()
+            self.assertEqual(run.sha(original), json.loads((root / "score.json").read_bytes())["judge_trace_sha256"])
+            paths = [blind, root / "probe-receipt.json", judge_trace, root / "score.json"]
+            saved = [path.read_bytes() for path in paths]
+            def interrupted_judge(adapter, config, instructions, prompt, trace, schema):
+                trace.with_suffix(".stderr").write_bytes(b"fixture failure")
+                raise RuntimeError("interrupted")
+
+            with (patch.object(grade, "probe", side_effect=probe_result),
+                  patch.object(grade, "run_model", side_effect=interrupted_judge)):
+                with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                    grade.grade(root, case, blind, output / "adapter")
+            self.assertEqual(saved, [path.read_bytes() for path in paths])
+            self.assertEqual([b"fixture failure"], [log.read_bytes() for log in root.glob("grading-*/judge.stderr")])
+            # The previous replicate has the same blind input and judgment but a distinct thread.
+            run.dump(root / "score.json", score)  # A grade saved before judge-trace hashes were recorded.
+            judge_trace.write_bytes((output / cases[-2]["id"] / "judge.jsonl").read_bytes())
+            self.assertFalse(grade.summarize(output))
+            with (patch.object(grade, "probe", side_effect=probe_result),
+                  patch.object(grade, "run_model", side_effect=judge_response) as retry):
                 self.assertTrue(grade.run(output, 1))
             retry.assert_called_once()
             judge_trace.write_bytes(original.split(b"\n", 1)[1])
@@ -141,8 +183,7 @@ class GradeTests(unittest.TestCase):
             run.dump(root / "score.json", {**score, "probes": points, "total": 9})
             self.assertFalse(grade.summarize(output))
             run.dump(root / "score.json", {**score, "judge": {"scores": [True, True], "evidence": ["", "diff"]}})
-            tree = run.git(shared, "rev-parse", "HEAD^{tree}").strip()
-            self.assertFalse(grade.reusable_grade(output, case, "overlay-v3", tree))
+            self.assertFalse(grade.reusable_grade(output, case, "overlay-v3", set()))
             for key, value in (("total", 9), ("probes", {}), ("judge", {"scores": [1, 1], "evidence": ["a", "b"]}),
                                ("executed_diff_sha256", run.sha(b"changed"))):
                 with self.subTest(key=key):
@@ -198,7 +239,14 @@ class GradeTests(unittest.TestCase):
     def test_published_cleanup_evidence_reproduces_decision_and_exposure(self):
         evidence = HARNESS / "evidence"
         card = json.loads((evidence / "cleanup-scorecard.json").read_text(encoding="utf-8"))
-        artifacts = {r["id"]: r for r in map(json.loads, (evidence / "cleanup-artifacts.jsonl").read_text(encoding="utf-8").splitlines())}
+        artifacts = {r["id"]: r for r in cleanup_eval.read_jsonl(evidence / "cleanup-artifacts.jsonl")}
+        with TemporaryDirectory() as directory:
+            unrelated = Path(directory) / "other.git"
+            with patch.dict(os.environ, {"GIT_DIR": str(unrelated), "GIT_OBJECT_DIRECTORY": str(unrelated / "objects")}):
+                self.assertEqual(card["registered_at"], cleanup_eval.registration_time())
+            self.assertFalse(unrelated.exists())
+        with patch.dict(cleanup_eval.SPEC, {"replicates": 4}), self.assertRaisesRegex(ValueError, "Preregistration changed"):
+            cleanup_eval.registration_time()
         self.assertEqual({row["id"] for row in card["runs"]}, set(artifacts))
         verdict = cleanup_eval.decision(card["runs"])
         self.assertEqual(verdict, {key: card[key] for key in verdict})

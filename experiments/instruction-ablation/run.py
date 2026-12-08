@@ -24,11 +24,11 @@ ROOT = HERE.parents[1]
 SPEC = json.loads((HERE / "preregistration.json").read_text(encoding="utf-8"))
 
 
-def git(root, *arguments, input=None):
+def git(root, *arguments, input=None, env=None):
     return subprocess.run(
         ["git", "-C", str(root), "-c", "core.autocrlf=false", "-c", "core.hooksPath=.git/no-hooks",
          "-c", "commit.gpgSign=false", *arguments],
-        check=True, capture_output=True, input=input,
+        check=True, capture_output=True, input=input, env=env,
     ).stdout
 
 

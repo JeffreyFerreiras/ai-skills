@@ -2,7 +2,9 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 import json
+import os
 from pathlib import Path
 import random
 import re
@@ -20,6 +22,7 @@ from grade import SCHEMA
 from matrix import checked_total, validate_matrix
 from run import HERE, ROOT, SPEC as HISTORICAL, STRING, dump, git, sha, source_files, tool
 from surface import surface
+from trial_receipts import read_jsonl
 
 
 SPEC = json.loads((HERE / "cleanup-preregistration.json").read_text(encoding="utf-8"))
@@ -59,8 +62,19 @@ def fingerprint(value):
 
 def registration_time():
     path = (HERE / "cleanup-preregistration.json").relative_to(ROOT).as_posix()
-    require(json.loads(git(ROOT, "show", REGISTRATION + ":" + path)) == SPEC, "Preregistration changed")
-    return int(git(ROOT, "show", "-s", "--format=%ct", REGISTRATION))
+    # The pack carries the original commit, its path trees and the registered blob across squash merges.
+    env = {key: value for key, value in os.environ.items() if not key.upper().startswith("GIT_")}
+    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+    with TemporaryDirectory(prefix="cleanup-registration-") as directory:
+        proof = partial(git, directory, env=env)
+        proof("init", "--quiet", "--bare", "--template=", "--object-format=sha1")
+        proof("index-pack", "--stdin", input=(HERE / "evidence/cleanup-registration.pack").read_bytes())
+        registered = proof("cat-file", "blob", REGISTRATION + ":" + path)
+        require(json.loads(registered) == SPEC, "Preregistration changed")
+        commit = proof("cat-file", "commit", REGISTRATION)
+    headers = commit.partition(b"\n\n")[0].split(b"\n")
+    committer = next(line for line in headers if line.startswith(b"committer "))
+    return int(committer.rsplit(b" ", 2)[1])
 
 
 def guidance(files, condition):
@@ -235,7 +249,7 @@ def grade(scratch, jobs):
 
 
 def audit_trace(path, role, prompt, receipts, instructions, *, legacy, operations=()):
-    events = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    events = read_jsonl(path)
     verify_startup(events, SPEC[role]["model"], instructions, TOOLS if role == "solver" else [], allow_missing=legacy)
     require([e["params"]["turn"]["status"] for e in events if e.get("method") == "turn/completed"] == ["completed"],
             "Expected one completed model turn")

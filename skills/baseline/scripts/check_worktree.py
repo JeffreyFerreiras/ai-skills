@@ -10,8 +10,10 @@ from tempfile import TemporaryDirectory
 
 
 def git(repo, *args, env=None, input_data=None):
-    return subprocess.run(["git", "--no-optional-locks", "-C", str(repo), *args], check=True, capture_output=True,
-                          env=env, input=input_data).stdout
+    # Cleanup needs current filesystem evidence even if a monitor missed an event.
+    command = ["git", "--no-optional-locks", "-C", str(repo), "-c", "core.fsmonitor=false",
+               "-c", "core.untrackedCache=false", *args]
+    return subprocess.run(command, check=True, capture_output=True, env=env, input=input_data).stdout
 
 
 def git_path(repo, option):
@@ -53,7 +55,7 @@ def masked_changes(path, head):
     with TemporaryDirectory(prefix="baseline-index-") as directory:
         env = {**os.environ, "GIT_INDEX_FILE": str(Path(directory) / "index")}
         config = ("-c", "core.splitIndex=false", "-c", "core.sparseCheckout=false", "-c", "index.sparse=false",
-                  "-c", "core.ignoreStat=false", "-c", "core.fsmonitor=false")
+                  "-c", "core.ignoreStat=false")
         git(path, *config, "read-tree", head, env=env)
         if absent_sparse:
             git(path, *config, "update-index", "--skip-worktree", "-z", "--stdin",

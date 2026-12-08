@@ -10,13 +10,14 @@ from matrix import validate_matrix
 from probe_sandbox import execute
 from probes import probe
 from run import HERE, SPEC, dump, git, sha, source_files
+from trial_receipts import read_jsonl
 
 
 def replay():
     evidence = HERE / "evidence"
     cases = json.loads((evidence / "scorecard.json").read_text(encoding="utf-8"))["runs"]
     validate_matrix(cases, SPEC["conditions"], SPEC["tasks"], SPEC["replicates_per_task_and_condition"])
-    packets = {row["id"]: row for row in map(json.loads, (evidence / "blind.jsonl").read_text(encoding="utf-8").splitlines())}
+    packets = {row["id"]: row for row in read_jsonl(evidence / "blind.jsonl")}
     files = source_files()
     rows = []
     for case in cases:

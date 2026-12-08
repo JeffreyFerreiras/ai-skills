@@ -63,6 +63,21 @@ class BaselineWorktreeTests(unittest.TestCase):
         path = f.paths[CLEAN]
         tracked = path / "fixture-amber.txt"
         original = tracked.read_bytes()
+        # A monitor that missed an event can mark an ordinary edited index entry as clean.
+        monitor = self.storage / "stale-fsmonitor"
+        monitor.write_bytes(b"#!/bin/sh\nprintf 'test-token\\0'\n")
+        monitor.chmod(0o755)
+        git(path, "config", "core.fsmonitorHookVersion", "2")
+        git(path, "config", "core.fsmonitor", monitor.as_posix())
+        git(path, "update-index", "--fsmonitor")
+        git(path, "status", "--porcelain")
+        tracked.write_bytes(b"locally edited while the monitor missed an event\n")
+        self.assertEqual(b"", git(path, "--no-optional-locks", "status", "--porcelain"))
+        self.assertFalse(self.inspect(CLEAN, "--worktree", path)["local_cleanup_ready"])
+        self.assertEqual(head, f.refs()[CLEAN]["remote"])
+        self.assertIn(b"locally edited", tracked.read_bytes())
+        git(path, "config", "--unset", "core.fsmonitor")
+        tracked.write_bytes(original)
         index = Path(git(path, "rev-parse", "--path-format=absolute", "--git-path", "index").decode().strip())
         for flag in ("assume-unchanged", "skip-worktree"):
             git(path, "update-index", "--" + flag, tracked.name)

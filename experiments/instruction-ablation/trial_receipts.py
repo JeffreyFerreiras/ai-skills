@@ -11,24 +11,33 @@ def read_jsonl(path):
         return [json.loads(line) for line in stream if line.strip()]
 
 
-def verify_run(directory, row, version, threads, packet, judge_instructions):
+def completed_thread(events, config):
     if not __debug__:
         raise ValueError("Transcript verification requires Python assertions")
+    startup = next(event["result"] for event in events if event.get("id") == 2)
+    assert startup["model"] == config["model"] and startup["instructionSources"] == []
+    thread = startup["thread"]
+    assert thread["ephemeral"] and thread["environments"] == []
+    assert isinstance(thread["id"], str) and thread["id"].strip()
+    assert any(event.get("method") == "thread/settings/updated"
+               and event["params"]["threadSettings"]["effort"] == config["effort"] for event in events)
+    assert [e["params"]["turn"]["status"] for e in events if e.get("method") == "turn/completed"] == ["completed"]
+    return thread["id"]
+
+
+def verify_solver(directory, row, version, source_tree):
     condition = row["condition"]
     assert git(directory / "repo", "rev-parse", "HEAD").decode().strip() == row["start_commit"]
+    if source_tree is not None and git(directory / "repo", "rev-parse", "HEAD^{tree}").strip() != source_tree:
+        raise ValueError("Trial tree differs from the registered source")
     available = set(git(directory / "repo", "ls-tree", "-rz", "--name-only", "HEAD").decode().split("\0")) - {""}
     if version in ("overlay-v2", "overlay-v3"):
         available = visible_paths(available, condition, structured=version == "overlay-v2")
     case = json.loads((directory / "solver-result.json").read_text(encoding="utf-8"))
     injected = json.loads((directory / "injection.json").read_text(encoding="utf-8"))
     events = read_jsonl(directory / "solver.jsonl")
+    thread = completed_thread(events, SPEC["solver"])
     tools = [event["params"] for event in events if event.get("method") == "item/tool/call"]
-    startup = next(event["result"] for event in events if event.get("id") == 2)
-    assert startup["instructionSources"] == []
-    assert startup["thread"]["ephemeral"] and startup["thread"]["environments"] == []
-    assert startup["model"] == SPEC["solver"]["model"]
-    assert any(event.get("method") == "thread/settings/updated"
-               and event["params"]["threadSettings"]["effort"] == SPEC["solver"]["effort"] for event in events)
     assert all(event["params"]["item"]["type"] in {"agentMessage", "userMessage", "reasoning", "plan", "dynamicToolCall"}
                for event in events if event.get("method") == "item/completed")
     receipts = read_jsonl(directory / "tool-receipts.jsonl")
@@ -73,7 +82,6 @@ def verify_run(directory, row, version, threads, packet, judge_instructions):
     assert sorted(opened) == case["read_paths"]
     assert case["candidate_sha256"] == sha((directory / "candidate.diff").read_bytes())
     assert injected["root_sha256"] == sha(root)
-    judge_events = read_jsonl(directory / "judge.jsonl")
     if version == "overlay-v3":
         repo = directory / "repo"
         changed = set(git(repo, "diff", "HEAD", "--name-only", "-z").decode().split("\0")) - {""}
@@ -85,24 +93,21 @@ def verify_run(directory, row, version, threads, packet, judge_instructions):
         assert injected["catalog_sha256"] == sha(catalog_bytes) and injected["catalog_bytes"] == len(catalog_bytes)
         assert injected["catalog_paths"] == [entry.split(":", 1)[0] for entry in catalog]
         verify_startup(events, SPEC["solver"]["model"], instructions, TOOLS)
+    tokens = [e["params"]["tokenUsage"]["total"]["inputTokens"] for e in events
+              if e.get("method") == "thread/tokenUsage/updated"]
+    assert tokens and tokens[-1] == case["usage"]["total"]["inputTokens"]
+    return thread, (opened, injected, tokens[-1], tokens[0], len(receipts))
+
+
+def verify_judge(directory, verdict, version, packet, judge_instructions):
+    judge_events = read_jsonl(directory / "judge.jsonl")
+    thread = completed_thread(judge_events, SPEC["judge"])
+    if version == "overlay-v3":
         verify_startup(judge_events, SPEC["judge"]["model"], judge_instructions, [])
-    for trace in (events, judge_events):
-        assert [e["params"]["turn"]["status"] for e in trace if e.get("method") == "turn/completed"] == ["completed"]
-    judge_start = next(event["result"] for event in judge_events if event.get("id") == 2)
-    assert judge_start["model"] == SPEC["judge"]["model"]
-    assert not judge_start["instructionSources"]
-    assert judge_start["thread"]["ephemeral"] and judge_start["thread"]["environments"] == []
-    assert any(e.get("method") == "thread/settings/updated" and e["params"]["threadSettings"]["effort"] == SPEC["judge"]["effort"] for e in judge_events)
-    for details in (startup, judge_start):
-        thread = details["thread"]["id"]
-        assert thread not in threads
-        threads.add(thread)
     judged = [e["params"]["item"] for e in judge_events if e.get("method") == "item/completed"]
     assert [i["content"] for i in judged if i["type"] == "userMessage"] == [
         [{"type": "text", "text": json.dumps(packet, ensure_ascii=False), "text_elements": []}]]
-    assert json.loads(next(i["text"] for i in reversed(judged) if i["type"] == "agentMessage")) == row["judge"]
+    assert json.loads(next(i["text"] for i in reversed(judged) if i["type"] == "agentMessage")) == verdict
     assert not any(event.get("method") == "item/tool/call" for event in judge_events)
     assert all(i["type"] in {"userMessage", "agentMessage", "reasoning", "plan"} for i in judged)
-    first = next(event["params"]["tokenUsage"]["total"]["inputTokens"]
-                 for event in events if event.get("method") == "thread/tokenUsage/updated")
-    return opened, injected, case["usage"]["total"]["inputTokens"], first, len(receipts)
+    return thread
