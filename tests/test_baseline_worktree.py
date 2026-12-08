@@ -340,6 +340,24 @@ class BaselineWorktreeTests(unittest.TestCase):
         self.assertIsNotNone(helper.check(repo, "task", head, require_removed=True))
         git(repo, "update-ref", "refs/heads/kept", checkpoint)
         self.assertIsNone(helper.check(repo, "task", head, require_removed=True))
+        linked = self.fixture.root / "linked-reftable"
+        git(repo, "worktree", "add", "--quiet", str(linked), "task")
+        git(repo, "update-ref", "-d", "refs/heads/kept", checkpoint)
+        git(repo, "reflog", "expire", "--expire=all", "--expire-unreachable=all", ref)
+        git(linked, "update-ref", "ORIG_HEAD", checkpoint)
+        admin = helper.git_path(linked, "--absolute-git-dir")
+        self.assertFalse((admin / "ORIG_HEAD").exists())
+        self.assertIn("ORIG_HEAD", helper.check(repo, "task", head, linked, remove=True))
+        self.assertEqual(checkpoint, git(linked, "rev-parse", "ORIG_HEAD").decode().strip())
+        git(linked, "update-ref", "-d", "ORIG_HEAD", checkpoint)
+        with self.assertRaises(subprocess.CalledProcessError):
+            git(linked, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid", "cherry-pick", checkpoint)
+        self.assertEqual(b"", git(linked, "status", "--porcelain"))
+        self.assertFalse((admin / "CHERRY_PICK_HEAD").exists())
+        self.assertIn("CHERRY_PICK_HEAD", helper.check(repo, "task", head, linked, remove=True))
+        self.assertTrue(linked.is_dir())
+        git(linked, "cherry-pick", "--abort")
+        self.assertIsNone(helper.check(repo, "task", head, linked))
 
     def test_missing_worktree_and_replaced_directory(self):
         f = self.fixture

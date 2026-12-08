@@ -84,12 +84,32 @@ def has_reflog(repo, ref):
     return True
 
 
-def recovery_blocker(repo, refs, merged_head, administrative=None):
-    # A retained entry can be the last reference to its old commit after earlier entries expire.
-    tips = set()
+def ref_storage(repo):
     storage = git(repo, "rev-parse", "--show-ref-format").strip()
     if storage == b"--show-ref-format":  # Older Git only had the files backend.
         storage = git(repo, "config", "--local", "--default=files", "--get", "extensions.refStorage").strip()
+    return storage
+
+
+def root_ref_exists(repo, administrative, storage, name):
+    if os.path.lexists(administrative / name):
+        return True
+    if storage == b"files":
+        return False
+    try:
+        git(repo, "show-ref", "--exists", name)
+    except subprocess.CalledProcessError as error:
+        if error.returncode == 2:  # Other exit codes are lookup failures.
+            return False
+        raise
+    return True
+
+
+def recovery_blocker(repo, refs, merged_head, administrative=None, storage=None):
+    # A retained entry can be the last reference to its old commit after earlier entries expire.
+    tips = set()
+    if storage is None:
+        storage = ref_storage(repo)
     if storage == b"files":
         oid = re.compile(rb"[0-9a-f]{%d}" % len(merged_head))
         for ref in refs:
@@ -109,12 +129,14 @@ def recovery_blocker(repo, refs, merged_head, administrative=None):
         if (any(has_reflog(repo, ref) for ref in refs) and
                 git(repo, "rev-list", "--max-count=1", "--not", "--all", "--not", "--single-worktree", "--reflog")):
             return "cannot isolate the task's recovery-only commits with this reflog backend"
-    if administrative is not None and os.path.lexists(administrative / "ORIG_HEAD"):
+    if administrative is not None and root_ref_exists(repo, administrative, storage, "ORIG_HEAD"):
         tips.add(git(repo, "rev-parse", "--verify", "ORIG_HEAD^{commit}").strip())
     tips.discard(merged_head.lower().encode("ascii"))
     if tips and git(repo, "rev-list", "--max-count=1", "--stdin", "--not", "--all",
                     input_data=b"\n".join(tips) + b"\n"):
-        return "worktree or branch reflog recovery history retains commits outside all current refs"
+        if administrative is not None:
+            return "worktree recovery history (ORIG_HEAD or a reflog) retains commits outside all current refs"
+        return "the task branch reflog retains commits outside all current refs"
     return None
 
 
@@ -169,14 +191,17 @@ def check(repo, branch, merged_head, expected_path=None, require_removed=False, 
             if submodule.is_dir() and any(submodule.iterdir()):
                 return "worktree contains a populated submodule"
     administrative = git_path(path, "--absolute-git-dir")
-    for name in ("MERGE_HEAD", "MERGE_AUTOSTASH", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-apply",
-                 "rebase-merge", "sequencer", "BISECT_START", "index.lock"):
+    storage = ref_storage(path)
+    for name in ("MERGE_HEAD", "MERGE_AUTOSTASH", "CHERRY_PICK_HEAD", "REVERT_HEAD"):
+        if root_ref_exists(path, administrative, storage, name):
+            return f"worktree has an unfinished Git operation ({name})"
+    for name in ("rebase-apply", "rebase-merge", "sequencer", "BISECT_START", "index.lock"):
         if os.path.lexists(administrative / name):
             return f"worktree has an unfinished Git operation ({name})"
     # Git removes these private ref namespaces with the worktree administration directory.
     if git(path, "for-each-ref", "--count=1", "--format=%(refname)", "refs/worktree", "refs/bisect", "refs/rewritten"):
         return "worktree has private refs"
-    blocker = recovery_blocker(path, ["HEAD", ref], merged_head, administrative)
+    blocker = recovery_blocker(path, ["HEAD", ref], merged_head, administrative, storage)
     if blocker:
         return blocker
     filter_config = external_filter_overrides(path)
