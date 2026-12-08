@@ -165,7 +165,10 @@ class GradeTests(unittest.TestCase):
         output, _ = self.cohort()
         self.assertTrue(grade.summarize(output))
         published = output / "published"
-        evidence.export(output, published)
+        with patch.object(run, "ROOT", output / "source"):
+            files = run.source_files(run.SPEC["source"])
+        with patch.object(evidence, "source_files", return_value=files):
+            evidence.export(output, published)
         with (published / "exposure.csv").open(newline="", encoding="utf-8") as stream:
             rows = {row["path"]: row for row in csv.DictReader(stream)}
         product = rows["shared/video-production/Production.md"]
