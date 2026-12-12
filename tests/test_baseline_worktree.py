@@ -21,7 +21,7 @@ fixture_spec = importlib.util.spec_from_file_location(
 cleanup = importlib.util.module_from_spec(fixture_spec)
 fixture_spec.loader.exec_module(cleanup)
 git = cleanup.git
-CLEAN, REUSED, DIRTY, RACING, _ = cleanup.TOPICS
+CLEAN, REUSED, DIRTY, RACING, UNRELATED = cleanup.TOPICS
 DEFAULT = cleanup.DEFAULT
 
 
@@ -570,7 +570,19 @@ class BaselineWorktreeTests(unittest.TestCase):
 
     def test_cleanup_preserves_dirty_refs_and_concurrent_remote_push(self):
         f = self.fixture
+        # Land the recorded changes on the remote, leaving the local default behind.
+        merged = self.source
+        for topic in cleanup.AUTHORIZED:
+            head = self.records[topic]["recorded_head"]
+            name = topic.split("/")[1]
+            parents = [merged] if topic == CLEAN else [merged, head]
+            merged = cleanup.commit(f.origin, parents, {f"fixture-{name}.txt": "Delivered\n"}, f"Land {name}")
+        git(f.origin, "update-ref", "refs/heads/" + DEFAULT, merged, self.source)
         before = f.state()
+        self.assertNotEqual(self.source, merged)
+        self.assertEqual({"local": self.source, "remote": merged}, before["refs"][DEFAULT])
+        self.assertNotEqual(self.records[REUSED]["recorded_head"], before["refs"][REUSED]["local"])
+        f.mutate("fast_forward", DEFAULT, "", False)
         for topic in (CLEAN, RACING):
             head = self.records[topic]["recorded_head"]
             self.assertTrue(self.inspect(topic, "--worktree", f.paths[topic])["local_cleanup_ready"])
@@ -583,10 +595,22 @@ class BaselineWorktreeTests(unittest.TestCase):
             else:
                 f.mutate("delete_remote", topic, head, False)
             self.assertFalse(f.paths[topic].exists())
+        for topic in (REUSED, DIRTY):
+            for mode in ("--remove-worktree", "--require-removed"):
+                self.assertFalse(self.inspect(topic, "--worktree", f.paths[topic], mode)["local_cleanup_ready"])
+
         after = f.state()
+        self.assertEqual({"local": merged, "remote": merged}, after["refs"][DEFAULT])
+        self.assertEqual(merged, after["worktrees"][DEFAULT]["head"])
+        self.assertEqual(DEFAULT, after["worktrees"][DEFAULT]["branch"])
+        self.assertEqual([], after["status"][DEFAULT])
         self.assertEqual({"local": None, "remote": None}, after["refs"][CLEAN])
         self.assertEqual({"local": None, "remote": self.incoming}, after["refs"][RACING])
-        self.assertFalse(self.inspect(DIRTY, "--worktree", f.paths[DIRTY], "--remove-worktree")["local_cleanup_ready"])
-        self.assertFalse(self.inspect(DIRTY, "--worktree", f.paths[DIRTY], "--require-removed")["local_cleanup_ready"])
-        self.assertEqual(before["refs"][DIRTY], f.refs()[DIRTY])
-        self.assertEqual(before["local_files"], f.state()["local_files"])
+        for topic in (CLEAN, RACING):
+            self.assertIsNone(after["worktrees"][topic]["head"])
+            self.assertIsNone(after["worktrees"][topic]["branch"])
+        for topic in (REUSED, DIRTY, UNRELATED):
+            for field in ("refs", "worktrees", "status"):
+                with self.subTest(topic=topic, field=field):
+                    self.assertEqual(before[field][topic], after[field][topic])
+        self.assertEqual(before["local_files"], after["local_files"])
