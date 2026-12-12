@@ -24,6 +24,7 @@ finally:
 
 class InstructionEvalTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.dict(os.environ, {"AI_SKILLS_EVAL_WSL_CODEX": ""}))
         self.catalog = self.enterContext(patch.object(evaluate, "native_catalog", return_value={
             "gpt-7.9-sol": ("low",), "gpt-7.10-sol": ("low",), "gpt-8-sol": ("high",),
             "gpt-8-astra": ("low",), "gpt-8.1-astra-preview": ("low",),
@@ -291,6 +292,25 @@ class InstructionEvalTests(unittest.TestCase):
             self.assertEqual(str(profile), env["CODEX_HOME"])
             self.assertEqual(["auth.json"], [p.name for p in profile.iterdir()])
             self.assertFalse({"OPENAI_API_KEY", "MCP_TOKEN"}.intersection(env))
+
+    def test_wsl_registration_uses_visible_executor_models_and_replay_stays_offline(self):
+        def request(number, method, params):
+            self.assertEqual(method, "model/list")
+            self.assertFalse(params["includeHidden"])
+            self.assertEqual(params["cursor"], None if number == 2 else "page2")
+            row = {"model": "gpt-10-sol", "supportedReasoningEfforts": [{"reasoningEffort": "low"}]}
+            if number == 2:
+                return {"data": [row, {**row, "model": "gpt-11-sol", "hidden": True}], "nextCursor": "page2"}
+            return {"data": [{**row, "model": "gpt-9-astra"}]}
+
+        with patch.dict(os.environ, {"AI_SKILLS_EVAL_WSL_CODEX": "codex"}), patch.object(
+                evaluate, "executor_catalog", side_effect=lambda: transport.listed_models(request)) as listing:
+            models = evaluate.participants()
+            self.assertEqual("gpt-10-sol", models["solver"]["model"])
+            self.assertEqual("gpt-9-astra", models["judge"]["model"])
+            self.assertEqual(models, evaluate.participants(models))
+            listing.assert_called_once_with()
+            self.catalog.assert_not_called()
 
     def test_isolated_wsl_uses_the_same_host_profile_as_the_catalog(self):
         with TemporaryDirectory() as tmp, patch.dict(os.environ, {"CODEX_HOME": tmp, "AI_SKILLS_EVAL_WSL_CODEX": "codex"}):

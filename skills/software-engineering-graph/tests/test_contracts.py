@@ -61,8 +61,6 @@ class HelperProfileContractsTests(unittest.TestCase):
         self.assertTrue(helpers.isdisjoint(ENGINE_ROLE_CAPABILITIES))
 
     def test_helper_contract_sources_and_host_defaults(self):
-        from graph_engine.hosts import recommended_assignment
-
         root = Path(__file__).resolve().parents[1]
         for name, sandbox in (("evidence_scout", "read-only"),
                               ("validation_executor", "workspace-write")):
@@ -70,7 +68,7 @@ class HelperProfileContractsTests(unittest.TestCase):
             self.assertNotRegex(text, r"(?m)^model = ")
             self.assertIn("latest available Sol", text)
             effort = re.search(r'^model_reasoning_effort = "([^"]+)"$', text, re.M).group(1)
-            self.assertEqual(effort, recommended_assignment("codex-astra", "helper")[1])
+            self.assertEqual(effort, "low")
             self.assertIn('sandbox_mode = "' + sandbox + '"', text)
             self.assertEqual(text.count('"""'), 2)
             self.assertIn("references/economy-helpers.md", text)

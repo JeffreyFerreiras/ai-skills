@@ -11,7 +11,7 @@ EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra", "persistent")
 
 
 def native_catalog():
-    """None means there is no local catalog. An empty listing has no eligible models."""
+    """Read cached visible Sol and Astra options. None means no cache, {} means no eligible models."""
     path = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "models_cache.json"
     try:
         data = json.loads(path.read_bytes())

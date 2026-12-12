@@ -19,7 +19,7 @@ import yaml
 
 from audit import audit, digest, dispatch, require
 from model_families import MODEL, latest, native_catalog
-from transport import run_model
+from transport import executor_catalog, run_model
 
 
 HERE = Path(__file__).resolve().parent
@@ -70,7 +70,8 @@ def source_files(target):
 
 
 def participants(registration=None):
-    catalog = native_catalog() if registration is None else None
+    if registration is None:
+        catalog = executor_catalog() if os.environ.get("AI_SKILLS_EVAL_WSL_CODEX") else native_catalog()
     result = {}
     for role, family in (("solver", "sol"), ("judge", "astra")):
         model = latest(catalog, family, "low") if registration is None else registration[role]["model"]

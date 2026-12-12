@@ -628,7 +628,7 @@ class PlannerUnitTests(TaskCase):
             self.assertEqual("gpt-7.10-sol", assignment_for(plan, "tech_lead")["model"])
             self.assertEqual("gpt-7.2-sol", plan["helper_recommendation"]["model"])
             self.assertEqual("gpt-8-astra", assignment_for(astra, "tech_lead")["model"])
-        with patch("graph_engine.hosts.native_catalog", side_effect=AssertionError("live lookup")):
+        with patch("graph_engine.hosts.native_catalog", side_effect=AssertionError("cache lookup")):
             for saved in (plan, astra):
                 self.assertEqual(saved, reconstruct_execution_plan("RUN-1", task, saved))
             old = reconstruct_execution_plan("RUN-1", task, {"host": "codex", "catalog_revision": 12})

@@ -4,15 +4,18 @@
 
 The graph recommends assignments; it does not require its preferred models. Select the actual
 harness catalog: `codex` (default Sol/Muse preference), `codex-astra` (explicit Astra preference),
-`claude`, or `cursor`. Both Codex catalogs use revision 13. Claude uses revision 4 and
+`claude`, or `cursor`. Both Python Codex catalogs use revision 13. For Rust, follow
+the [runtime limits](../SKILL.md#rust-setup). Claude uses revision 4 and
 Cursor uses revision 5. Verify the selected pair against the host's current exposed capabilities; catalog
 entries do not establish account access.
 
 For each Sol or Astra recommendation, resolve the highest numeric version that supports
 the requested effort in the active host listing. Resolve the two families independently.
 The planner reads `models_cache.json` under `CODEX_HOME` (default `~/.codex`). Without a
-cache it previews the bundled catalog. Verify live availability before approval and refresh
-a stale catalog before planning. Use exact IDs for overrides, approvals and dispatch.
+cache it can only suggest bundled versions. Before initialization and approval, compare
+each recommendation with the newest compatible version in the live listing. Refresh a
+missing or stale cache and repeat the preview if they differ. If you cannot verify the
+selection, stop. Use exact IDs for overrides, approvals and dispatch.
 Reconstruct existing plans from their recorded options. Never upgrade an approved assignment.
 
 | Catalog | Impact, naming, testing | Design, implementation, other reviews | Direct helpers and publication | External economy option |

@@ -2154,7 +2154,7 @@ class HelperRegisterTests(GraphCase):
             return reconstruct_execution_plan(run_id, task, {"host": "codex", "catalog_revision": 12})
 
         with patch("tests.test_graph_hardening.build_execution_plan", side_effect=approved_plan), \
-                patch("graph_engine.hosts.native_catalog", side_effect=AssertionError("live lookup")):
+                patch("graph_engine.hosts.native_catalog", side_effect=AssertionError("cache lookup")):
             registry, initialized, _, plan, _ = self._materials(model="gpt-6.2-sol")
             self.assertEqual(12, plan["catalog_revision"])
             self.assertEqual({}, registry.status(Path(initialized["register_path"]), initialized["context"])["reservations"])
@@ -2198,7 +2198,7 @@ class HelperRegisterTests(GraphCase):
         path, context = Path(initialized["register_path"]), initialized["context"]
         request = self._request("terra-helper")
         request.update(model="gpt-6.1-terra", reasoning_effort="ultra")
-        with patch("graph_engine.hosts.native_catalog", side_effect=AssertionError("live lookup")):
+        with patch("graph_engine.hosts.native_catalog", side_effect=AssertionError("cache lookup")):
             self.assertEqual(registry.preflight(path, context, request)["code"], "PREFLIGHT_READY")
         request["reasoning_effort"] = "high"
         with self.assertRaisesRegex(ContractError, "HELPER_ASSIGNMENT_MISMATCH"):

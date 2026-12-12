@@ -94,8 +94,36 @@ def launch(cwd):
     return argv, "/root/adapter"
 
 
+def listed_models(request):
+    options = {}
+    cursor = None
+    seen = set()
+    while True:
+        page = request(2 + len(seen), "model/list", {"includeHidden": False, "cursor": cursor})
+        for row in page["data"]:
+            if not row.get("hidden"):
+                options[row["model"]] = tuple(item["reasoningEffort"] for item in row["supportedReasoningEfforts"])
+        cursor = page.get("nextCursor")
+        if not cursor:
+            return options
+        if cursor in seen:
+            raise RuntimeError("Repeated model catalog cursor")
+        seen.add(cursor)
+
+
+def executor_catalog():
+    """Use the isolated executor's listing without starting a thread or model turn."""
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        return _app_server(root, root / "catalog.jsonl")
+
+
 def run_model(cwd, config, instructions, prompt, trace, tools=(), call=None, schema=None):
     """Start a new process and ephemeral thread. Never pass a prior transcript."""
+    return _app_server(cwd, trace, config, instructions, prompt, tools, call, schema)
+
+
+def _app_server(cwd, trace, config=None, instructions=None, prompt=None, tools=(), call=None, schema=None):
     command, model_cwd = launch(cwd)
     with (TemporaryDirectory() as profile, trace.open("x", encoding="utf-8") as log,
           trace.with_suffix(".stderr").open("xb") as err):
@@ -155,6 +183,8 @@ def run_model(cwd, config, instructions, prompt, trace, tools=(), call=None, sch
                     "capabilities": {"experimentalApi": True},
                 })
                 send({"method": "initialized"})
+                if config is None:
+                    return listed_models(request)
                 thread = request(2, "thread/start", {
                     "cwd": model_cwd, "model": config["model"],
                     "allowProviderModelFallback": False, "approvalPolicy": "never",
