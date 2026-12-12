@@ -299,6 +299,48 @@ pub fn validate_allowance(
     historical: bool,
     path_is_absolute: &dyn Fn(&PyString) -> bool,
 ) -> HelperResult<Value> {
+    validate_plan_allowance(
+        value,
+        run_id,
+        host,
+        approved_parent,
+        historical,
+        path_is_absolute,
+        None,
+    )
+}
+
+pub fn validate_plan_allowance(
+    value: &Value,
+    run_id: &Value,
+    host: Option<&Value>,
+    approved_parent: Option<&Value>,
+    historical: bool,
+    path_is_absolute: &dyn Fn(&PyString) -> bool,
+    plan: Option<&Value>,
+) -> HelperResult<Value> {
+    let host_name = host.and_then(Value::text).unwrap_or_default();
+    let codex = matches!(host_name.as_str(), "codex" | "codex-astra");
+    let bound = plan.filter(|_| codex);
+    let revision = bound
+        .and_then(|p| p["catalog_revision"].as_i64())
+        .or_else(|| {
+            if !historical {
+                return None;
+            }
+            match host_name.as_str() {
+                "codex" | "codex-astra" => Some(7),
+                "cursor" | "claude" => Some(3),
+                _ => None,
+            }
+        });
+    let saved = if revision == Some(13) {
+        let err = || invalid("execution_plan.model_options", "MODEL_OPTIONS_INVALID");
+        let snapshot = bound.and_then(|p| p.get("model_options")).ok_or_else(err)?;
+        Some(hosts::options_for(&host_name, revision, Some(snapshot)).map_err(|_| err())?)
+    } else {
+        None
+    };
     object(value, "allowance")?;
     let null = Value::Null;
     let version = value.get("schema_version").unwrap_or(&null);
@@ -441,24 +483,26 @@ pub fn validate_allowance(
             errors::require_hashable(host)?;
             let host = host.text().unwrap_or_default();
             let model_text = model.utf8().unwrap_or_default();
-            let revision = if historical {
-                match host.as_str() {
-                    "codex" | "codex-astra" => Some(7),
-                    "cursor" | "claude" => Some(3),
-                    _ => None,
+            let admitted = match &saved {
+                Some(options) => {
+                    hosts::dispatch_with(&host, &model_text, &effort, revision, options)
                 }
-            } else {
-                None
+                None => hosts::selected_dispatch_model(&host, &model_text, &effort, revision),
             };
-            let admitted = hosts::selected_dispatch_model(&host, &model_text, &effort, revision)
-                .or_else(|error| {
-                    if historical {
-                        hosts::selected_dispatch_model(&host, &model_text, &effort, None)
-                    } else {
-                        Err(error)
-                    }
-                });
-            if admitted.is_err() {
+            let fallback = historical
+                && bound.is_none()
+                && ((codex
+                    && super::model_families::native(&model_text)
+                    && !hosts::is_retired_model(&model_text)
+                    && super::model_families::EFFORTS.contains(&effort.as_str()))
+                    || hosts::selected_dispatch_model(
+                        &host,
+                        &model_text,
+                        &effort,
+                        codex.then_some(10),
+                    )
+                    .is_ok());
+            if admitted.is_err() && !fallback {
                 return Err(invalid(
                     "allowance.assignments",
                     "HELPER_ASSIGNMENT_MISMATCH",

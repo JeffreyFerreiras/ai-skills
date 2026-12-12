@@ -159,7 +159,7 @@ fn test_execution_plan_is_visible_and_blocks_claim_until_human_approval() {
     assert!(plan["size"].is_text("small"));
     assert!(plan["approval_required"].truthy());
     let senior = lookup(&plan["assignments"], "node_key", &"senior_engineer".into());
-    assert!(senior["model"].is_text("gpt-6.1-sol"));
+    assert!(senior["model"].is_text("gpt-6.2-sol"));
     assert!(senior["reasoning_effort"].is_text("xhigh"));
     assert!(case.run(&["next", "--run-id", RUN]).unwrap()["code"]
         .is_text("EXECUTION_PLAN_APPROVAL_REQUIRED"));

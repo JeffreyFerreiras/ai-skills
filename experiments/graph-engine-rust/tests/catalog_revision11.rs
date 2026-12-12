@@ -164,7 +164,12 @@ fn revision_twelve_adds_exact_native_62_selections() {
         for effort in ["low", "medium", "high", "xhigh", "max", "ultra"] {
             let mut task = fixture.default_v2();
             task.set("model_overrides", Value::object([("tech_lead", selection(model, effort))]));
-            let plan = execution::build_execution_plan("RUN-1", &task, None, "codex").unwrap();
+            let vintage = Value::object([
+                ("host", "codex".into()),
+                ("catalog_revision", 12_i64.into()),
+                ("design_workflow_version", 1_i64.into()),
+            ]);
+            let plan = execution::reconstruct_execution_plan("RUN-1", &task, &vintage, None).unwrap();
             assert_eq!(plan["catalog_revision"].as_i64(), Some(12));
             assert_eq!(plan["design_workflow_version"].as_i64(), Some(1));
             let lead = execution::assignment_for(&plan, "tech_lead").unwrap();

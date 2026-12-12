@@ -12,7 +12,7 @@ use graph_engine::{
     domain::{
         errors::ValidationFailure,
         execution::{build_execution_plan, NODE_ROLES},
-        hosts::{recommended_assignment, DEFAULT_HOST},
+        hosts::DEFAULT_HOST,
         ids, policy,
         task_contract::validate_task_brief,
     },
@@ -270,7 +270,6 @@ fn test_supported_profiles_and_parent_contract_wiring() {
 
 #[test]
 fn test_helper_contract_sources_and_host_defaults() {
-    let assigned = recommended_assignment("codex-astra", "helper", None).unwrap();
     for (name, sandbox) in [
         ("evidence_scout", "read-only"),
         ("validation_executor", "workspace-write"),
@@ -286,7 +285,9 @@ fn test_helper_contract_sources_and_host_defaults() {
                 })
                 .unwrap()
         };
-        assert_eq!((field("model"), field("model_reasoning_effort")), assigned);
+        assert!(!text.lines().any(|line| line.starts_with("model = ")));
+        assert!(text.contains("latest available Sol"));
+        assert_eq!(field("model_reasoning_effort"), "low");
         assert!(text.contains(&format!("sandbox_mode = \"{sandbox}\"")));
         assert_eq!(text.matches("\"\"\"").count(), 2);
         assert!(text.contains("references/economy-helpers.md"));
@@ -348,4 +349,37 @@ fn test_source_checkout_uses_sibling_local_default_and_keeps_strict_legacy_helpe
     )
     .unwrap();
     assert_eq!(explicit.state_root, files.absolute(&explicit_root).unwrap());
+}
+
+#[test]
+fn approved_helper_uses_only_the_plan_snapshot_and_unbound_history_stays_offline() {
+    use graph_engine::domain::helper_register::validate_plan_allowance;
+    let mut input = allowance("repo:docs/");
+    let mut rows = input["assignments"].as_list().unwrap().to_vec();
+    rows[0].set("model", "gpt-8.14-sol".into());
+    input.set("assignments", Value::List(rows));
+    let check = |plan: Option<&Value>, historical| {
+        validate_plan_allowance(
+            &input,
+            &"RUN-1".into(),
+            Some(&"codex".into()),
+            None,
+            historical,
+            &|_| false,
+            plan,
+        )
+    };
+    let mut plan = Value::object([
+        ("catalog_revision", 13_i64.into()),
+        (
+            "model_options",
+            Value::object([("gpt-8.14-sol", Value::list(["low".into()]))]),
+        ),
+    ]);
+    assert!(check(Some(&plan), false).is_ok());
+    assert!(check(None, true).is_ok());
+    plan.set("model_options", Value::Object(vec![]));
+    assert!(check(Some(&plan), true).is_err());
+    plan.set("model_options", Value::Null);
+    assert!(check(Some(&plan), false).is_err());
 }

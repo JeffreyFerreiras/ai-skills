@@ -425,7 +425,7 @@ class StateTests(GraphCase):
             ("negative-budget", "UPDATE budgets SET used=-1 WHERE budget_id='file_reads'", "BUDGET_STATE_INVALID"),
             ("policy-json", "UPDATE runs SET policy_json='{}'", "POLICY_STATE_INVALID"),
             ("node-role", "UPDATE nodes SET role='senior_engineer'", "NODE_BINDING_INVALID"),
-            ("operation-response", "UPDATE operations SET response_json='{}' WHERE resulting_revision=1", "OPERATION_LEDGER_INVALID"),
+            ("operation-response", "UPDATE operations SET response_json='{}' WHERE resulting_revision=1", "EXECUTION_PLAN_STATE_INVALID"),
         ]
         for name, statement, code in cases:
             with self.subTest(name=name):

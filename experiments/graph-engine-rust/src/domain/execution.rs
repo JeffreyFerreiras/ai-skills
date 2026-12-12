@@ -244,6 +244,7 @@ pub fn validate_model_overrides(value: &Value) -> DomainResult<Value> {
     Ok(Value::Object(result))
 }
 fn selected_pair(
+    options: &hosts::Options,
     host: &str,
     revision: i64,
     overrides: &Value,
@@ -257,15 +258,17 @@ fn selected_pair(
                 .text()
                 .ok_or("MODEL_OVERRIDES_INVALID")?,
         )
-    } else if host == "codex" && [11, 12].contains(&revision) && hosts::MUSE_DEFAULT_NODES.contains(&key) {
+    } else if host == "codex"
+        && [11, 12, 13].contains(&revision)
+        && hosts::MUSE_DEFAULT_NODES.contains(&key)
+    {
         (hosts::MUSE_MODEL.into(), "xhigh".into())
     } else {
-        hosts::recommended_assignment(host, workload, Some(revision))?
+        hosts::recommend_with(host, workload, Some(revision), options)?
     };
     if key == "supervisor_recommendation" && model == hosts::MUSE_MODEL {
         return Err("SUPERVISOR_MODEL_RUNTIME_UNSUPPORTED".into());
     }
-    hosts::selected_dispatch_model(host, &model, &effort, Some(revision))?;
     Ok((model, effort))
 }
 pub fn recommend_size(task: &Value) -> (&'static str, &'static str) {
@@ -391,6 +394,7 @@ pub fn build_execution_plan(
         task,
         requested,
         host,
+        None,
         PlanVintage {
             revision: Some(revision),
             panel: Some(1),
@@ -444,6 +448,7 @@ pub fn reconstruct_execution_plan(
         task,
         requested,
         &host,
+        stored.get("model_options"),
         PlanVintage {
             revision,
             panel: stored["code_review_panel_version"].as_i64(),
@@ -465,6 +470,7 @@ fn build_plan(
     task: &Value,
     requested: Option<&str>,
     host: &str,
+    snapshot: Option<&Value>,
     vintage: PlanVintage,
 ) -> DomainResult<Value> {
     let schema = if task["schema_version"].py_eq(&1_i64.into()) {
@@ -495,8 +501,13 @@ fn build_plan(
         task.get("model_overrides")
             .unwrap_or(&Value::Object(vec![])),
     )?;
-    let modern = vintage.revision.is_some_and(|n| (3..=12).contains(&n));
-    let muse_catalog = vintage.revision.is_some_and(|n| (9..=12).contains(&n));
+    let modern = vintage.revision.is_some_and(|n| (3..=13).contains(&n));
+    let options = if modern {
+        hosts::options_for(host, vintage.revision, snapshot)?
+    } else {
+        hosts::Options::new()
+    };
+    let muse_catalog = vintage.revision.is_some_and(|n| (9..=13).contains(&n));
     if vintage.simplification.is_some() && !modern {
         return Err("SIMPLIFICATION_REVIEW_REQUIRES_CATALOG_3".into());
     }
@@ -554,14 +565,20 @@ fn build_plan(
             } else {
                 "implementation"
             };
-            let (model, effort) =
-                selected_pair(host, vintage.revision.unwrap(), &overrides, node, workload)?;
+            let (model, effort) = selected_pair(
+                &options,
+                host,
+                vintage.revision.unwrap(),
+                &overrides,
+                node,
+                workload,
+            )?;
             class = if workload == "helper" {
                 "economy"
             } else {
                 "reasoning"
             };
-            let dispatch = hosts::selected_dispatch_model(host, &model, &effort, vintage.revision)?;
+            let dispatch = hosts::dispatch_with(host, &model, &effort, vintage.revision, &options)?;
             (model, effort, dispatch)
         } else {
             let (model, effort) = hosts::resolve_assignment(host, class, effort)?;
@@ -583,10 +600,12 @@ fn build_plan(
             ("model", model.clone().into()),
             ("reasoning_effort", reasoning_effort.into()),
             ("dispatch_model", dispatch.into()),
-            ("dispatch_when", dispatch_when(node, task, vintage.design_workflow).into()),
+            (
+                "dispatch_when",
+                dispatch_when(node, task, vintage.design_workflow).into(),
+            ),
         ]);
-        if muse_catalog && model == hosts::MUSE_MODEL
-        {
+        if muse_catalog && model == hosts::MUSE_MODEL {
             assignment.set("dispatch_runtime", "opencode-cli".into());
         }
         if vintage.panel.is_some() && (panel(node).is_some() || node == "advisory_reviewer") {
@@ -630,27 +649,27 @@ fn build_plan(
     );
     if modern {
         let (model, effort) = selected_pair(
+            &options,
             host,
             vintage.revision.unwrap(),
             &overrides,
             "supervisor_recommendation",
             "review",
         )?;
-        let dispatch = hosts::selected_dispatch_model(host, &model, &effort, vintage.revision)?;
+        let dispatch = hosts::dispatch_with(host, &model, &effort, vintage.revision, &options)?;
         supervisor = selection(model, effort, dispatch);
         let (model, effort) = selected_pair(
+            &options,
             host,
             vintage.revision.unwrap(),
             &overrides,
             "publication_assignment",
             "helper",
         )?;
-        let dispatch = hosts::selected_dispatch_model(host, &model, &effort, vintage.revision)?;
+        let dispatch = hosts::dispatch_with(host, &model, &effort, vintage.revision, &options)?;
         publication = selection(model, effort, dispatch);
     }
-    if muse_catalog
-        && publication["model"].is_text(hosts::MUSE_MODEL)
-    {
+    if muse_catalog && publication["model"].is_text(hosts::MUSE_MODEL) {
         publication.set("dispatch_runtime", "opencode-cli".into());
     }
     let mut plan = Value::object([
@@ -715,25 +734,31 @@ fn build_plan(
     }
     if modern {
         plan.set("model_overrides", overrides.clone());
-        let options = hosts::model_options(host, vintage.revision)?;
+        if vintage.revision != Some(13)
+            || options
+                .iter()
+                .any(|(name, levels)| name.ends_with("-sol") && levels.contains(&"low"))
+        {
+            let (model, effort) =
+                hosts::recommend_with(host, "helper", vintage.revision, &options)?;
+            plan.set(
+                "helper_recommendation",
+                Value::object([("model", model.into()), ("reasoning_effort", effort.into())]),
+            );
+        }
         plan.set(
             "model_options",
             Value::Object(
                 options
-                    .into_iter()
+                    .iter()
                     .map(|(model, efforts)| {
                         (
-                            PyString::from(model),
-                            Value::list(efforts.into_iter().map(Value::from)),
+                            PyString::from(model.as_str()),
+                            Value::list(efforts.iter().copied().map(Value::from)),
                         )
                     })
                     .collect(),
             ),
-        );
-        let (model, effort) = hosts::recommended_assignment(host, "helper", vintage.revision)?;
-        plan.set(
-            "helper_recommendation",
-            Value::object([("model", model.into()), ("reasoning_effort", effort.into())]),
         );
     }
     if ["codex", "codex-astra"].contains(&host) {
@@ -746,17 +771,10 @@ fn build_plan(
                 ]),
             );
         }
-        if vintage
-            .revision
-            .is_some_and(|n| (8..=12).contains(&n))
-        {
-            plan.set(
-                "economy_fanout_option",
-                Value::object([
-                    ("model", "gpt-6.1-sol".into()),
-                    ("reasoning_effort", "low".into()),
-                ]),
-            );
+        if vintage.revision.is_some_and(|n| (8..=13).contains(&n)) {
+            if let Some(helper) = plan.get("helper_recommendation").cloned() {
+                plan.set("economy_fanout_option", helper);
+            }
         }
         if muse_catalog {
             plan.set(
@@ -774,13 +792,14 @@ fn build_plan(
     }
     if let Some(version) = vintage.simplification {
         let (model, effort) = selected_pair(
+            &options,
             host,
             vintage.revision.unwrap(),
             &overrides,
             "simplification_assignment",
             "review",
         )?;
-        let dispatch = hosts::selected_dispatch_model(host, &model, &effort, vintage.revision)?;
+        let dispatch = hosts::dispatch_with(host, &model, &effort, vintage.revision, &options)?;
         let mut assignment = Value::object([
             ("role", "code_reviewer".into()),
             ("model", model.clone().into()),
@@ -799,8 +818,7 @@ fn build_plan(
             ),
             ("max_passes_per_generation", 1_i64.into()),
         ]);
-        if muse_catalog && model == hosts::MUSE_MODEL
-        {
+        if muse_catalog && model == hosts::MUSE_MODEL {
             assignment.set("dispatch_runtime", "opencode-cli".into());
         }
         plan.set("simplification_review_version", version.into());
@@ -833,7 +851,7 @@ pub fn assignment_for<'a>(plan: &'a Value, node: &str) -> DomainResult<&'a Value
                 .ok_or("MODEL_ASSIGNMENT_INVALID")?;
             if plan["catalog_revision"]
                 .as_i64()
-                .is_some_and(|n| (3..=12).contains(&n))
+                .is_some_and(|n| (3..=13).contains(&n))
             {
                 if node_role(node) == Some("supervisor") {
                     if (model.as_str(), effort.as_str()) != ("primary-thread", "inherited") {
@@ -842,11 +860,16 @@ pub fn assignment_for<'a>(plan: &'a Value, node: &str) -> DomainResult<&'a Value
                 } else if model == "primary-thread" {
                     return Err("MODEL_ASSIGNMENT_INVALID".into());
                 } else {
-                    hosts::selected_dispatch_model(
+                    hosts::dispatch_with(
                         &host,
                         &model,
                         &effort,
                         plan["catalog_revision"].as_i64(),
+                        &hosts::options_for(
+                            &host,
+                            plan["catalog_revision"].as_i64(),
+                            plan.get("model_options"),
+                        )?,
                     )?;
                 }
             } else if plan.get("catalog_revision").is_some() {

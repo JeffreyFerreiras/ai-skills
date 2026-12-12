@@ -44,6 +44,10 @@ pub const DIAGNOSTICS: [&str; 18] = [
     "invalid_usage_state",
 ];
 
+pub fn valid_model(model: &str, known: &BTreeSet<String>) -> bool {
+    known.contains(model) || (model.len() <= 128 && super::model_families::native(model))
+}
+
 pub fn known_models() -> &'static BTreeSet<String> {
     static MODELS: OnceLock<BTreeSet<String>> = OnceLock::new();
     MODELS.get_or_init(|| {
@@ -56,11 +60,14 @@ pub fn known_models() -> &'static BTreeSet<String> {
                 }
             }
             for revision in super::hosts::supported_revisions(host) {
+                if *revision == 13 {
+                    continue;
+                } // Family labels are recognized without reading the live cache.
                 for model in super::hosts::model_options(host, Some(*revision))
                     .expect("built-in host has model options for each supported catalog")
                     .keys()
                 {
-                    models.insert((*model).into());
+                    models.insert(model.clone());
                 }
             }
         }
@@ -196,7 +203,7 @@ impl Context {
         let model = value
             .get("model")
             .and_then(Value::text)
-            .filter(|model| known_models.contains(model))
+            .filter(|model| valid_model(model, known_models))
             .unwrap_or_else(|| "unknown".into());
         let effort = value
             .get("effort")

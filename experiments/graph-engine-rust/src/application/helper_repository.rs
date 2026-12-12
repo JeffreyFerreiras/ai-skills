@@ -182,13 +182,14 @@ impl HelperRegisterRepository<'_> {
                 .from_string(text)
                 .is_ok_and(|path| path.is_absolute())
         };
-        let allowance = helper::validate_allowance(
+        let allowance = helper::validate_plan_allowance(
             &allowance_snapshot.parsed.unwrap(),
             &run.clone().into(),
             Some(&plan["host"]),
             None,
             false,
             &absolute,
+            Some(&plan),
         )?;
         self.verify_test_repository(&allowance, &repository)?;
         let observation_snapshot = snapshots::safe_json_snapshot(

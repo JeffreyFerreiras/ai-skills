@@ -148,12 +148,12 @@ fn test_astra_catalog_survives_approval_claim_and_resume() {
     case.impact("full_delivery");
     let lead = case.claim();
     assert!(lead["node_key"].is_text("tech_lead"));
-    assert_selection(&lead, "gpt-6-astra", "medium");
+    assert_selection(&lead, "gpt-6.3-astra", "medium");
     resume(&case).unwrap();
     let status = case.status().unwrap();
     let plan = &status["execution_plan"];
     assert!(plan["host"].is_text("codex-astra"));
-    assert_eq!(plan["catalog_revision"].as_i64(), Some(10));
+    assert_eq!(plan["catalog_revision"].as_i64(), Some(13));
     assert!(plan["plan_digest"].py_eq(&initialized["execution_plan_digest"]));
     assert!(plan["status"].is_text("approved"));
 }
@@ -165,7 +165,7 @@ fn test_default_cli_plan_survives_approval_claim_and_resume() {
     let plan = preview(&case, &task, None);
     no_database(&case);
     assert!(plan["host"].is_text("codex"));
-    assert_eq!(plan["catalog_revision"].as_i64(), Some(12));
+    assert_eq!(plan["catalog_revision"].as_i64(), Some(13));
     for node in [
         "impact_mapper",
         "design_research_architecture",
@@ -179,7 +179,7 @@ fn test_default_cli_plan_survives_approval_claim_and_resume() {
     }
     for node in ["tech_lead", "senior_engineer", "code_reviewer_architecture"] {
         let assignment = assignment_for(&plan, node).unwrap();
-        assert_selection(assignment, "gpt-6.1-sol", "xhigh");
+        assert_selection(assignment, "gpt-6.2-sol", "xhigh");
         assert!(assignment.get("dispatch_runtime").is_none());
     }
     let initialized = initialize(&case, &task, None, None, true).unwrap();
@@ -195,7 +195,7 @@ fn test_default_cli_plan_survives_approval_claim_and_resume() {
     assert!(plan.get("conditional_review_assignments").is_none());
     let lead = case.claim();
     assert!(lead["node_key"].is_text("tech_lead"));
-    assert_selection(&lead, "gpt-6.1-sol", "xhigh");
+    assert_selection(&lead, "gpt-6.2-sol", "xhigh");
     assert!(lead.get("dispatch_runtime").is_none());
     let (before, nodes) = plan_rows(&case);
     assert!(compat::loads_value(&before["plan_json"])

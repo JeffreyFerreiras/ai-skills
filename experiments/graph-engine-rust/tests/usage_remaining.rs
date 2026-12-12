@@ -543,6 +543,8 @@ fn test_selected_model_options_remain_recognizable_in_usage_context() {
         "claude-fable-5-1",
         "cursor-grok-4.6",
         "gpt-6-astra",
+        "gpt-7.42-sol",
+        "gpt-8.1.2-astra",
         "claude-sonnet-5-5",
         "claude-opus-5-5",
     ] {

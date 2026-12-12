@@ -443,7 +443,9 @@ impl ProcessPort for EditOnSecondCapture {
         if request.arguments == ["git", "rev-parse", "HEAD"].map(PyString::from) {
             let captures = self.captures.get() + 1;
             self.captures.set(captures);
-            if captures == 2 {
+            // Each source capture checks HEAD before and after reading files.
+            // Edit at the start of the second capture.
+            if captures == 3 {
                 fs::write(&self.path, b"changed").unwrap();
             }
         }
@@ -473,7 +475,7 @@ fn source_changed_during_implementation_advance_rolls_back_binding_and_successor
         matches!(&error, EngineError::State(error) if error.code == "REVIEW_SOURCE_CHANGED"),
         "{error:?}"
     );
-    assert_eq!(process.captures.get(), 2);
+    assert_eq!(process.captures.get(), 4);
     let after = boundary.case.status().unwrap();
     for key in ["state_revision", "branches", "joins", "fanouts"] {
         assert!(status[key].py_eq(&after[key]), "{key}");

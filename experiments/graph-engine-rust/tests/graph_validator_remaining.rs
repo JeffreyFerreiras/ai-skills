@@ -42,7 +42,7 @@ fn test_new_codex_and_cursor_writer_assignment_survives_resume_and_claim() {
             "medium"
         }));
         assert!(writer["simplification_review_version"].py_eq(&1_i64.into()));
-        assert!(["gpt-6.1-sol", "grok-4.7"]
+        assert!(["gpt-6.2-sol", "grok-4.7"]
             .iter()
             .any(|model| writer["model"].is_text(model)));
         let status = case.status().unwrap();

@@ -30,6 +30,8 @@ fn installed_cli(case: &PolicyCase, host: &str) -> (PathBuf, PathBuf) {
         .join("software-engineering-graph");
     let scripts = skill.join("scripts");
     fs::create_dir_all(&scripts).unwrap();
+    fs::create_dir_all(skill.join("references")).unwrap();
+    fs::write(skill.join("SKILL.md"), "# Installed graph").unwrap();
     let executable = scripts.join(format!("graphctl{}", std::env::consts::EXE_SUFFIX));
     fs::copy(env!("CARGO_BIN_EXE_graphctl"), &executable).unwrap();
     (skill, executable)

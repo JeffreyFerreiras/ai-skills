@@ -278,7 +278,7 @@ fn prepare_plan(
                 .from_string(text)
                 .is_ok_and(|path| path.is_absolute())
         };
-        helper_register::validate_allowance(
+        helper_register::validate_plan_allowance(
             snapshot
                 .parsed
                 .as_ref()
@@ -288,6 +288,7 @@ fn prepare_plan(
             Some(&ceilings),
             bound.is_some(),
             &absolute,
+            Some(&execution_plan),
         )?;
     }
     Ok(PreparedPlan {

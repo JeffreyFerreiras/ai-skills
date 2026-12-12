@@ -268,7 +268,7 @@ pub fn validate_binding(value: &Value) -> ValidationResult<()> {
         require_hashable(model)?;
         if !model
             .text()
-            .is_some_and(|model| usage::known_models().contains(&model))
+            .is_some_and(|model| usage::valid_model(&model, usage::known_models()))
             || !set_member(effort, &usage::EFFORTS)?
             || !Counters::from_value(totals, true)
                 .as_ref()

@@ -251,10 +251,12 @@ fn preflight_matches_python_without_initialization_or_plan_digest_changes() {
     let before = fs::read(&path).unwrap();
     let output = Command::new(std::env::var("GRAPH_RUST_ORACLE_PYTHON").unwrap())
         .arg("-B")
-        .arg(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../skills/software-engineering-graph/scripts/graphctl.py"
-        ))
+        // Staged builds use frozen Python sources for Unicode provenance only.
+        .arg(std::env::var_os("GRAPH_RUST_CURRENT_SKILL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../skills/software-engineering-graph"))
+            .join("scripts/graphctl.py"))
         .arg("--repo")
         .arg(&case.fixture.graph.repository)
         .arg("--state-root")
@@ -308,8 +310,12 @@ fn preflight_matches_python_without_initialization_or_plan_digest_changes() {
         .store
         .db_path("albanian-live-translate", "RUN-1")
         .exists());
-    assert_eq!(before, fs::read(path).unwrap());
-    let initialized = case.fixture.initialize(&task, false).unwrap();
+    assert_eq!(before, fs::read(&path).unwrap());
+    let initialized = case.run(&[
+        "--ack-degraded-permissions", "--ack-degraded-durability",
+        "init", "--run-id", "RUN-1", "--host", "codex-astra",
+        "--task-brief", path.to_str().unwrap(), "--op-id", "init-1",
+    ]).unwrap();
     assert!(preflight["plan_digest"].py_eq(&initialized["execution_plan_digest"]));
 }
 

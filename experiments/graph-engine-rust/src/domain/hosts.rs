@@ -1,4 +1,6 @@
-use super::DomainResult;
+use super::{model_families, DomainResult};
+use crate::compat::Value;
+pub type Options = BTreeMap<String, Vec<&'static str>>;
 use std::collections::BTreeMap;
 
 pub const DEFAULT_HOST: &str = "codex";
@@ -27,8 +29,7 @@ pub struct Row {
 pub fn current_revision(host: &str) -> DomainResult<i64> {
     match host {
         "claude" => Ok(4),
-        "codex" => Ok(12),
-        "codex-astra" => Ok(10),
+        "codex" | "codex-astra" => Ok(13),
         "cursor" => Ok(5),
         _ => Err("HOST_UNSUPPORTED".into()),
     }
@@ -36,8 +37,8 @@ pub fn current_revision(host: &str) -> DomainResult<i64> {
 pub fn supported_revisions(host: &str) -> &'static [i64] {
     match host {
         "claude" => &[1, 3, 4],
-        "codex" => &[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-        "codex-astra" => &[2, 3, 4, 5, 6, 7, 8, 9, 10],
+        "codex" => &[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+        "codex-astra" => &[2, 3, 4, 5, 6, 7, 8, 9, 10, 13],
         "cursor" => &[2, 3, 4, 5],
         _ => &[],
     }
@@ -147,10 +148,18 @@ pub fn supervisor_recommendation(host: &str) -> DomainResult<Row> {
 pub fn publication_assignment(host: &str) -> DomainResult<Row> {
     resolve_row(host, "economy", "max")
 }
-pub fn model_options(
+pub fn model_options(host: &str, revision: Option<i64>) -> DomainResult<Options> {
+    options_for(host, revision, None)
+}
+pub fn options_for(
     host: &str,
     revision: Option<i64>,
-) -> DomainResult<BTreeMap<&'static str, Vec<&'static str>>> {
+    snapshot: Option<&Value>,
+) -> DomainResult<Options> {
+    if revision.unwrap_or(current_revision(host)?) == 13 && matches!(host, "codex" | "codex-astra")
+    {
+        return model_families::options(host, snapshot);
+    }
     catalog_for(host)?;
     let revision = revision.unwrap_or(current_revision(host)?);
     let mut result = BTreeMap::new();
@@ -186,7 +195,10 @@ pub fn model_options(
             }
             if host == "codex" && revision == 12 {
                 for model in ["gpt-6.2-sol", "gpt-6.2-astra"] {
-                    result.insert(model, vec!["low", "medium", "high", "xhigh", "max", "ultra"]);
+                    result.insert(
+                        model,
+                        vec!["low", "medium", "high", "xhigh", "max", "ultra"],
+                    );
                 }
             }
         }
@@ -224,7 +236,10 @@ pub fn model_options(
         }
         _ => unreachable!(),
     }
-    Ok(result)
+    Ok(result
+        .into_iter()
+        .map(|(name, levels)| (name.to_owned(), levels))
+        .collect())
 }
 pub fn selected_dispatch_model(
     host: &str,
@@ -232,15 +247,33 @@ pub fn selected_dispatch_model(
     effort: &str,
     revision: Option<i64>,
 ) -> DomainResult<String> {
+    dispatch_with(
+        host,
+        model,
+        effort,
+        revision,
+        &model_options(host, revision)?,
+    )
+}
+pub fn dispatch_with(
+    host: &str,
+    model: &str,
+    effort: &str,
+    revision: Option<i64>,
+    options: &Options,
+) -> DomainResult<String> {
     let current = current_revision(host)?;
     if revision.is_none() || revision == Some(current) {
         require_active_model(model)?;
     }
-    if model_options(host, revision)?
+    if options
         .get(model)
         .is_some_and(|efforts| efforts.contains(&effort))
     {
         return Ok(model.into());
+    }
+    if revision.unwrap_or(current) == 13 && model_families::native(model) {
+        return Err("MODEL_ASSIGNMENT_INVALID".into());
     }
     dispatch_model(host, model, effort)
 }
@@ -249,8 +282,28 @@ pub fn recommended_assignment(
     workload: &str,
     revision: Option<i64>,
 ) -> DomainResult<(String, String)> {
+    recommend_with(host, workload, revision, &model_options(host, revision)?)
+}
+pub fn recommend_with(
+    host: &str,
+    workload: &str,
+    revision: Option<i64>,
+    options: &Options,
+) -> DomainResult<(String, String)> {
     let revision = revision.unwrap_or(current_revision(host)?);
     catalog_for(host)?;
+    if revision == 13 && matches!(host, "codex" | "codex-astra") {
+        let (family, effort) = match (host, workload) {
+            (_, "helper") => ("sol", "low"),
+            ("codex", _) => ("sol", "xhigh"),
+            (_, "review") => ("astra", "high"),
+            _ => ("astra", "medium"),
+        };
+        return Ok((
+            model_families::latest(options, family, effort)?,
+            effort.into(),
+        ));
+    }
     if workload == "helper" {
         if host == "claude" && revision == 4 {
             return Ok(("claude-sonnet-5-5".into(), "low".into()));

@@ -485,8 +485,8 @@ pub fn retired_historical_override() {
 pub fn current_recommendations() {
     let fixture = TaskFixture::new();
     for (host, core, scout) in [
-        ("codex-astra", "gpt-6-astra", "gpt-6.1-sol"),
-        ("codex", "gpt-6.1-sol", "gpt-6.1-sol"),
+        ("codex-astra", "gpt-6.3-astra", "gpt-6.2-sol"),
+        ("codex", "gpt-6.2-sol", "gpt-6.2-sol"),
         ("claude", "claude-opus-5-5", "claude-sonnet-5-5"),
         ("cursor", "grok-4.7", "gemini-3.8-flash"),
     ] {
@@ -523,7 +523,7 @@ pub fn current_recommendations() {
         }
         assert!(plan["publication_assignment"]["reasoning_effort"].is_text("low"));
         if ["codex", "codex-astra"].contains(&host) {
-            assert!(plan["economy_fanout_option"].py_eq(&pair("gpt-6.1-sol", "low")));
+            assert!(plan["economy_fanout_option"].py_eq(&pair(scout, "low")));
             assert!(plan["external_economy_option"].py_eq(&Value::object([
                 ("model", hosts::MUSE_MODEL.into()),
                 ("reasoning_effort", "xhigh".into()),

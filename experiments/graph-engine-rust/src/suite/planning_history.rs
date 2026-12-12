@@ -230,7 +230,7 @@ pub fn economy_fanout() {
             "low",
         );
         let plan = build(&task, host, None);
-        assert!(plan["economy_fanout_option"].py_eq(&pair("gpt-6.1-sol", "low")));
+        assert!(plan["economy_fanout_option"].py_eq(&pair("gpt-6.2-sol", "low")));
         for key in [
             "impact_mapper",
             "design_research_architecture",

@@ -9,6 +9,7 @@ pub mod execution;
 pub mod fanout_contract;
 pub mod helper_register;
 pub mod hosts;
+pub mod model_families;
 pub mod ids;
 pub mod merge_readiness;
 pub mod planner;

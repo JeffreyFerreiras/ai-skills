@@ -13,11 +13,9 @@ self-contained skill directory. The installed package runs Rust binaries, includ
 through its legacy `.py` entry points; it never falls back to the Python engine.
 The source checkout retains the Python engine as the compatibility oracle.
 
-The Rust binaries support Codex revision 12 and `codex-astra` revision 10.
-They cannot read Python revision 13 plans. For a new Rust plan, use explicit
-overrides for the latest compatible Sol and Astra IDs. If the binary rejects
-a required pair, stop and report the unsupported assignment. Keep existing
-plans on their original engine.
+Both engines use revision 13 for new Codex and `codex-astra` plans. Rebuild
+older Rust installations before using revision 13. Resume existing runs on
+their original engine with their approved model selections.
 
 Use the local control ledger for every new graph run. Treat it as a deterministic coordination and
 recovery aid, not a security boundary or a model-agent executor. Keep the primary agent as Supervisor
@@ -106,7 +104,7 @@ and cannot dispatch. Plans without the version check those assignments where the
 uses them. Changing catalog requires a new plan.
 Before choosing or dispatching a catalog, read [Model catalogs](references/model-catalogs.md).
 
-Present model assignments as recommendations, not prerequisites. Python's default Codex catalog revision 13
+Present model assignments as recommendations, not prerequisites. The default Codex catalog revision 13
 suggests these assignments:
 
 | Assignments | Model | Effort |

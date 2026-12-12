@@ -411,7 +411,7 @@ fn test_semantic_corruption_fails_closed() {
         ),
         (
             "UPDATE operations SET response_json='{}' WHERE resulting_revision=1",
-            "OPERATION_LEDGER_INVALID",
+            "EXECUTION_PLAN_STATE_INVALID",
         ),
     ] {
         let case = HardeningCase::stock();

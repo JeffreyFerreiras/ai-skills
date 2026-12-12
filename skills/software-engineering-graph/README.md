@@ -146,8 +146,8 @@ creates a pull request, or removes a worktree. The Senior Engineer remains the s
 writer and never publishes.
 
 The Supervisor presents an adjustable execution plan before starting branches.
-Python's Codex catalog revision 13 recommends the assignments below. For older
-installed catalogs, follow the [Rust override instructions](SKILL.md#rust-setup).
+Codex catalog revision 13 recommends the assignments below in both engines.
+[Rebuild older Rust installations](references/rust-setup.md) for revision 13.
 
 | Assignments | Model | Effort |
 | --- | --- | --- |

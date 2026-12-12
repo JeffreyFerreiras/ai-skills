@@ -147,7 +147,7 @@ pub fn default_codex() {
         let plan = build(&task, hosts::DEFAULT_HOST, Some(size));
         assert!(plan.py_eq(&build(&task, "codex", Some(size))));
         assert!(plan["host"].is_text("codex"));
-        assert_eq!(plan["catalog_revision"].as_i64(), Some(12));
+        assert_eq!(plan["catalog_revision"].as_i64(), Some(13));
         for row in plan["assignments"].as_list().unwrap() {
             if row["role"].is_text("supervisor") {
                 assert!(row["model"].is_text("primary-thread"));
@@ -158,7 +158,7 @@ pub fn default_codex() {
             let model = if external {
                 hosts::MUSE_MODEL
             } else {
-                "gpt-6.1-sol"
+                "gpt-6.2-sol"
             };
             assert!(row["model"].is_text(model));
             assert!(row["reasoning_effort"].is_text("xhigh"));
@@ -169,13 +169,13 @@ pub fn default_codex() {
                 assert!(row.get("dispatch_runtime").is_none());
             }
         }
-        assert!(plan["supervisor_recommendation"]["model"].is_text("gpt-6.1-sol"));
+        assert!(plan["supervisor_recommendation"]["model"].is_text("gpt-6.2-sol"));
         assert!(plan["supervisor_recommendation"]["reasoning_effort"].is_text("xhigh"));
         assert!(plan["simplification_assignment"]["reasoning_effort"].is_text("xhigh"));
-        assert!(plan["publication_assignment"]["model"].is_text("gpt-6.1-sol"));
+        assert!(plan["publication_assignment"]["model"].is_text("gpt-6.2-sol"));
         assert!(plan["publication_assignment"]["reasoning_effort"].is_text("low"));
-        assert!(plan["helper_recommendation"].py_eq(&pair("gpt-6.1-sol", "low")));
-        assert!(plan["economy_fanout_option"].py_eq(&pair("gpt-6.1-sol", "low")));
+        assert!(plan["helper_recommendation"].py_eq(&pair("gpt-6.2-sol", "low")));
+        assert!(plan["economy_fanout_option"].py_eq(&pair("gpt-6.2-sol", "low")));
         assert!(plan.get("conditional_review_assignments").is_none());
         assert!(
             execution::reconstruct_execution_plan("RUN-1", &task, &plan, Some(size))
@@ -284,13 +284,8 @@ pub fn profile_defaults() {
             .split('"')
             .nth(1)
             .unwrap();
-        let model = text
-            .lines()
-            .find(|line| line.starts_with("model = "))
-            .unwrap()
-            .split('"')
-            .nth(1)
-            .unwrap();
+        assert!(!text.lines().any(|line| line.starts_with("model = ")));
+        assert!(text.contains("latest available Sol"));
         let row = plan["assignments"]
             .as_list()
             .unwrap()
@@ -299,10 +294,8 @@ pub fn profile_defaults() {
             .unwrap();
         if row["dispatch_runtime"].is_text("opencode-cli") {
             assert!(text.contains("Codex graph revision 11 uses Muse through OpenCode CLI."));
-            assert_eq!(model, "gpt-6.1-sol");
             continue;
         }
-        assert!(row["model"].is_text(model), "{profile}");
         assert!(row["reasoning_effort"].is_text(effort), "{profile}");
     }
 }
