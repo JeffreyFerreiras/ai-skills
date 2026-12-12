@@ -51,11 +51,13 @@ and specialist nodes start with the core suggestion. Supervisor recommendation u
 suggestion; publication starts with the helper suggestion. Consolidation remains in the primary
 thread. These task-adjustable defaults are user preferences, not evaluated quality/cost claims.
 Codex revisions 11 through 13 assign Muse `xhigh` to impact mapping, naming review, and the
-independent Test Engineer. Historical research nodes also use that default. Other worker nodes, simplification,
-and the Supervisor recommendation use latest available Sol `xhigh`. Publication and direct helpers
-retain Sol `low`.
-For both Codex catalogs, the preview's `economy_fanout_option` names the latest available Sol / low. The helper
-allowance must bind the economy pair separately; graph-node overrides do not change it.
+independent Test Engineer. Historical research nodes also use that default.
+For the other workers, simplification and the Supervisor recommendation, revisions
+11 and 12 used a fixed Sol release at `xhigh`. Keep the exact IDs in approved plans.
+Revision 13 selects the latest compatible Sol at `xhigh` for those roles and
+at `low` for publication and direct helpers. In both revision 13 Codex catalogs,
+the preview includes `economy_fanout_option` when a compatible Sol model supports
+`low`. Bind the helper pair separately in the allowance. Graph overrides do not change it.
 
 Before initialization, present the actual execution sequence and relevant/conditional roles,
 each model and effort, helper allowance, alternatives, assumptions, and availability gaps.
@@ -71,8 +73,9 @@ New delivery plans list `code_reviewer`, `code_reviewer_architecture`, `code_rev
 Each can have its own override. Bug hunting requires `review-bugbot` on Cursor, `review-agent`
 on Codex, or the separately installed `bug-hunter-review` on Claude.
 Verify the selected skill source; skill selection does not change the approved model or effort.
-The naming default is Muse Spark 1.3 / xhigh on Codex revisions 11 through 13, latest available Sol / low on
-the explicit Astra catalog, Sonnet 5.5 / low on Claude, and Gemini 3.8 Flash / low on Cursor.
+The naming default is Muse Spark 1.3 / xhigh on Codex revisions 11 through 13,
+the latest compatible Sol / low on `codex-astra` revision 13, Sonnet 5.5 / low
+on Claude, and Gemini 3.8 Flash / low on Cursor.
 The other three retain the review recommendation.
 Present all four focuses, models, and efforts
 before approval. The panel version and assignments enter the plan digest. Historical plans without

@@ -33,7 +33,10 @@ registration queries the isolated WSL app server's model list instead.
 Run and replay check `registration.json`
 against `registration.sha256` and keep the registered IDs.
 
-Inspect `registration.json` before running. Check the prompt, criteria
+Before starting a new native run, compare both IDs in `registration.json`
+with the newest compatible versions listed by the execution host. If they
+differ, refresh the catalog and register in a new directory. Preserve the
+original registration for replay. Check the prompt, criteria
 and proposed cut for leaks or mismatched assumptions. Full and withheld trials
 share the catalog entry. File text includes rule headers. Skill metadata stays
 fixed while the body varies. Add `--trimmed PATH` for a shorter alternative.

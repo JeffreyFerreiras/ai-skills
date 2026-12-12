@@ -145,9 +145,9 @@ authorize modifying existing worktrees. It validates publication evidence but ne
 creates a pull request, or removes a worktree. The Senior Engineer remains the sole source and test
 writer and never publishes.
 
-The Supervisor presents an adjustable execution plan before starting branches. Codex catalog
-revision 13 recommends these assignments. They are defaults,
-not required models:
+The Supervisor presents an adjustable execution plan before starting branches.
+Python's Codex catalog revision 13 recommends the assignments below. For older
+installed catalogs, follow the [Rust override instructions](SKILL.md#rust-setup).
 
 | Assignments | Model | Effort |
 | --- | --- | --- |

@@ -12,16 +12,21 @@ status replies, and one-command verification do not need a subagent.
    and pipe it to `& '__LAYA_PYTHON__' '__LAYA_ROUTER__'`.
    Keep task descriptions under 4,000 characters. The English classifier starts
    its local service on demand; the first call can take around 30 seconds.
-2. If stdout has `status: selected`, use its `spawn.model`,
-   `spawn.reasoning_effort`, `spawn.agent_type`, and `spawn.fork_turns` in the
-   actual spawn_agent call. Add a task name and a self-contained work packet
+2. If stdout has `status: selected`, check `spawn.model` as described in step 3.
+   Pass the verified model ID, `spawn.reasoning_effort`, `spawn.agent_type`
+   and `spawn.fork_turns` to `spawn_agent`. Add a task name and a self-contained work packet
    containing paths, constraints and acceptance criteria. Do not merely log or
    repeat the suggestion. Use a fresh context (`fork_turns: none`) for model
    overrides. When the spawn tool uses a different schema, map only supported
    equivalent fields; never claim a model change from prompt text alone.
-3. File finding uses GPT-6 Luna low; bounded reading uses Luna medium; routine
-   coding uses the latest available Sol high. Complex reasoning uses the latest available Astra high.
-   Verify the exact ID and effort against the live host listing before dispatch. Check
+3. File finding uses GPT-6 Luna at low effort and bounded reading uses Luna at medium.
+   For `coding`, use a Sol worker at high effort. For `complex`, use an Astra
+   agent of type `default` at high effort. For both routes, select the newest
+   version supporting that effort in the live host listing. Replace an older
+   cached ID even if it remains available. If the router returns
+   `model_resolution_failed`, use its `route` and the same live selection
+   with `fork_turns: none`. If no compatible model can be verified, continue
+   in the parent and explain why. Check
    the classification against the packet: code writes must never go to Luna,
    and security, concurrency or architectural work must not be downgraded.
    Explicit user model/effort choices and required fixed-role graph plans take
@@ -67,7 +72,7 @@ status replies, and one-command verification do not need a subagent.
    diff, flag unexpected paths, and independently run narrow validation before
    using the result; verify no changes for read-only work. If the run fails,
    disclose the failure and continue in the parent. Report the actual model,
-   exit status and validation. All other fallback reasons, including routing
+   exit status and validation. For all remaining fallback reasons, including routing
    failure, truncation and unavailable Codex models, continue in the parent with
    a brief disclosure. Do not retry in a loop or claim Laya selected a fallback.
 5. Workers own explicitly named files, must preserve others' changes, and must
