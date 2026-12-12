@@ -40,7 +40,11 @@ def build():
 
 def launch(name):
     binary = build()[name]
-    os.execv(binary, [binary, *sys.argv[1:]])
+    argv = [binary, *sys.argv[1:]]
+    if os.name == "nt":
+        # Windows execv loses argument quoting and can exit before the child.
+        raise SystemExit(subprocess.run(argv).returncode)
+    os.execv(binary, argv)
 
 
 if __name__ == "__main__":

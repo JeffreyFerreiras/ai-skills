@@ -37,10 +37,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Test the native graph and both command launchers
-        run: |
-          python -B scripts/test.py
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -B scripts/graphctl.py --help
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python -B scripts/helper-register.py --help
+      - name: Compare launcher arguments, output and exit codes with Rust
+        run: python -B tests/test_launchers.py -v
+      - name: Test the native graph
+        run: python -B scripts/test.py

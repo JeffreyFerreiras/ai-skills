@@ -438,6 +438,7 @@ Run from this skill directory. The test runner isolates model discovery and
 disposable repositories from the user's Codex profile and active ledgers.
 
 ```sh
+python -B tests/test_launchers.py -v
 python scripts/test.py --test catalog_revision13 --test planning
 python scripts/test.py --test graph_daily_workflow
 python scripts/test.py

@@ -3,7 +3,6 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
-import sys
 import unittest
 from unittest.mock import patch
 
@@ -43,20 +42,21 @@ class GraphPackageTests(unittest.TestCase):
         with patch.object(native.os, "execv") as launch:
             for result in [subprocess.CompletedProcess([], 1, b""),
                            subprocess.CompletedProcess([], 0, b"")]:
-                with patch.object(native.subprocess, "run", return_value=result), self.assertRaises(SystemExit):
+                with patch.object(native.subprocess, "run", return_value=result) as run:
+                    with self.assertRaises(SystemExit):
+                        native.launch("graphctl")
+                    run.assert_called_once()
+            with patch.object(native.subprocess, "run", side_effect=FileNotFoundError) as run:
+                with self.assertRaises(SystemExit):
                     native.launch("graphctl")
-            with patch.object(native.subprocess, "run", side_effect=FileNotFoundError), self.assertRaises(SystemExit):
-                native.launch("graphctl")
+                run.assert_called_once()
             launch.assert_not_called()
 
-    def test_cargo_builds_locked_commands_and_preserves_arguments(self):
+    def test_locked_build_resolves_both_executables(self):
         records = [dict(reason="compiler-artifact", target=dict(name=name), executable=f"/cache/{name}")
                    for name in native.COMMANDS]
         result = subprocess.CompletedProcess([], 0, "\n".join(map(json.dumps, records)).encode())
-        with patch.object(sys, "argv", ["graphctl.py", "--repo", "repo with spaces", "policy"]), \
-                patch.object(native.subprocess, "run", return_value=result) as run, \
-                patch.object(native.os, "execv") as launch:
-            native.launch("graphctl")
+        with patch.object(native.subprocess, "run", return_value=result) as run:
+            self.assertEqual(native.build(), {name: f"/cache/{name}" for name in native.COMMANDS})
         self.assertEqual(run.call_args.kwargs["cwd"], SKILL)
         self.assertIn("--locked", run.call_args.args[0])
-        launch.assert_called_once_with("/cache/graphctl", ["/cache/graphctl", "--repo", "repo with spaces", "policy"])
