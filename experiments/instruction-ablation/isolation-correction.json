@@ -1,5 +1,0 @@
-{
-  "excluded_batch": "The original Windows app-server returned the global AGENTS.md in instructionSources despite disabled skill discovery and a zero project-doc byte budget. Every run in that batch is excluded before grading.",
-  "correction": "Use the official Linux Codex 0.174.0 app-server in an isolated WSL mount namespace. Abort any run if instructionSources is nonempty. Preserve all conditions, tasks, models, efforts, scoring, sample sizes and prune rules in the preregistration.",
-  "probe_fixture_fix": "Create the brief fixture parent before writing the preexisting sentinel so the expected failing baseline is scored instead of crashing the probe runner."
-}

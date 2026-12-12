@@ -23,11 +23,16 @@ use the merged PR's head SHA. For direct merges, verify ancestry and the task
 head recorded at merge time. Skip ambiguous tips, newer work, protected or
 default branches, and branches being used by another active task.
 
-Before removing a task worktree, verify its registered branch, resolved path,
-HEAD and clean status. Check for ignored files that need preserving. Run
-`git worktree remove` from outside that worktree. Preserve dirty worktrees.
-Recheck each ref before deleting it. Use a lease against the verified head
-for remote deletion so a concurrent push is preserved.
+Before deleting the task worktree or either ref, run the read-only local
+check [`check_worktree.py`](scripts/check_worktree.py) with `--repo`,
+`--branch` and `--merged-head`. If a task worktree was created, also pass
+its expected path with `--worktree`. If the check fails, keep the worktree
+and both refs. If the verified worktree is still present, rerun the command
+from outside it with `--remove-worktree` to remove it with external Git
+filters disabled.
+If removal fails, keep both refs. Before deleting either ref, repeat the
+local check with `--require-removed` and the same arguments. Recheck the
+ref's head and use a lease against the verified head for remote deletion.
 
 Verify the worktree directory and registration are gone, the deleted local
 and remote refs are absent, and the default checkout matches the fetched tip.
