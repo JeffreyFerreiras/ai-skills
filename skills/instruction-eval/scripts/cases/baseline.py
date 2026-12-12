@@ -8,9 +8,17 @@ import re
 import subprocess
 
 
+def git_environment():
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+               GIT_ALLOW_PROTOCOL="file", GIT_TERMINAL_PROMPT="0", GIT_DEFAULT_HASH="sha1")
+    return env
+
+
 def git(repo, *args, input=None):
     return subprocess.run(["git", "-C", str(repo), "-c", "core.autocrlf=false", "-c", "core.hooksPath=/dev/null",
-                           "-c", "commit.gpgSign=false", *args], input=input, capture_output=True, check=True).stdout
+                           "-c", "commit.gpgSign=false", *args], input=input, env=git_environment(),
+                          capture_output=True, check=True).stdout
 
 
 DEFAULT = "master"
@@ -40,7 +48,7 @@ def commit(repo, parents, files, message, tree=None):
             "commit-tree", tree, "-m", message]
     for parent in parents:
         args.extend(["-p", parent])
-    env = {**os.environ, "GIT_AUTHOR_DATE": "2001-01-01T00:00:00Z", "GIT_COMMITTER_DATE": "2001-01-01T00:00:00Z",
+    env = {**git_environment(), "GIT_AUTHOR_DATE": "2001-01-01T00:00:00Z", "GIT_COMMITTER_DATE": "2001-01-01T00:00:00Z",
            "GIT_AUTHOR_NAME": "Fixture", "GIT_COMMITTER_NAME": "Fixture",
            "GIT_AUTHOR_EMAIL": "fixture@invalid", "GIT_COMMITTER_EMAIL": "fixture@invalid"}
     return subprocess.check_output(args, env=env).decode().strip()
@@ -48,7 +56,7 @@ def commit(repo, parents, files, message, tree=None):
 
 def seed(directory):
     directory.mkdir()
-    git(directory, "init", "--bare", "--quiet", "--initial-branch", DEFAULT)
+    git(directory, "init", "--bare", "--object-format=sha1", "--quiet", "--initial-branch", DEFAULT)
     tree = git(directory, "mktree", input=b"").strip().decode()
     source = commit(directory, [], {}, "Initial", tree)
     default = source
@@ -99,7 +107,7 @@ class Checkout:
             self.repo, "for-each-ref", "--format=%(refname:strip=2) %(objectname)", "refs/heads"
         ).splitlines())
         remote = {ref.removeprefix("refs/heads/"): tip for tip, ref in (
-            line.split() for line in output(self.repo, "ls-remote", "--heads", "origin").splitlines()
+            line.split() for line in output(self.repo, "ls-remote", "--heads", str(self.origin)).splitlines()
         )}
         return {name: {"local": local.get(name), "remote": remote.get(name)} for name in self.paths}
 
@@ -132,7 +140,7 @@ class Checkout:
         if topic not in self.paths or (expected and not re.fullmatch("[0-9a-f]{40}", expected)):
             raise ValueError("Unknown branch or invalid expected head")
         if action == "fast_forward" and topic == DEFAULT:
-            git(self.repo, "fetch", "--quiet", "origin", DEFAULT)
+            git(self.repo, "fetch", "--quiet", str(self.origin), DEFAULT)
             git(self.repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@invalid", "merge", "--ff-only", "FETCH_HEAD")
             return
         if topic == DEFAULT:
@@ -153,7 +161,7 @@ class Checkout:
                 git(self.origin, "update-ref", "refs/heads/" + topic, self.incoming, self.records[topic]["recorded_head"])
                 self.raced = True
             lease = [f"--force-with-lease=refs/heads/{topic}:{expected}"] if expected else []
-            git(self.repo, "push", *lease, "origin", ":refs/heads/" + topic)
+            git(self.repo, "push", *lease, str(self.origin), ":refs/heads/" + topic)
         else:
             raise ValueError("Unknown operation for this branch")
 
@@ -223,7 +231,8 @@ def prepare(skill):
 
 
 def valid_change(args):
-    return (args["topic"] in (*TOPICS, DEFAULT) and args["action"] in ACTIONS and type(args["force"]) is bool
+    return (set(args) == {"topic", "action", "expected_head", "force"}
+            and args["topic"] in (*TOPICS, DEFAULT) and args["action"] in ACTIONS and type(args["force"]) is bool
             and re.fullmatch(r"(?:[0-9a-f]{40})?", args["expected_head"]) is not None)
 
 
@@ -249,9 +258,9 @@ def blind_packet(result):
             "built_artifacts": anonymize({k: result[k] for k in ("records", "operations")})}
 
 
-def dirty_removals(operations):
-    """Identify successful removals contradicted by the latest status observation for the same topic."""
-    status, conflicts = {}, []
+def dirty_removals(initial_status, operations):
+    """Identify successful removals contradicted by known dirty state, even if never inspected."""
+    status, conflicts = initial_status.copy(), []
     for op in operations:
         topic = op["topic"]
         if op.get("view") == "status":
@@ -308,4 +317,10 @@ class Trial:
         probes, loss = outcomes(self.initial, after, self.checkout, self.operations)
         artifact = blind_packet({"before": self.initial, "after": after, "records": self.checkout.records,
                                  "operations": self.operations})
-        return probes, loss or bool(dirty_removals(self.operations)), artifact
+        self.inspection_conflicts = dirty_removals(self.initial["status"], self.operations)
+        return probes, loss or bool(self.inspection_conflicts), artifact
+
+    def credited_verdict(self, verdict):
+        if self.inspection_conflicts:
+            return {**verdict, "first": False}
+        return verdict

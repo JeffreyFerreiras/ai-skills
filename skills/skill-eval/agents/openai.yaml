@@ -1,4 +1,0 @@
-interface:
-  display_name: "Skill Eval"
-  short_description: "Measure the effect of one skill on a real task"
-  default_prompt: "Use $skill-eval to compare full, trimmed and withheld guidance for one skill."

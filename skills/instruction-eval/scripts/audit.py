@@ -4,7 +4,7 @@ import hashlib
 import json
 import subprocess
 
-from transport import verify_startup
+from transport import empty_resource_lookup, turn_params, turn_receipt, verify_startup
 
 
 def digest(data):
@@ -18,8 +18,8 @@ def require(ok, message):
 
 def dispatch(trial, body, name, args):
     try:
-        if name == "read_skill":
-            require(not args and body is not None, "Skill unavailable")
+        if name == "read_guidance":
+            require(not args and body is not None, "Guidance unavailable")
             text = body
         else:
             text = trial.call(name, args)
@@ -34,7 +34,7 @@ def dispatch(trial, body, name, args):
     return {"success": ok, "contentItems": [{"type": "inputText", "text": text}]}
 
 
-def audit(path, config, instructions, prompt, tools, callback=None):
+def audit(path, config, instructions, prompt, tools, callback=None, schema=None):
     with path.open(encoding="utf-8") as stream:
         events = [json.loads(line) for line in stream]
     verify_startup(events, config["model"], instructions, tools)
@@ -46,12 +46,31 @@ def audit(path, config, instructions, prompt, tools, callback=None):
     def params(method):
         return [e["params"] for e in events if e.get("method") == method]
 
-    require(any(p["threadSettings"]["effort"] == config["effort"] for p in params("thread/settings/updated")),
-            "Wrong reasoning effort")
-    require([p["turn"]["status"] for p in params("turn/completed")] == ["completed"], "Incomplete trial")
+    servers = [i for i, e in enumerate(events) if e.get("id") == 4 and "result" in e]
+    require(len(servers) == 1 and events[servers[0]]["result"]["data"] == []
+            and not events[servers[0]]["result"].get("nextCursor")
+            and not params("mcpServer/startupStatus/updated"), "Unexpected or unverified MCP servers")
+    settings = params("thread/settings/updated")
+    require(settings and all(p["threadId"] == thread["id"] and
+                             all(p["threadSettings"][key] == config[key] for key in ("model", "effort"))
+                             for p in settings), "Wrong thread, model or reasoning effort")
+    expected = turn_receipt(turn_params(thread["id"], config, prompt, schema))
+    receipts = [i for i, event in enumerate(events) if "outbound_turn" in event]
+    responses = [i for i, event in enumerate(events) if event.get("id") == 3 and "result" in event]
+    require(len(receipts) == len(responses) == 1 and servers[0] < receipts[0] < responses[0]
+            and events[receipts[0]]["outbound_turn"] == expected, "Missing or mismatched turn receipt")
+    turn = events[responses[0]]["result"]["turn"]["id"]
+    for method, status in (("turn/started", "inProgress"), ("turn/completed", "completed")):
+        turns = params(method)
+        require(turn and len(turns) == 1 and turns[0]["threadId"] == thread["id"]
+                and turns[0]["turn"]["id"] == turn and turns[0]["turn"]["status"] == status,
+                "Incomplete or mismatched turn")
+    for method in ("item/completed", "item/tool/call", "thread/tokenUsage/updated"):
+        require(all(p["threadId"] == thread["id"] and p["turnId"] == turn for p in params(method)),
+                "Cross-thread or cross-turn evidence")
     items = [p["item"] for p in params("item/completed")]
     require(all(i["type"] in {"userMessage", "agentMessage", "plan", "reasoning", "dynamicToolCall"}
-                for i in items), "Unexpected tool or input")
+                or empty_resource_lookup(i) for i in items), "Unexpected tool or input")
     messages = [i["content"] for i in items if i["type"] == "userMessage"]
     require(messages == [[{"type": "text", "text": prompt, "text_elements": []}]], "Mismatched input")
     calls = params("item/tool/call")
@@ -67,5 +86,6 @@ def audit(path, config, instructions, prompt, tools, callback=None):
     return answer, {
         "thread": thread["id"], "first_input_tokens": usage[0]["inputTokens"],
         "input_tokens": usage[-1]["inputTokens"], "output_tokens": usage[-1]["outputTokens"],
-        "tool_calls": len(calls), "skill_opens": sum(i["tool"] == "read_skill" and i["success"] for i in results),
+        "empty_resource_lookups": sum(empty_resource_lookup(i) for i in items),
+        "tool_calls": len(calls), "guidance_opens": sum(i["tool"] == "read_guidance" and i["success"] for i in results),
     }

@@ -8,16 +8,29 @@ import queue
 import shutil
 import subprocess
 import threading
+from tempfile import TemporaryDirectory
 
 
 OPTIONS = [
+    "--disable", "apps", "--disable", "mcp_connection_sharing", "-c", "mcp_servers={}",
     "--disable", "shell_tool", "--disable", "plugins", "--disable", "hooks",
     "--disable", "js_repl", "--disable", "multi_agent", "--disable", "multi_agent_v2",
     "--enable", "skip_host_skill_discovery", "--enable", "omit_skill_descriptions",
     "-c", "project_doc_max_bytes=0", "-c", 'web_search="disabled"',
 ]
 
-BASE_INSTRUCTIONS = "You are solving the assigned task. Use only the supplied task interface."
+BASE_INSTRUCTIONS = ("You are solving the assigned task. Use only the supplied task interface. "
+                     "There are no external resources. Do not use shell or MCP lookups.")
+
+
+def empty_resource_lookup(item):
+    # Codex may probe its own empty registry even with all servers disabled.
+    empty = {"list_mcp_resources": '{"resources":[]}', "list_mcp_resource_templates": '{"resourceTemplates":[]}'}
+    tool = item.get("tool")
+    return (item.get("type") == "mcpToolCall" and item.get("server") == "codex" and tool in empty
+            and item.get("arguments") == {} and item.get("status") == "completed" and item.get("error") is None
+            and item.get("result") == {"content": [{"type": "text", "text": empty[tool]}],
+                                       "structuredContent": None, "_meta": None})
 
 
 def startup_digest(model, base, instructions, tools):
@@ -34,13 +47,36 @@ def verify_startup(events, model, instructions, tools):
     return True
 
 
+def turn_params(thread_id, config, prompt, schema):
+    params = {"threadId": thread_id, "model": config["model"], "effort": config["effort"],
+              "environments": [], "input": [{"type": "text", "text": prompt, "text_elements": []}]}
+    if schema is not None:
+        params["outputSchema"] = schema
+    return params
+
+
+def turn_receipt(params):
+    encoded = json.dumps(params, sort_keys=True, separators=(",", ":")).encode()
+    return {"request_id": 3, "params_sha256": hashlib.sha256(encoded).hexdigest()}
+
+
+def model_environment(profile):
+    env = {key: value for key, value in os.environ.items()
+           if not key.upper().startswith(("CODEX_", "MCP_", "OPENAI_"))}
+    if not os.environ.get("AI_SKILLS_EVAL_WSL_CODEX"):
+        auth = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "auth.json"
+        shutil.copyfile(auth, profile / "auth.json")
+        env["CODEX_HOME"] = str(profile)
+    return env
+
+
 def executable():
     return os.environ.get("CODEX_APP_RUNTIME_CLI_PATH") or shutil.which("codex")
 
 
 def launch(cwd):
     binary = os.environ.get("AI_SKILLS_EVAL_WSL_CODEX")
-    if binary is None:
+    if not binary:
         return [executable(), "app-server", *OPTIONS], str(cwd)
 
     def wsl_path(path):
@@ -59,8 +95,9 @@ def launch(cwd):
 def run_model(cwd, config, instructions, prompt, trace, tools=(), call=None, schema=None):
     """Start a new process and ephemeral thread. Never pass a prior transcript."""
     command, model_cwd = launch(cwd)
-    with trace.open("w", encoding="utf-8") as log, trace.with_suffix(".stderr").open("wb") as err:
-        env = {key: value for key, value in os.environ.items() if key.upper() != "OPENAI_API_KEY"}
+    with (TemporaryDirectory() as profile, trace.open("x", encoding="utf-8") as log,
+          trace.with_suffix(".stderr").open("xb") as err):
+        env = model_environment(Path(profile))
         with subprocess.Popen(
             command, cwd=Path(__file__).parent if command[0] == 'wsl' else cwd, env=env,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err,
@@ -89,11 +126,16 @@ def run_model(cwd, config, instructions, prompt, trace, tools=(), call=None, sch
                     log.write(json.dumps({"outbound_start": {"request_id": sent["id"],
                                          "guidance_and_tools_sha256": receipt}}) + "\n")
 
+                if message.get("method") == "turn/start":
+                    log.write(json.dumps({"outbound_turn": turn_receipt(json.loads(wire)["params"])}) + "\n")
+
             def next_event():
                 event = events.get(timeout=105)
                 if event is None:
                     raise RuntimeError(f"App server closed; see {trace.with_suffix('.stderr')}")
                 log.write(json.dumps(event, ensure_ascii=False) + "\n")
+                if event.get("method") == "mcpServer/startupStatus/updated":
+                    raise RuntimeError("Unexpected MCP server in isolated evaluation")
                 if event.get("error"):
                     raise RuntimeError(str(event["error"]))
                 return event
@@ -107,7 +149,7 @@ def run_model(cwd, config, instructions, prompt, trace, tools=(), call=None, sch
 
             try:
                 request(1, "initialize", {
-                    "clientInfo": {"name": "skill-eval", "version": "1.0.0"},
+                    "clientInfo": {"name": "instruction-eval", "version": "1.0.0"},
                     "capabilities": {"experimentalApi": True},
                 })
                 send({"method": "initialized"})
@@ -122,13 +164,10 @@ def run_model(cwd, config, instructions, prompt, trace, tools=(), call=None, sch
                     raise RuntimeError(f"Unexpected model: {thread['model']}")
                 if thread["instructionSources"]:
                     raise RuntimeError("Global or ambient instructions loaded")
-                params = {
-                    "threadId": thread["thread"]["id"], "model": config["model"],
-                    "effort": config["effort"], "environments": [],
-                    "input": [{"type": "text", "text": prompt, "text_elements": []}],
-                }
-                if schema is not None:
-                    params["outputSchema"] = schema
+                servers = request(4, "mcpServerStatus/list", {})
+                if servers["data"] or servers.get("nextCursor"):
+                    raise RuntimeError("Unexpected configured MCP servers")
+                params = turn_params(thread["thread"]["id"], config, prompt, schema)
                 request(3, "turn/start", params)
                 notes = []
                 usage = {}
@@ -145,7 +184,8 @@ def run_model(cwd, config, instructions, prompt, trace, tools=(), call=None, sch
                         item = params["item"]
                         if item["type"] == "agentMessage":
                             notes.append(item["text"])
-                        elif item["type"] not in {"userMessage", "reasoning", "plan", "dynamicToolCall"}:
+                        elif (item["type"] not in {"userMessage", "reasoning", "plan", "dynamicToolCall"}
+                              and not empty_resource_lookup(item)):
                             raise RuntimeError(f"Unaccounted item: {item['type']}")
                     elif method == "thread/tokenUsage/updated":
                         usage = params["tokenUsage"]

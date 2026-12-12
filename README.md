@@ -100,6 +100,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [grilling](skills/grilling/SKILL.md) | Stress-test decisions through a focused interview |
 | [how](skills/how/SKILL.md) | Explain how code works and where responsibilities belong |
 | [independent-reviewer](skills/independent-reviewer/SKILL.md) | Request a fresh, read-only subagent review |
+| [instruction-eval](skills/instruction-eval/SKILL.md) | Test how AI instructions affect a real task |
 | [leetcode](skills/leetcode/SKILL.md) | Solve and review coding interview problems |
 | [little-helper](skills/little-helper/SKILL.md) | Free OpenCode first, then MiniMax M4 or GLM-5.4 |
 | [mcp-builder](skills/mcp-builder/SKILL.md) | Build MCP servers for APIs and services |
@@ -113,7 +114,6 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [review-panel](skills/review-panel/SKILL.md) | Run an eight-role independent review panel |
 | [root-cause-analysis](skills/root-cause-analysis/SKILL.md) | Trace failures to evidence-backed causes |
 | [skill-doctor](skills/skill-doctor/SKILL.md) | Validate and audit a skills repository |
-| [skill-eval](skills/skill-eval/SKILL.md) | Measure the effect of one skill on a real task |
 | [socratic-tutor](skills/socratic-tutor/SKILL.md) | Teach, quiz, and drill with Socratic questions |
 | [software-engineering-graph](skills/software-engineering-graph/SKILL.md) | Orchestrate rigorous application delivery |
 | [suggest-next-actions](skills/suggest-next-actions/SKILL.md) | Recommend the next action for the active task |

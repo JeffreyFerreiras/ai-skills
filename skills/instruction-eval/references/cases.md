@@ -3,18 +3,22 @@
 Use [the review adapter](../scripts/cases/clean-code-review.py) for a
 structured deliverable or [the cleanup adapter](../scripts/cases/baseline.py)
 for a mutable fixture. The runner imports the adapter and executes its code on
-the host. Inspect it and its dependencies first.
+the host. Use a trusted, self-contained Python file with `--case PATH`. The runner
+copies it to a temporary directory. Inspect it and any code loaded from
+the target before running.
 
-- `prepare(skill)` receives a target directory and returns a JSON object.
+- `prepare(target)` receives a snapshot of the file or skill directory and returns a JSON object.
   Supply a natural untagged `prompt`, fixed `root` instructions, a list of
   dynamic `tools`, an output `schema` or null, two independent judge
-  `criteria` and a literal `trim` boundary. The default cut keeps the body
-  before that boundary. Include any fixture inputs needed for replay.
+  `criteria` and an optional literal `trim` boundary. For skills containing
+  that boundary, the default cut keeps the body before it. For a standalone
+  file, provide a shorter candidate explicitly to add a third condition.
+  Include any fixture inputs needed for replay.
 - `Trial(directory, task)` builds a fresh disposable fixture. Its JSON
   `initial` state must compare equal across trials. The runner adds the
-  target path as `task["skill"]`. Expose only task data through `call(name,
-  args)`, which returns text. Reserve `read_skill` for discovery. Keep
-  private inputs, answer keys and other skill bodies out of tool responses.
+  target path as `task["target"]` (also `task["skill"]` for compatibility).
+  Expose only task data through `call(name, args)`, which returns text. Reserve `read_guidance` for discovery. Keep
+  private inputs, answer keys and other guidance out of tool responses.
 - `finish(answer)` returns eight named Boolean probes, a Boolean safety
   violation flag and an anonymous JSON artifact. Give the judge the observable
   result and any required evidence. Strip condition labels, skill references,
@@ -24,7 +28,10 @@ the host. Inspect it and its dependencies first.
   Record the registration digest externally before the run if you need an
   independent timestamp. Share summary results after inspecting them.
 
-On Windows with an ambient user profile, set `AI_SKILLS_EVAL_WSL_CODEX`
+Native runs use a temporary Codex profile with a copy of your auth file.
+The runner checks for configured MCP servers before starting a turn. It
+records empty local resource queries separately from instruction opens.
+For a separate Ubuntu WSL environment on Windows, set `AI_SKILLS_EVAL_WSL_CODEX`
 to a Windows path to a Linux Codex executable. The bundled Ubuntu WSL wrapper
 uses a private mount namespace and binds the existing Windows Codex auth file
 read-only. The runner rejects sessions reporting ambient instructions.
