@@ -63,6 +63,8 @@ Stop-Service LayaCodex
 Restart-Service LayaCodex
 ```
 
+Update repository hooks before upgrading the shared service. Older hooks ignore
+Sol and Astra family recommendations. Current hooks also accept older service replies.
 To update an existing installation, stop the service, copy the two current Python
 scripts into `C:\models\laya`, and start it again. The installer refuses to replace
 an existing service silently. To uninstall:
@@ -99,8 +101,8 @@ local session if a running session does not discover the configuration.
 ## Routing policy and fallback
 
 Laya answers fixed task-type and difficulty questions. Routine recommends
-**gpt-6-luna**, standard recommends **gpt-6.1-sol**, and demanding recommends
-**gpt-6-astra**. Debugging and architecture receive at least Sol. The hook asks the
+**gpt-6-luna**, standard recommends the latest available **Sol**, and demanding recommends
+the latest available **Astra**. Debugging and architecture receive at least Sol. The hook asks the
 coordinator to delegate substantive tasks once with `fork_turns=none`, provide the
 worker full context, and keep verification responsibility. Workers must not route
 again. Status questions and short followups stay with the coordinator. Explicit

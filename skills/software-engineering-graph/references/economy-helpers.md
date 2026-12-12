@@ -85,8 +85,8 @@ Supervisor remains responsible for preparing the allowance, but a broader self-d
 pass graph initialization. The standalone register does not read ledger control metadata or
 authenticate the approval source, so it assumes the supplied plan already passed graph validation.
 
-A minimal Validation Executor allowance assignment using the GPT-6.1 Sol low economy option looks like
-this inside the top-level allowance:
+For a Validation Executor using the latest available Sol at low effort, replace the model
+placeholder below with the exact ID from the preview before submitting the allowance.
 
 ```json
 {
@@ -98,7 +98,7 @@ this inside the top-level allowance:
     "parent_role":"senior_engineer",
     "helper_role":"validation_executor",
     "contract_revision":1,
-    "model":"gpt-6.1-sol",
+    "model":"<exact Sol ID from helper_recommendation>",
     "reasoning_effort":"low",
     "parent_capabilities":[
       {"effect":"filesystem_read","action":"read","target_ref":"repo:src/"},
@@ -119,7 +119,7 @@ this inside the top-level allowance:
 ```
 
 The selected host catalog bounds supported assignment values, separately from recommendations.
-Codex revision 9 suggests GPT-6.1 Sol/low for helpers and economy fanout and offers Muse Spark
+Historical Codex revision 9 suggested GPT-6.1 Sol/low for helpers and economy fanout and offered Muse Spark
 through OpenCode for graph nodes. The helper register rejects Muse because this CLI route has
 no verified per-child confinement or compatible register lifecycle.
 Historical revision 8 retains the same GPT-6.1 Sol recommendation without Muse. Revision 7

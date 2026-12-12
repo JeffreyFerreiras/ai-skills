@@ -14,7 +14,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 ROOT = Path(__file__).resolve().parent
 MAX_BODY_BYTES = 8192
 MAX_PROMPT_CHARS = 1200
-MODELS = {"routine": "gpt-6-luna", "standard": "gpt-6.1-sol", "demanding": "gpt-6-astra"}
+RECOMMENDATIONS = {"routine": {"model": "gpt-6-luna"}, "standard": {"model_family": "sol"},
+                   "demanding": {"model_family": "astra"}}
 QUESTIONS = {
     "task_type": {"type": "choice", "instructions": "What is the main deliverable requested in request?",
                   "criteria": {"editing": "rename, format, or mechanically transform existing content",
@@ -38,12 +39,10 @@ def recommend(agent, prompt):
     answers = prediction["answers"]
     task = answers["task_type"]["choice"]
     difficulty = answers["difficulty"]["choice"]
-    if task not in QUESTIONS["task_type"]["criteria"] or difficulty not in MODELS:
+    if task not in QUESTIONS["task_type"]["criteria"] or difficulty not in RECOMMENDATIONS:
         raise ValueError("Invalid model response")
-    model = MODELS[difficulty]
-    if difficulty == "routine" and task in ("debugging", "architecture"):
-        model = MODELS["standard"]
-    return {"status": "experimental_suggestion", "model": model, "task_type": task,
+    tier = "standard" if difficulty == "routine" and task in ("debugging", "architecture") else difficulty
+    return {"status": "experimental_suggestion", **RECOMMENDATIONS[tier], "task_type": task,
             "difficulty": difficulty, "inference_ms": round((time.perf_counter() - started) * 1000, 2)}
 
 

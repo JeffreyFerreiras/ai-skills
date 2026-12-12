@@ -550,7 +550,7 @@ class PlannerTests(GraphCase):
         initialized = self.initialize(size="medium")
         self.impact("full_delivery")
         lead = self.claim()
-        self.assertEqual((lead["model"], lead["reasoning_effort"]), ("gpt-6.1-sol", "xhigh"))
+        self.assertEqual((lead["model"], lead["reasoning_effort"]), ("gpt-6.2-sol", "xhigh"))
         self.graphctl("--ack-degraded-permissions", "--ack-degraded-durability",
                       "resume", "--run-id", "RUN-1")
         plan = self.graphctl("status", "--run-id", "RUN-1")["execution_plan"]
@@ -563,7 +563,7 @@ class PlannerTests(GraphCase):
         self.impact("full_delivery")
         lead = self.claim()
         self.assertEqual(lead["node_key"], "tech_lead")
-        self.assertEqual(lead["model"], "gpt-6-astra")
+        self.assertEqual(lead["model"], "gpt-6.3-astra")
         self.assertEqual(lead["reasoning_effort"], "medium")
         self.graphctl("--ack-degraded-permissions", "--ack-degraded-durability",
                       "resume", "--run-id", "RUN-1")

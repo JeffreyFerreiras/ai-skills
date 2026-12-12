@@ -1,6 +1,5 @@
 name = "validation_executor"
-description = "Mechanical executor of parent-selected validation commands returning exact outcome evidence."
-model = "gpt-6.1-sol"
+description = "Mechanical executor of parent-selected validation commands returning exact outcome evidence. For standalone use, select the latest available Sol at low."
 model_reasoning_effort = "low"
 sandbox_mode = "workspace-write"
 developer_instructions = """

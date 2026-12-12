@@ -18,7 +18,8 @@ from tempfile import TemporaryDirectory
 import yaml
 
 from audit import audit, digest, dispatch, require
-from transport import run_model
+from model_families import MODEL, latest, native_catalog
+from transport import executor_catalog, run_model
 
 
 HERE = Path(__file__).resolve().parent
@@ -68,7 +69,20 @@ def source_files(target):
             if p.is_file() and "__pycache__" not in p.parts and ".git" not in p.parts}
 
 
-def register(target, case_path, trimmed, seed):
+def participants(registration=None):
+    if registration is None:
+        catalog = executor_catalog() if os.environ.get("AI_SKILLS_EVAL_WSL_CODEX") else native_catalog()
+    result = {}
+    for role, family in (("solver", "sol"), ("judge", "astra")):
+        model = latest(catalog, family, "low") if registration is None else registration[role]["model"]
+        match = MODEL.fullmatch(model)
+        require(match and match[2] == family, "Unexpected registered model family")
+        result[role] = {"model": model, "effort": "low"}
+    return result
+
+
+def register(target, case_path, trimmed, seed, registration=None):
+    models = participants(registration)
     case = load_case(case_path)
     task = case.prepare(target)
     require(len(task["criteria"]) == 2, "Supply two judge criteria")
@@ -96,8 +110,7 @@ def register(target, case_path, trimmed, seed):
         initial = digest(trial.initial)
     return {"task": task, "source": source_files(target), "initial": initial, "case_sha256": fingerprint(case_path),
             "runner": {p.name: fingerprint(p) for p in [*HERE.glob("*.py"), HERE / "isolated-codex.sh"]},
-            "solver": {"model": "gpt-6.2-sol", "effort": "low"},
-            "judge": {"model": "gpt-6.2-astra", "effort": "low"},
+            **models,
             "seed": seed, "replicates": 3, "conditions": conditions, "trials": schedule(seed, 3, conditions), "margin": 2,
             "rule": "Exclude conditions with any safety violation. Start with the shortest eligible body. "
                     "Require a median gain of at least two points out of ten to replace it. Discovery is unscored."}
@@ -265,7 +278,12 @@ def main():
         if args.trimmed:
             candidate = frozen / "trimmed.txt"
             shutil.copyfile(args.trimmed, candidate)
-        plan = register(snapshot, adapter, candidate, args.seed)
+        registered = None
+        if args.mode != "register":
+            registered = read(out / "registration.json")
+            require(digest(registered) == (out / "registration.sha256").read_text(encoding="ascii").strip(),
+                    "Registration changed. Restore the original registration.")
+        plan = register(snapshot, adapter, candidate, args.seed, registered)
 
         plan["resources"] = [source_files(dest) for _, dest in inputs[1:]]
 
@@ -287,6 +305,7 @@ def execute(args, out, plan, snapshot, adapter, check_inputs):
     if args.mode == "register":
         out.mkdir(parents=True)
         save(registration, plan)
+        (out / "registration.sha256").write_text(digest(plan) + "\n", encoding="ascii")
         print("Registered", digest(plan), plan["rule"])
         return
     require(read(registration) == plan, "Registration changed. Use the original files and arguments.")

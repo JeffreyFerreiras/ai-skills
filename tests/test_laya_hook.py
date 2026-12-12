@@ -77,13 +77,31 @@ class LayaTests(unittest.TestCase):
 
     def test_model_tiers_and_debugging_architecture_floor(self):
         for task, difficulty, model in [('editing', 'routine', 'gpt-6-luna'),
-                                      ('debugging', 'routine', 'gpt-6.1-sol'),
-                                      ('architecture', 'routine', 'gpt-6.1-sol'),
-                                      ('implementation', 'standard', 'gpt-6.1-sol'),
-                                      ('architecture', 'demanding', 'gpt-6-astra')]:
+                                      ('debugging', 'routine', 'latest available Sol'),
+                                      ('architecture', 'routine', 'latest available Sol'),
+                                      ('implementation', 'standard', 'latest available Sol'),
+                                      ('architecture', 'demanding', 'latest available Astra')]:
             with self.subTest(task=task, difficulty=difficulty):
                 self.agent.predict = lambda *_, t=task, d=difficulty: prediction(t, d)
-                self.assertEqual(model, service.recommend(self.agent, 'task')['model'])
+                result = service.recommend(self.agent, 'task')
+                if model.startswith('latest'):
+                    self.assertEqual(model.split()[-1].lower(), result['model_family'])
+                    self.assertNotIn('model', result)
+                    context = hook.context_from(result)['hookSpecificOutput']['additionalContext']
+                    self.assertIn('exact ID of the ' + model, context)
+                    self.assertIn('live host listing', context)
+                else:
+                    self.assertEqual(model, result['model'])
+
+    def test_legacy_service_ids_are_validated_and_translated_to_families(self):
+        for difficulty, legacy, family in [('standard', 'gpt-6.1-sol', 'Sol'),
+                                           ('demanding', 'gpt-6-astra', 'Astra')]:
+            result = dict(status='experimental_suggestion', task_type='writing', difficulty=difficulty, model=legacy)
+            context = hook.context_from(result)['hookSpecificOutput']['additionalContext']
+            self.assertIn('latest available ' + family, context)
+            self.assertNotIn(legacy, context)
+            self.assertEqual({}, hook.context_from(dict(result, model_family=family.lower())))
+            self.assertEqual({}, hook.context_from(dict(result, model='gpt-6-luna')))
 
     def test_abstains_on_truncated_and_missing_metadata(self):
         for value in (True, None, 0):

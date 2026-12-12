@@ -20,7 +20,8 @@ from .contracts import (
     require_keys, safe_file_snapshot, safe_json_snapshot, validate_ref,
 )
 from .ids import canonical_bytes, repository_digest, sha256_bytes
-from .hosts import selected_dispatch_model, known_hosts, is_retired_model, MUSE_MODEL
+from .hosts import GRAPH_EFFORTS, selected_dispatch_model, known_hosts, is_retired_model, model_options, MUSE_MODEL
+from .model_families import MODEL
 from .state import StateError, local_filesystem_identity, repository_identity
 
 
@@ -201,8 +202,16 @@ def _test_mode_metadata(record: Mapping[str, Any]) -> Dict[str, Any]:
 def validate_allowance(
     value: Any, run_id: str, host: Optional[str] = None,
     approved_parent_capabilities: Optional[Mapping[str, Sequence[Mapping[str, str]]]] = None,
-    *, historical: bool = False,
+    *, historical: bool = False, plan: Optional[Mapping[str, Any]] = None,
 ) -> Dict[str, Any]:
+    revision = plan.get("catalog_revision") if plan and host in ("codex", "codex-astra") else None
+    options = None
+    if revision == 13:
+        if not isinstance(plan.get("model_options"), dict):
+            raise ContractError("execution_plan.model_options", "MODEL_OPTIONS_INVALID")
+        options = model_options(host, 13, snapshot=plan["model_options"])
+    elif revision is None and historical:
+        revision = {"codex": 7, "codex-astra": 7, "cursor": 3, "claude": 3}.get(host)
     if not isinstance(value, dict):
         raise ContractError("allowance", "INVALID_OBJECT")
     required = {
@@ -276,13 +285,16 @@ def validate_allowance(
             raise ContractError("allowance.assignments", "MODEL_RETIRED")
         if host is not None:
             try:
-                revision = {"codex": 7, "codex-astra": 7, "cursor": 3, "claude": 3}.get(host) if historical else None
                 try:
-                    selected_dispatch_model(host, model, reasoning_effort, revision)
+                    selected_dispatch_model(host, model, reasoning_effort, revision, options=options)
                 except ValueError:
-                    if not historical:
+                    if not historical or (plan and host in ("codex", "codex-astra")):
                         raise
-                    selected_dispatch_model(host, model, reasoning_effort)
+                    # Auditing an approved helper must not depend on today's catalog.
+                    if not (host in ("codex", "codex-astra") and MODEL.fullmatch(model)
+                            and not is_retired_model(model) and reasoning_effort in GRAPH_EFFORTS):
+                        fallback = 10 if host in ("codex", "codex-astra") else None
+                        selected_dispatch_model(host, model, reasoning_effort, fallback)
             except ValueError:
                 raise ContractError("allowance.assignments", "HELPER_ASSIGNMENT_MISMATCH")
         commands = _commands(item["commands"], "allowance.commands")
@@ -923,7 +935,7 @@ class HelperRegisterRepository:
         allowance_snapshot = safe_json_snapshot(allowance_path, [allowance_root], MAX_RECORD_BYTES)
         if allowance_snapshot.digest != attachment["sha256"]:
             raise ContractError("allowance", "INPUT_DIGEST_MISMATCH")
-        allowance = validate_allowance(allowance_snapshot.parsed, run, plan["host"])
+        allowance = validate_allowance(allowance_snapshot.parsed, run, plan["host"], plan=plan)
         _verify_test_repository(allowance, repository)
         host_snapshot = safe_json_snapshot(
             host_observation_path, [host_observation_path.parent], MAX_RECORD_BYTES,

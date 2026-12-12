@@ -16,12 +16,52 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "skills/instruction-eval/scripts
 sys.path.insert(0, str(SCRIPTS))
 try:
     import evaluate
+    import model_families
     import transport
 finally:
     sys.path.pop(0)
 
 
 class InstructionEvalTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.dict(os.environ, {"AI_SKILLS_EVAL_WSL_CODEX": ""}))
+        self.catalog = self.enterContext(patch.object(evaluate, "native_catalog", return_value={
+            "gpt-7.9-sol": ("low",), "gpt-7.10-sol": ("low",), "gpt-8-sol": ("high",),
+            "gpt-8-astra": ("low",), "gpt-8.1-astra-preview": ("low",),
+        }))
+
+    def test_standalone_model_resolvers_match(self):
+        root = SCRIPTS.parents[2]
+        source = (root / "skills/software-engineering-graph/graph_engine/model_families.py").read_text()
+        for copy in (SCRIPTS / "model_families.py", root / "hooks/laya/model_families.py"):
+            with self.subTest(copy=copy):
+                self.assertEqual(source, copy.read_text())
+
+    def test_catalog_ignores_hidden_models_and_unsupported_efforts(self):
+        with TemporaryDirectory() as tmp, patch.object(os, "environ", {"CODEX_HOME": tmp}):
+            self.assertIsNone(model_families.native_catalog())
+            row = {"slug": "gpt-7-sol", "visibility": "list", "supported_reasoning_levels": [{"effort": "low"}]}
+            models = [row, None, {**row, "slug": "gpt-10-sol", "supported_reasoning_levels": [None, {}]},
+                      {**row, "slug": "gpt-8-sol", "visibility": "hide"},
+                      {**row, "slug": "gpt-9-sol-preview"}, {**row, "slug": "gpt-8-astra"}]
+            (Path(tmp) / "models_cache.json").write_text(json.dumps({"models": models}))
+            options = model_families.native_catalog()
+            self.assertEqual("gpt-7-sol", model_families.latest(options, "sol", "low"))
+            with self.assertRaisesRegex(ValueError, "No visible"):
+                model_families.latest(options, "astra", "high")
+            (Path(tmp) / "models_cache.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "Invalid Codex model catalog"):
+                model_families.native_catalog()
+
+    def test_latest_compatible_participants_are_frozen_for_replay(self):
+        original = evaluate.participants()
+        self.assertEqual("gpt-7.10-sol", original["solver"]["model"])
+        self.assertEqual("gpt-8-astra", original["judge"]["model"])
+        self.catalog.return_value = None
+        self.assertEqual(original, evaluate.participants(original))
+        with self.assertRaisesRegex(ValueError, "No visible"):
+            evaluate.participants()
+
     def test_external_adapter_gets_the_same_empty_directory_in_each_mode(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -253,6 +293,31 @@ class InstructionEvalTests(unittest.TestCase):
             self.assertEqual(["auth.json"], [p.name for p in profile.iterdir()])
             self.assertFalse({"OPENAI_API_KEY", "MCP_TOKEN"}.intersection(env))
 
+    def test_wsl_registration_uses_visible_executor_models_and_replay_stays_offline(self):
+        def request(number, method, params):
+            self.assertEqual(method, "model/list")
+            self.assertFalse(params["includeHidden"])
+            self.assertEqual(params["cursor"], None if number == 2 else "page2")
+            row = {"model": "gpt-10-sol", "supportedReasoningEfforts": [{"reasoningEffort": "low"}]}
+            if number == 2:
+                return {"data": [row, {**row, "model": "gpt-11-sol", "hidden": True}], "nextCursor": "page2"}
+            return {"data": [{**row, "model": "gpt-9-astra"}]}
+
+        with patch.dict(os.environ, {"AI_SKILLS_EVAL_WSL_CODEX": "codex"}), patch.object(
+                evaluate, "executor_catalog", side_effect=lambda: transport.listed_models(request)) as listing:
+            models = evaluate.participants()
+            self.assertEqual("gpt-10-sol", models["solver"]["model"])
+            self.assertEqual("gpt-9-astra", models["judge"]["model"])
+            self.assertEqual(models, evaluate.participants(models))
+            listing.assert_called_once_with()
+            self.catalog.assert_not_called()
+
+    def test_isolated_wsl_uses_the_same_host_profile_as_the_catalog(self):
+        with TemporaryDirectory() as tmp, patch.dict(os.environ, {"CODEX_HOME": tmp, "AI_SKILLS_EVAL_WSL_CODEX": "codex"}):
+            with patch.object(transport.subprocess, "check_output", side_effect=lambda argv, **kwargs: argv[-1]):
+                command, _ = transport.launch(Path(tmp))
+            self.assertIn(str((Path(tmp) / "auth.json").resolve()), command)
+
     def test_bounded_batch_stops_on_failure(self):
         started = []
         release = Event()
@@ -291,6 +356,14 @@ class InstructionEvalTests(unittest.TestCase):
                 with patch.object(sys, "argv", ["evaluate", "register", *args]):
                     evaluate.main()
                 plan = evaluate.read(out / "registration.json")
+                altered = dict(plan, solver={"model": "gpt-9-sol", "effort": "low"})
+                evaluate.save(out / "registration.json", altered)
+                for mode in ("run", "replay"):
+                    with patch.object(sys, "argv", ["evaluate", mode, *args]), self.assertRaisesRegex(
+                            ValueError, "Registration changed"):
+                        evaluate.main()
+                evaluate.save(out / "registration.json", plan)
+                self.assertFalse((out / "started").exists())
                 if name.endswith(".mdc"):
                     self.assertEqual(list(evaluate.CONDITIONS), plan["conditions"])
                     self.assertEqual("First line", plan["task"]["bodies"]["trimmed"])

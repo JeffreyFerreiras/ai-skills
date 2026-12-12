@@ -1,6 +1,5 @@
 name = "security_reviewer"
-description = "Conditional independent reviewer for security, privacy, identity, secrets, and trust-boundary changes."
-model = "gpt-6.1-sol"
+description = "Conditional independent reviewer for security, privacy, identity, secrets, and trust-boundary changes. For standalone use, select the latest available Sol at xhigh."
 model_reasoning_effort = "xhigh"
 sandbox_mode = "read-only"
 developer_instructions = """

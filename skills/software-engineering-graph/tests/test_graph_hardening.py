@@ -968,7 +968,7 @@ class GraphHardeningTests(GraphCase):
         self.assertEqual(plan["size"], "small")
         self.assertTrue(plan["approval_required"])
         senior = next(item for item in plan["assignments"] if item["node_key"] == "senior_engineer")
-        self.assertEqual((senior["model"], senior["reasoning_effort"]), ("gpt-6.1-sol", "xhigh"))
+        self.assertEqual((senior["model"], senior["reasoning_effort"]), ("gpt-6.2-sol", "xhigh"))
         ready = self.graphctl("next", "--run-id", "RUN-1")
         self.assertEqual(ready["code"], "EXECUTION_PLAN_APPROVAL_REQUIRED")
         with self.assertRaisesRegex(StateError, "EXECUTION_PLAN_APPROVAL_REQUIRED"):
@@ -1592,9 +1592,9 @@ class HelperRegisterTests(GraphCase):
             self.assertTrue(all(row["model"] == model for row in record["assignments"]))
 
     def test_historical_register_reads_and_settles_but_rejects_new_retired_dispatch(self):
-        # Build a register as the former catalog did; production initialization still rejects it.
+        # The former catalog had no live family snapshot. Production initialization still rejects it.
         with patch("graph_engine.helper_register.validate_allowance", side_effect=lambda *args, **kwargs:
-                   validate_allowance(*args, **{**kwargs, "historical": True})):
+                   validate_allowance(*args, **{**kwargs, "historical": True, "plan": None})):
             registry, initialized, _command, _plan, _allowance = self._materials(
                 model="gpt-5.6-luna", reasoning_effort="max",
             )
@@ -2149,6 +2149,25 @@ class HelperRegisterTests(GraphCase):
         )
         self.assertEqual(result["code"], "PREFLIGHT_READY")
 
+    def test_revision_twelve_initialization_does_not_read_the_live_catalog(self):
+        def approved_plan(run_id, task, host):
+            return reconstruct_execution_plan(run_id, task, {"host": "codex", "catalog_revision": 12})
+
+        with patch("tests.test_graph_hardening.build_execution_plan", side_effect=approved_plan), \
+                patch("graph_engine.hosts.native_catalog", side_effect=AssertionError("cache lookup")):
+            registry, initialized, _, plan, _ = self._materials(model="gpt-6.2-sol")
+            self.assertEqual(12, plan["catalog_revision"])
+            self.assertEqual({}, registry.status(Path(initialized["register_path"]), initialized["context"])["reservations"])
+
+    def test_helper_initialization_uses_the_approved_catalog_after_refresh(self):
+        options = {"gpt-7-sol": ("low",), "gpt-8-astra": ("medium", "high")}
+        with patch("graph_engine.hosts.native_catalog", side_effect=[options, {}]):
+            registry, initialized, _, _, _ = self._materials(model="gpt-7-sol")
+        request = self._request("new-helper")
+        request.update(model="gpt-7-sol", reasoning_effort="low")
+        result = registry.preflight(Path(initialized["register_path"]), initialized["context"], request)
+        self.assertEqual("PREFLIGHT_READY", result["code"])
+
     def test_helper_allowances_accept_selected_models_from_each_harness(self):
         _registry, _initialized, _command, _plan, allowance = self._materials()
         selections = [("codex-astra", "gpt-6-sol", "medium"),
@@ -2179,7 +2198,8 @@ class HelperRegisterTests(GraphCase):
         path, context = Path(initialized["register_path"]), initialized["context"]
         request = self._request("terra-helper")
         request.update(model="gpt-6.1-terra", reasoning_effort="ultra")
-        self.assertEqual(registry.preflight(path, context, request)["code"], "PREFLIGHT_READY")
+        with patch("graph_engine.hosts.native_catalog", side_effect=AssertionError("cache lookup")):
+            self.assertEqual(registry.preflight(path, context, request)["code"], "PREFLIGHT_READY")
         request["reasoning_effort"] = "high"
         with self.assertRaisesRegex(ContractError, "HELPER_ASSIGNMENT_MISMATCH"):
             registry.preflight(path, context, request)

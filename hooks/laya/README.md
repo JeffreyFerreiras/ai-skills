@@ -43,13 +43,16 @@ The primary calls [route_subagent.py](route_subagent.py) with JSON on stdin:
 | --- | --- | --- | --- |
 | File finding | Codex spawn | `gpt-6-luna` | low |
 | Bounded reading | Codex spawn | `gpt-6-luna` | medium |
-| Routine coding | Codex spawn | `gpt-6.1-sol` | high |
-| Architecture, difficult diagnosis, security or concurrency | Codex spawn | `gpt-6-astra` | high |
+| Routine coding | Codex spawn | latest available Sol | high |
+| Architecture, difficult diagnosis, security or concurrency | Codex spawn | latest available Astra | high |
 | Uncertain Laya result | OpenCode CLI | `opencode-go/deepseek-v4.1-flash` | No effort override |
 
 `status: selected` includes `spawn` fields for model, effort, agent type and a
-fresh context. The parent must use those fields, supply a complete work packet,
-wait for the result and validate it. User overrides and required fixed-role
+fresh context. For coding and complex work, the parent resolves the latest
+compatible family ID from the live listing, even if the cache is stale or
+the router reports `model_resolution_failed`. Follow the
+[dispatch instructions](subagent-instructions.md), supply a complete work
+packet, wait for the result and validate it. User overrides and required fixed-role
 plans take precedence; coding cannot go to a read-only Luna packet. Children
 must not route themselves again. Explicit spawn settings are supported by
 [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
@@ -65,9 +68,10 @@ are conservative heuristics, not calibrated accuracy guarantees.
 Current uncertainty handling is a user-configured fallback: only the combination
 `status: fallback` and `reason: uncertain` delegates the same bounded packet to
 OpenCode DeepSeek. It does not change the router's result into a selection or
-supply Codex spawn settings. Other fallback reasons, including disabled routing,
-truncation, malformed input, service failure and unavailable Codex models, remain
-in the parent. Explicit user choices, required fixed-role plans and
+supply Codex spawn settings. For `model_resolution_failed`, check the live
+listing as described above. For all remaining fallback reasons, including disabled
+routing, truncation, malformed input and service failure, continue in the parent.
+Explicit user choices, required fixed-role plans and
 higher-priority delegation restrictions still take precedence.
 
 Use a separate OpenCode CLI process with the exact model

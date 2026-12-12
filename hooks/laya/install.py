@@ -14,7 +14,7 @@ from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent
 REPOSITORY = SOURCE.parents[1]
-RUNTIME_FILES = ("hook.py", "server.py", "manage.ps1", "start-hook.ps1", "README.md", "route_subagent.py")
+RUNTIME_FILES = ("hook.py", "server.py", "manage.ps1", "start-hook.ps1", "README.md", "route_subagent.py", "model_families.py")
 
 
 def read_json(path):

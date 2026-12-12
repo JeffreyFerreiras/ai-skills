@@ -60,12 +60,15 @@ def turn_receipt(params):
     return {"request_id": 3, "params_sha256": hashlib.sha256(encoded).hexdigest()}
 
 
+def auth_file():
+    return Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "auth.json"
+
+
 def model_environment(profile):
     env = {key: value for key, value in os.environ.items()
            if not key.upper().startswith(("CODEX_", "MCP_", "OPENAI_"))}
     if not os.environ.get("AI_SKILLS_EVAL_WSL_CODEX"):
-        auth = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "auth.json"
-        shutil.copyfile(auth, profile / "auth.json")
+        shutil.copyfile(auth_file(), profile / "auth.json")
         env["CODEX_HOME"] = str(profile)
     return env
 
@@ -84,16 +87,43 @@ def launch(cwd):
                                        text=True, encoding="utf-8").strip()
 
     wrapper = Path(__file__).resolve().with_name("isolated-codex.sh")
-    auth = Path.home() / ".codex" / "auth.json"
     argv = ["wsl", "-d", "Ubuntu", "-u", "root", "--cd", "/tmp", "--exec",
             "unshare", "--mount", "--propagation", "private", "/bin/sh", "-c",
             wrapper.read_text(encoding="utf-8"), "isolated-codex",
-            wsl_path(binary), wsl_path(auth), "app-server", *OPTIONS]
+            wsl_path(binary), wsl_path(auth_file().resolve()), "app-server", *OPTIONS]
     return argv, "/root/adapter"
+
+
+def listed_models(request):
+    options = {}
+    cursor = None
+    seen = set()
+    while True:
+        page = request(2 + len(seen), "model/list", {"includeHidden": False, "cursor": cursor})
+        for row in page["data"]:
+            if not row.get("hidden"):
+                options[row["model"]] = tuple(item["reasoningEffort"] for item in row["supportedReasoningEfforts"])
+        cursor = page.get("nextCursor")
+        if not cursor:
+            return options
+        if cursor in seen:
+            raise RuntimeError("Repeated model catalog cursor")
+        seen.add(cursor)
+
+
+def executor_catalog():
+    """Use the isolated executor's listing without starting a thread or model turn."""
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        return _app_server(root, root / "catalog.jsonl")
 
 
 def run_model(cwd, config, instructions, prompt, trace, tools=(), call=None, schema=None):
     """Start a new process and ephemeral thread. Never pass a prior transcript."""
+    return _app_server(cwd, trace, config, instructions, prompt, tools, call, schema)
+
+
+def _app_server(cwd, trace, config=None, instructions=None, prompt=None, tools=(), call=None, schema=None):
     command, model_cwd = launch(cwd)
     with (TemporaryDirectory() as profile, trace.open("x", encoding="utf-8") as log,
           trace.with_suffix(".stderr").open("xb") as err):
@@ -153,6 +183,8 @@ def run_model(cwd, config, instructions, prompt, trace, tools=(), call=None, sch
                     "capabilities": {"experimentalApi": True},
                 })
                 send({"method": "initialized"})
+                if config is None:
+                    return listed_models(request)
                 thread = request(2, "thread/start", {
                     "cwd": model_cwd, "model": config["model"],
                     "allowProviderModelFallback": False, "approvalPolicy": "never",

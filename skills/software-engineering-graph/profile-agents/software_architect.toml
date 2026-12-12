@@ -1,6 +1,5 @@
 name = "software_architect"
-description = "Independent architecture reviewer for technical designs and material design changes."
-model = "gpt-6.1-sol"
+description = "Independent architecture reviewer for technical designs and material design changes. For standalone use, select the latest available Sol at xhigh."
 model_reasoning_effort = "xhigh"
 sandbox_mode = "read-only"
 developer_instructions = """

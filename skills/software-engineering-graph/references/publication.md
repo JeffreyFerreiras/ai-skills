@@ -8,7 +8,7 @@ The entry skill controls scope and authority.
 
 For every repository implementation intended for delivery, dispatch a fresh `Pull Request Engineer`
 using the approved host publication assignment after all gates and before successful closure.
-Current catalogs recommend the host's helper model/effort (GPT-6.1 Sol/low on Codex), but the human may select a supported
+Current catalogs recommend the host's helper model/effort (latest available Sol/low on Codex), but the human may select a supported
 alternative through `model_overrides.publication_assignment` before initialization and approval.
 Historical plans retain their exact publication assignment. Never silently replace it with a new default.
 Every GPT-5.6 variant is retired for new publication-agent launches, including historical assignments.

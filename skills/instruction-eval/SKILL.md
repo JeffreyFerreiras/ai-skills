@@ -25,7 +25,18 @@ pair `.cursor/rules/review.mdc` with `--case clean-code-review` for a C#
 review (.NET 10 and the sibling review skill), or use `skills/baseline`
 for Git cleanup. For other tasks, use a [trusted adapter](references/cases.md).
 
-Inspect `registration.json` before running. Check the prompt, criteria
+Registration selects the newest visible Sol solver and Astra judge supporting
+low effort from the Codex model catalog (`$CODEX_HOME/models_cache.json`,
+defaulting to `~/.codex/models_cache.json`). Refresh Codex before registering
+if the catalog is missing or stale. With `AI_SKILLS_EVAL_WSL_CODEX` set,
+registration queries the isolated WSL app server's model list instead.
+Run and replay check `registration.json`
+against `registration.sha256` and keep the registered IDs.
+
+Before starting a new native run, compare both IDs in `registration.json`
+with the newest compatible versions listed by the execution host. If they
+differ, refresh the catalog and register in a new directory. Preserve the
+original registration for replay. Check the prompt, criteria
 and proposed cut for leaks or mismatched assumptions. Full and withheld trials
 share the catalog entry. File text includes rule headers. Skill metadata stays
 fixed while the body varies. Add `--trimmed PATH` for a shorter alternative.

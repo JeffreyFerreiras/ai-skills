@@ -5,6 +5,7 @@ from graph_engine.execution import (
     CLASS_ASSIGNMENTS, SIZE_ASSIGNMENTS, assignment_for, build_execution_plan,
     reconstruct_execution_plan, validate_model_assignment, validate_new_plan_assignment,
 )
+from unittest.mock import patch
 from graph_engine.hosts import (
     CURRENT_CATALOG_REVISIONS, DEFAULT_HOST, dispatch_weight_for, known_hosts,
     resolve_assignment, supported_dispatch_weights, selected_dispatch_model, MUSE_MODEL,
@@ -322,8 +323,8 @@ class PlannerUnitTests(TaskCase):
 
     def test_current_recommendations_and_available_alternatives(self):
         expected = {
-            "codex-astra": ("gpt-6-astra", "gpt-6.1-sol"),
-            "codex": ("gpt-6.1-sol", "gpt-6.1-sol"),
+            "codex-astra": ("gpt-6.3-astra", "gpt-6.2-sol"),
+            "codex": ("gpt-6.2-sol", "gpt-6.2-sol"),
             "claude": ("claude-opus-5-5", "claude-sonnet-5-5"),
             "cursor": ("grok-4.7", "gemini-3.8-flash"),
         }
@@ -344,7 +345,7 @@ class PlannerUnitTests(TaskCase):
             self.assertEqual(plan["publication_assignment"]["reasoning_effort"], helper_effort)
             if host in {"codex", "codex-astra"}:
                 self.assertEqual(plan["economy_fanout_option"], {
-                    "model": "gpt-6.1-sol", "reasoning_effort": "low",
+                    "model": "gpt-6.2-sol", "reasoning_effort": "low",
                 })
                 self.assertEqual(plan["external_economy_option"], {
                     "model": MUSE_MODEL, "reasoning_effort": "xhigh", "dispatch_runtime": "opencode-cli",
@@ -363,6 +364,7 @@ class PlannerUnitTests(TaskCase):
             self.assertFalse(any(row["model"].startswith("gpt-5.6-") for row in plan["assignments"]))
         self.assertIn("gpt-6-sol", build_execution_plan("RUN-1", self.task_v2())["model_options"])
         self.assertIn("gpt-6.1-sol", build_execution_plan("RUN-1", self.task_v2())["model_options"])
+        self.assertIn("gpt-6.2-sol", build_execution_plan("RUN-1", self.task_v2())["model_options"])
 
     def test_muse_rejects_unavailable_effort_host_and_supervisor(self):
         for host, node, effort, error in (
@@ -465,7 +467,7 @@ class PlannerUnitTests(TaskCase):
                 )
             }
             plan = build_execution_plan("RUN-1", task, host=host)
-            self.assertEqual(plan["economy_fanout_option"], pair)
+            self.assertEqual(plan["economy_fanout_option"], {"model": "gpt-6.2-sol", "reasoning_effort": "low"})
             for key in ("impact_mapper", "design_research_architecture", "design_research_validation"):
                 assignment = assignment_for(plan, key)
                 self.assertEqual((assignment["model"], assignment["reasoning_effort"]),
@@ -596,12 +598,12 @@ class PlannerUnitTests(TaskCase):
             plan = build_execution_plan("RUN-1", self.task(), size)
             self.assertEqual(plan, build_execution_plan("RUN-1", self.task(), size, host="codex"))
             self.assertEqual(plan["host"], "codex")
-            self.assertEqual(plan["catalog_revision"], 12)
+            self.assertEqual(plan["catalog_revision"], 13)
             for row in plan["assignments"]:
                 if row["role"] == "supervisor":
                     self.assertEqual((row["model"], row["reasoning_effort"]), ("primary-thread", "inherited"))
                     continue
-                expected = MUSE_MODEL if row["node_key"] in muse_nodes else "gpt-6.1-sol"
+                expected = MUSE_MODEL if row["node_key"] in muse_nodes else "gpt-6.2-sol"
                 self.assertEqual((row["model"], row["reasoning_effort"], row["dispatch_model"]),
                                  (expected, "xhigh", expected), row["node_key"])
                 if expected == MUSE_MODEL:
@@ -609,12 +611,41 @@ class PlannerUnitTests(TaskCase):
                 else:
                     self.assertNotIn("dispatch_runtime", row)
             self.assertEqual(plan["supervisor_recommendation"], {
-                "model": "gpt-6.1-sol", "reasoning_effort": "xhigh", "dispatch_model": "gpt-6.1-sol",
+                "model": "gpt-6.2-sol", "reasoning_effort": "xhigh", "dispatch_model": "gpt-6.2-sol",
             })
             self.assertEqual(plan["simplification_assignment"]["reasoning_effort"], "xhigh")
             self.assertEqual(plan["publication_assignment"]["reasoning_effort"], "low")
-            self.assertEqual(plan["helper_recommendation"], {"model": "gpt-6.1-sol", "reasoning_effort": "low"})
+            self.assertEqual(plan["helper_recommendation"], {"model": "gpt-6.2-sol", "reasoning_effort": "low"})
             self.assertEqual(plan, reconstruct_execution_plan("RUN-1", self.task(), plan, size))
+
+    def test_new_plans_follow_the_host_but_replay_uses_the_approved_catalog(self):
+        task = self.task_v2()
+        options = {"gpt-7.2-sol": ("low", "xhigh"), "gpt-7.10-sol": ("xhigh",),
+                   "gpt-8-astra": ("high", "medium"), "gpt-7.1-sol": ("xhigh",)}
+        with patch("graph_engine.hosts.native_catalog", return_value=options):
+            plan = build_execution_plan("RUN-1", task)
+            astra = build_execution_plan("RUN-1", task, host="codex-astra")
+            self.assertEqual("gpt-7.10-sol", assignment_for(plan, "tech_lead")["model"])
+            self.assertEqual("gpt-7.2-sol", plan["helper_recommendation"]["model"])
+            self.assertEqual("gpt-8-astra", assignment_for(astra, "tech_lead")["model"])
+        with patch("graph_engine.hosts.native_catalog", side_effect=AssertionError("cache lookup")):
+            for saved in (plan, astra):
+                self.assertEqual(saved, reconstruct_execution_plan("RUN-1", task, saved))
+            old = reconstruct_execution_plan("RUN-1", task, {"host": "codex", "catalog_revision": 12})
+            self.assertEqual("gpt-6.1-sol", old["supervisor_recommendation"]["model"])
+
+    def test_no_optional_sol_suggestion_when_only_explicit_assignments_are_available(self):
+        task = self.task_v2()
+        task["model_overrides"] = {
+            key: {"model": "gpt-8-astra", "reasoning_effort": "medium"}
+            for key in ("impact_mapper", "design_research_architecture", "design_research_validation",
+                        "code_reviewer_naming", "publication_assignment")
+        }
+        with patch("graph_engine.hosts.native_catalog", return_value={"gpt-8-astra": ("medium", "high")}):
+            plan = build_execution_plan("RUN-1", task, host="codex-astra")
+        self.assertNotIn("helper_recommendation", plan)
+        self.assertNotIn("economy_fanout_option", plan)
+        self.assertEqual(plan, reconstruct_execution_plan("RUN-1", task, plan))
 
     def test_current_codex_catalog_selects_native_62_exactly(self):
         for model in ("gpt-6.2-sol", "gpt-6.2-astra"):
@@ -633,9 +664,9 @@ class PlannerUnitTests(TaskCase):
                     with self.assertRaisesRegex(ValueError, "MODEL_ASSIGNMENT_INVALID"):
                         reconstruct_execution_plan("RUN-1", task, {"host": "codex", "catalog_revision": 11})
 
-    def test_documented_gpt62_routing_binds_pairs_by_role_difficulty(self):
+    def test_documented_family_routing_binds_pairs_by_role_difficulty(self):
         catalog = Path(__file__).resolve().parents[1] / "references" / "model-catalogs.md"
-        section = catalog.read_text(encoding="utf-8").split("## GPT-6.2 routing preset\n", 1)[1]
+        section = catalog.read_text(encoding="utf-8").split("## Native family routing preset\n", 1)[1]
         section = section.split("\n## ", 1)[0]
         documented_pairs = {}
         for line in section.splitlines():
@@ -659,7 +690,7 @@ class PlannerUnitTests(TaskCase):
         })
         self.assertEqual(set(documented_pairs), operational_keys)
 
-        sol, astra = "gpt-6.2-sol", "gpt-6.2-astra"
+        sol, astra = "Sol", "Astra"
         specialists = {
             "security_reviewer", "release_operations_reviewer",
             "audio_realtime_specialist", "ios_platform_specialist",
@@ -697,6 +728,7 @@ class PlannerUnitTests(TaskCase):
                 for key in sorted(roles):
                     routine, demanding = documented_pairs[key]
                     model, effort = demanding if key in demanding_roles else routine
+                    model = {"Sol": "gpt-6.2-sol", "Astra": "gpt-6.3-astra"}[model]
                     task["model_overrides"][key] = {"model": model, "reasoning_effort": effort}
                 plan = build_execution_plan("RUN-1", task)
                 self.assertEqual(plan["size"], size)
@@ -769,14 +801,14 @@ class PlannerUnitTests(TaskCase):
         plan = build_execution_plan("RUN-1", self.task(), "medium", host="codex-astra")
         self.assertEqual(plan["host"], "codex-astra")
         by_key = {item["node_key"]: item for item in plan["assignments"]}
-        self.assertEqual(plan["catalog_revision"], 10)
-        self.assertEqual(by_key["tech_lead"]["model"], "gpt-6-astra")
+        self.assertEqual(plan["catalog_revision"], 13)
+        self.assertEqual(by_key["tech_lead"]["model"], "gpt-6.3-astra")
         self.assertEqual(by_key["tech_lead"]["reasoning_effort"], "medium")
-        self.assertEqual(by_key["tech_lead"]["dispatch_model"], "gpt-6-astra")
-        self.assertEqual(by_key["impact_mapper"]["model"], "gpt-6.1-sol")
+        self.assertEqual(by_key["tech_lead"]["dispatch_model"], "gpt-6.3-astra")
+        self.assertEqual(by_key["impact_mapper"]["model"], "gpt-6.2-sol")
         self.assertEqual(by_key["impact_mapper"]["reasoning_effort"], "low")
-        self.assertEqual(plan["supervisor_recommendation"]["model"], "gpt-6-astra")
-        self.assertEqual(plan["publication_assignment"]["model"], "gpt-6.1-sol")
+        self.assertEqual(plan["supervisor_recommendation"]["model"], "gpt-6.3-astra")
+        self.assertEqual(plan["publication_assignment"]["model"], "gpt-6.2-sol")
         self.assertEqual(plan["publication_assignment"]["reasoning_effort"], "low")
 
     def test_every_host_can_expand_the_class_matrix(self):
@@ -993,13 +1025,12 @@ class PlannerUnitTests(TaskCase):
             lines = (profile_root / (profile_name + ".toml")).read_text(encoding="utf-8").splitlines()
             effort_line = next(line for line in lines if line.startswith("model_reasoning_effort = "))
             effort = effort_line.split('"', 2)[1]
-            model_line = next(line for line in lines if line.startswith("model = "))
+            self.assertFalse(any(line.startswith("model = ") for line in lines))
+            self.assertIn("latest available Sol", "\n".join(lines))
             if assignments[assignment_role].get("dispatch_runtime") == "opencode-cli":
                 # Native TOMLs cannot launch an external model. Their pins are not fallbacks.
                 self.assertIn("Codex graph revision 11 uses Muse through OpenCode CLI.", "\n".join(lines))
-                self.assertEqual(model_line.split('"', 2)[1], "gpt-6.1-sol")
                 continue
-            self.assertEqual(model_line.split('"', 2)[1], assignments[assignment_role]["model"], profile_name)
             self.assertEqual(effort, assignments[assignment_role]["reasoning_effort"], profile_name)
 
     def test_delivery_only_plan_uses_route_aware_dispatch_metadata(self):
