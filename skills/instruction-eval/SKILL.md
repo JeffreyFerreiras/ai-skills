@@ -1,0 +1,42 @@
+---
+name: instruction-eval
+description: Measure how AI-facing prose changes task outcomes. Use for blinded ablations of AGENTS.md, Cursor rules, skills, prompts or other instruction files, including discovery checks and offline replay.
+---
+
+# Instruction Eval
+
+Choose one instruction source and a task where following it could change a
+measurable outcome. Pair any UTF-8 file with a case. For a skill directory
+or its `SKILL.md`, the case defaults to the directory name.
+
+From the repo root, set `OUT` to a new private directory outside the target.
+Use Python 3.12+, PyYAML and Git. Live trials require an authenticated Codex
+app-server. For an installed copy, locate the script relative to this skill.
+
+```sh
+runner=skills/instruction-eval/scripts/evaluate.py
+python -B "$runner" register AGENTS.md "$OUT" --case baseline
+python -B "$runner" run AGENTS.md "$OUT" --case baseline --jobs 3
+python -B "$runner" replay AGENTS.md "$OUT" --case baseline
+```
+
+Use the same target, case and candidate in all three modes. For example,
+pair `.cursor/rules/review.mdc` with `--case clean-code-review` for a C#
+review (.NET 10 and the sibling review skill), or use `skills/baseline`
+for Git cleanup. For other tasks, use a [trusted adapter](references/cases.md).
+
+Inspect `registration.json` before running. Check the prompt, criteria
+and proposed cut for leaks or mismatched assumptions. Full and withheld trials
+share the catalog entry. File text includes rule headers. Skill metadata stays
+fixed while the body varies. Add `--trimmed PATH` for a shorter alternative.
+Bundled skills have default cuts.
+
+Each scored condition uses three fresh solvers and three independent judges.
+Three more solvers can request the text on demand. These unscored trials
+measure opens through the supplied tool. They cannot establish whether a
+host would load the file automatically.
+
+Replay rebuilds fixtures and verifies traces and scores offline. Keep raw
+traces private and use a fresh directory after interruption. Report all
+scores, safety failures, input costs and discovery opens. Limit conclusions
+to the tested task. Check holdouts before proposing edits to the source.

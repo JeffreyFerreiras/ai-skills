@@ -1,0 +1,4 @@
+interface:
+  display_name: "Instruction Eval"
+  short_description: "Test how AI instructions affect a real task"
+  default_prompt: "Use $instruction-eval to compare task outcomes with and without an instruction file, rule or skill."

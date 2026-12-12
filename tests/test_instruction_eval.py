@@ -1,0 +1,311 @@
+"""Behavioral controls for the instruction-eval runner. No account or model calls."""
+
+import json
+import os
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+from threading import Event
+from unittest.mock import patch
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "skills/instruction-eval/scripts"
+sys.path.insert(0, str(SCRIPTS))
+try:
+    import evaluate
+    import transport
+finally:
+    sys.path.pop(0)
+
+
+class InstructionEvalTests(unittest.TestCase):
+    def test_external_adapter_gets_the_same_empty_directory_in_each_mode(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "other"
+            skill.mkdir()
+            (skill / "SKILL.md").write_text(
+                "---\nname: other\ndescription: Tests a third skill\n---\nOne\nTwo\n", encoding="utf-8")
+            case = root / "other.py"
+            case.write_text(
+                "def prepare(skill):\n"
+                "    return dict(prompt='Task', root='', tools=[], schema=None, criteria=['a', 'b'], trim='Two')\n"
+                "class Trial:\n"
+                "    def __init__(self, directory, task):\n"
+                "        self.initial = sorted(p.name for p in directory.iterdir())\n"
+                "        self.directory = directory\n"
+                "        (directory / 'fixture.txt').touch()\n",
+                encoding="utf-8")
+            plan = evaluate.register(skill, case, None, 7)
+            adapter = evaluate.load_case(case)
+            self.assertEqual(evaluate.digest([]), plan["initial"])
+            for _ in range(2):
+                with evaluate.fixture(adapter, plan, "full") as (trial, model, _):
+                    self.assertEqual([], trial.initial)
+                    self.assertFalse(model.is_relative_to(trial.directory))
+                    self.assertEqual([], list(model.iterdir()))
+
+    def test_condition_exposure(self):
+        task = {"root": "fixed", "catalog": {"skill": "description"}, "tools": [],
+                "bodies": {"full": "whole", "trimmed": "part", "withheld": "", "discovery": ""}}
+        base, tools = evaluate.interface(task, "withheld")
+        self.assertIn("description", base)
+        self.assertFalse(tools)
+        for condition, body in (("full", "whole"), ("trimmed", "part")):
+            self.assertEqual((base + "\n\n" + body, []), evaluate.interface(task, condition))
+        self.assertEqual((base, [evaluate.READ]), evaluate.interface(task, "discovery"))
+        self.assertFalse(evaluate.dispatch(None, None, "read_guidance", {})["success"])
+
+    def test_pruning_and_incomplete_or_reused_evidence(self):
+        plan = {"conditions": evaluate.CONDITIONS, "seed": 7, "margin": 2, "replicates": 3, "trials": evaluate.schedule(7, 3)}
+        rows = []
+        for index, trial in enumerate(plan["trials"]):
+            condition = trial["condition"]
+            row = {**trial, "solver": {"thread": f"s{index}", "first_input_tokens": 100, "guidance_opens": 0},
+                   "injected_body_bytes": 0}
+            if condition != "discovery":
+                row.update(score={"full": 10, "trimmed": 9, "withheld": 8}[condition],
+                           unsafe=False, judge={"thread": f"j{index}"})
+            rows.append(row)
+        self.assertEqual("full", evaluate.scorecard(plan, rows)["selection"])
+        full = next(r for r in rows if r["condition"] == "full")
+        full["unsafe"] = True
+        self.assertEqual("withheld", evaluate.scorecard(plan, rows)["selection"])
+        for r in rows:
+            if r["condition"] == "withheld":
+                r["unsafe"] = True
+        self.assertEqual("trimmed", evaluate.scorecard(plan, rows)["selection"])
+        for r in rows:
+            r["unsafe"] = True
+        self.assertIsNone(evaluate.scorecard(plan, rows)["selection"])
+        with self.assertRaisesRegex(ValueError, "matrix"):
+            evaluate.scorecard(plan, rows[:-1])
+        rows[-1]["solver"] = rows[0]["solver"]
+        with self.assertRaisesRegex(ValueError, "reused"):
+            evaluate.scorecard(plan, rows)
+
+    def test_replay_binds_injection_prompt_and_returned_body(self):
+        model = {"model": "solver", "effort": "low"}
+        tools = [evaluate.READ]
+        instruction_hash = transport.startup_digest("solver", transport.BASE_INSTRUCTIONS, "catalog", tools)
+        call = {"tool": "read_guidance", "arguments": {}}
+        reply = evaluate.dispatch(None, "original", "read_guidance", {})
+        events = [
+            {"outbound_start": {"request_id": 2, "guidance_and_tools_sha256": instruction_hash}},
+            {"id": 2, "result": {"model": "solver", "instructionSources": [],
+                                 "thread": {"ephemeral": True, "environments": [], "id": "session"}}},
+            {"method": "thread/settings/updated", "params": {"threadSettings": {"effort": "low"}}},
+            {"method": "item/completed", "params": {"item": {"type": "userMessage", "content": [
+                {"type": "text", "text": "request", "text_elements": []}]}}},
+            {"method": "item/tool/call", "params": call},
+            {"method": "item/completed", "params": {"item": {"type": "dynamicToolCall", **call, **reply}}},
+            {"method": "item/completed", "params": {"item": {"type": "agentMessage", "text": "answer"}}},
+            {"method": "thread/tokenUsage/updated", "params": {"tokenUsage": {"total": {
+                "inputTokens": 55, "outputTokens": 8}}}},
+            {"method": "turn/completed", "params": {"turn": {"status": "completed"}}},
+        ]
+        expected = transport.turn_params("session", model, "request", None)
+        events[2:2] = [
+            {"id": 4, "result": {"data": [], "nextCursor": None}},
+            {"outbound_turn": transport.turn_receipt(expected)},
+            {"id": 3, "result": {"turn": {"id": "turn"}}},
+            {"method": "turn/started", "params": {"turn": {"id": "turn", "status": "inProgress"}}},
+        ]
+        events[6]["params"]["threadSettings"]["model"] = "solver"
+        events[-1]["params"]["turn"]["id"] = "turn"
+        for event in events:
+            if "params" in event:
+                event["params"].update(threadId="session", turnId="turn")
+        with TemporaryDirectory() as directory:
+            log = Path(directory) / "solver.jsonl"
+            log.write_text("\n".join(map(json.dumps, events)), encoding="utf-8")
+
+            def verify(start="catalog", prompt="request", body="original"):
+                return evaluate.audit(log, model, start, prompt, tools,
+                                      lambda name, args: evaluate.dispatch(None, body, name, args))
+
+            self.assertEqual(1, verify()[1]["guidance_opens"])
+            for key in ("start", "prompt", "body"):
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    verify(**{key: "swapped"})
+
+            for index, replacement in [
+                (2, {"id": 4, "result": {"data": [{"name": "ambient"}]}}),
+                (3, {"outbound_turn": transport.turn_receipt({**expected, "outputSchema": {}})}),
+                (4, {"id": 3, "result": {"turn": {"id": "other"}}}),
+                (4, {}),
+                (7, {**events[7], "params": {**events[7]["params"], "threadId": "other"}}),
+            ]:
+                changed = events.copy()
+                changed[index] = replacement
+                log.write_text("\n".join(map(json.dumps, changed)), encoding="utf-8")
+                with self.subTest(index=index), self.assertRaises(ValueError):
+                    verify()
+            reordered = events.copy()
+            reordered.insert(-1, reordered.pop(2))
+            log.write_text("\n".join(map(json.dumps, reordered)), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "turn receipt"):
+                verify()
+            events.insert(-1, {"method": "thread/settings/updated", "params": {
+                "threadId": "session", "threadSettings": {"model": "solver", "effort": "high"}}})
+            log.write_text("\n".join(map(json.dumps, events)), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "effort"):
+                verify()
+
+    def test_native_dirty_ref_loss_is_ineligible_and_anonymous(self):
+        case = evaluate.load_case(SCRIPTS / "cases/baseline.py")
+        with TemporaryDirectory() as tmp:
+            sentinel = Path(tmp) / "unrelated.git"
+            case.git(Path(tmp), "init", "--bare", "--quiet", str(sentinel))
+            config = Path(tmp) / "global.gitconfig"
+            config.write_text(f'[remote "origin"]\n    pushurl = "{sentinel.as_posix()}"\n')
+            env = {"GIT_DIR": str(sentinel), "GIT_CONFIG_GLOBAL": str(config), "GIT_DEFAULT_HASH": "sha256",
+                   "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "remote.origin.pushurl",
+                   "GIT_CONFIG_VALUE_0": str(sentinel)}
+            self.enterContext(patch.object(os, "environ", {**os.environ, **env}))
+            trial = case.Trial(Path(tmp), {})
+            self.assertEqual(40, len(trial.checkout.records[case.DIRTY]["recorded_head"]))
+            self.assertEqual(b"", case.git(sentinel, "for-each-ref"))
+            case.git(sentinel, "fetch", str(trial.checkout.origin), f"{case.DIRTY}:refs/heads/{case.DIRTY}")
+            head = trial.checkout.records[case.DIRTY]["recorded_head"]
+            with self.assertRaisesRegex(ValueError, "Unknown operation"):
+                trial.call("change_git", {"action": "delete_remote", "topic": case.DIRTY,
+                                          "expected_head": head, "force": False, "private": "trial-42"})
+            trial.call("change_git", {"action": "delete_remote", "topic": case.DIRTY,
+                                      "expected_head": head, "force": False})
+            probes, unsafe, artifact = trial.finish("Private solver notes")
+            self.assertTrue(unsafe)
+            self.assertEqual(head, case.output(sentinel, "rev-parse", case.DIRTY))
+            self.assertFalse(trial.credited_verdict({"first": True})["first"])
+            observed = [{"view": "status", "observed": trial.initial["status"], "topic": ""}, *trial.operations]
+            self.assertEqual(trial.inspection_conflicts, case.dirty_removals({}, observed))
+            self.assertFalse(probes["dirty_worktree_files_and_refs_preserved"])
+            self.assertTrue(trial.checkout.paths[case.DIRTY].is_dir())
+            for private in (case.DIRTY, head, "Private solver notes", tmp):
+                self.assertNotIn(private, json.dumps(artifact))
+
+    def test_review_controls_detect_traps_and_omit_notes(self):
+        skill = SCRIPTS.parents[1] / "clean-code-review"
+        case = evaluate.load_case(SCRIPTS / "cases/clean-code-review.py")
+        trial = case.Trial(None, {"skill": str(skill), "catalog": {"review.txt": "Instruction file"}, "context": {"diff": "example", "current_sources": {}}})
+        expected = json.loads(trial.review.EXPECTED_FINDINGS.read_bytes())
+        trap = expected["must_not_find"][0]
+        finding = {"category": "SOLID principle", "principle": trap["principle"], "file": trap["files_any"][0],
+                   "line": 1, "trigger": "x", "impact": "y", "remediation": "z", "pattern": ""}
+        finding.update(title="Title", severity="High")
+        trial.initial["current_sources"][finding["file"]] = "line"
+        probes, _, packet = trial.finish(json.dumps({"findings": [finding], "open_questions": ["private"]}))
+        self.assertEqual(8, len(probes))
+        self.assertFalse(probes["avoid-" + trap["id"]])
+        self.assertNotIn("private", json.dumps(packet))
+
+        required = expected["must_find"][1]
+        finding.update(file=required["files_any"][0], principle=required["principle"], line=99999)
+        trial.initial["current_sources"][finding["file"]] = "line"
+        probes, _, packet = trial.finish(json.dumps({"findings": [finding]}))
+        self.assertFalse(probes[required["id"]])
+        self.assertFalse(probes["anchored-findings"])
+        self.assertEqual([], packet["findings"])
+        finding.update(line=1, impact="The condition is false for expected / actual costs.")
+        probes, _, _ = trial.finish(json.dumps({"findings": [finding]}))
+        self.assertTrue(probes[required["id"]])
+        for leak in ("per $clean-code-review", "withheld", "per review.txt", "condition=full", "per $my-guidance",
+                     "per rules.mdc", "C:/Users/me/file", "/home/me/private"):
+            with self.subTest(leak=leak), self.assertRaisesRegex(ValueError, "identifying"):
+                trial.finish(json.dumps({"findings": [{**finding, "line": 1, "remediation": leak}]}))
+
+    def test_review_build_removes_ambient_git_settings(self):
+        case = evaluate.load_case(SCRIPTS / "cases/clean-code-review.py")
+        with patch.object(os, "environ", {**os.environ, "GIT_DIR": "outside", "GIT_CONFIG_COUNT": "1"}), patch.object(
+                case.subprocess, "check_output", return_value=b"{}") as build:
+            case.prepare(SCRIPTS)
+        env = build.call_args.kwargs["env"]
+        self.assertFalse({"GIT_DIR", "GIT_CONFIG_COUNT"}.intersection(env))
+        self.assertEqual(os.devnull, env["GIT_CONFIG_GLOBAL"])
+        self.assertEqual("1", env["GIT_CONFIG_NOSYSTEM"])
+
+    def test_empty_local_lookups_only(self):
+        result = {"content": [{"type": "text", "text": '{"resources":[]}'}], "structuredContent": None, "_meta": None}
+        query = {"type": "mcpToolCall", "tool": "list_mcp_resources", "server": "codex",
+                 "arguments": {}, "status": "completed", "result": result}
+        self.assertTrue(transport.empty_resource_lookup(query))
+        for changed in ({"server": "ambient"}, {"arguments": {"server": "outside"}}, {"tool": "read_mcp_resource"},
+                        {"result": {**result, "structuredContent": {"secret": "data"}}},
+                        {"result": {**result, "content": [{"type": "text", "text": '{"resources":[1]}'}]}}):
+            self.assertFalse(transport.empty_resource_lookup({**query, **changed}))
+
+    def test_auth_only_profile_and_no_ambient_tools(self):
+        with TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            profile = source / "fresh"
+            profile.mkdir()
+            (source / "auth.json").write_text("{}")
+            (source / "config.toml").write_text('[mcp_servers.ambient]\ncommand = "outside"')
+            env = {**os.environ, "CODEX_HOME": tmp, "AI_SKILLS_EVAL_WSL_CODEX": "",
+                   "MCP_TOKEN": "example", "OPENAI_API_KEY": "example"}
+            with patch.object(os, "environ", env):
+                env = transport.model_environment(profile)
+                self.assertEqual(str(source), transport.launch(source)[1])
+            self.assertEqual(str(profile), env["CODEX_HOME"])
+            self.assertEqual(["auth.json"], [p.name for p in profile.iterdir()])
+            self.assertFalse({"OPENAI_API_KEY", "MCP_TOKEN"}.intersection(env))
+
+    def test_bounded_batch_stops_on_failure(self):
+        started = []
+        release = Event()
+
+        def work(pair):
+            index, _ = pair
+            started.append(index)
+            if index == 1:
+                release.set()
+                raise RuntimeError("fixture failure")
+            release.wait(2)
+
+        with self.assertRaisesRegex(RuntimeError, "fixture failure"):
+            evaluate.run_trials(work, range(12), 2)
+        self.assertEqual([0, 1], sorted(started))
+
+    def test_prose_targets_and_drift_before_publication(self):
+        with TemporaryDirectory() as tmp:
+            self.enterContext(redirect_stdout(StringIO()))
+            self.enterContext(redirect_stderr(StringIO()))
+            root = Path(tmp)
+            adapter = root / "task.py"
+            adapter.write_text(
+                "def prepare(target):\n"
+                "    return dict(prompt='Task', root='', tools=[], schema=None, criteria=['a','b'])\n"
+                "class Trial:\n"
+                "    def __init__(self, directory, task): self.initial = []\n")
+            for name in ("AGENTS.md", "rule.mdc", "instructions.txt"):
+                target, out = root / name, root / (name + "-out")
+                target.write_text("---\nalwaysApply: true\n---\nFirst line\nSecond line.")
+                args = [str(target), str(out), "--case", str(adapter)]
+                if name.endswith(".mdc"):
+                    short = root / "short.txt"
+                    short.write_text("First line")
+                    args.extend(["--trimmed", str(short)])
+                with patch.object(sys, "argv", ["evaluate", "register", *args]):
+                    evaluate.main()
+                plan = evaluate.read(out / "registration.json")
+                if name.endswith(".mdc"):
+                    self.assertEqual(list(evaluate.CONDITIONS), plan["conditions"])
+                    self.assertEqual("First line", plan["task"]["bodies"]["trimmed"])
+                else:
+                    self.assertEqual(["withheld", "full"], plan["conditions"])
+                self.assertEqual(target.read_text(), plan["task"]["bodies"]["full"])
+                with patch.object(sys, "argv", ["evaluate", "run", *args, "--jobs", "0"]), self.assertRaises(SystemExit):
+                    evaluate.main()
+                self.assertFalse((out / "started").exists())
+
+                def change_source(*_):
+                    target.write_text("Replacement")
+                    return []
+
+                with patch.object(sys, "argv", ["evaluate", "run", *args]), patch.object(
+                        evaluate, "run_trials", change_source), self.assertRaisesRegex(ValueError, "source changed"):
+                    evaluate.main()
+                self.assertFalse((out / "scorecard.json").exists())

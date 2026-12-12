@@ -100,6 +100,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [grilling](skills/grilling/SKILL.md) | Stress-test decisions through a focused interview |
 | [how](skills/how/SKILL.md) | Explain how code works and where responsibilities belong |
 | [independent-reviewer](skills/independent-reviewer/SKILL.md) | Request a fresh, read-only subagent review |
+| [instruction-eval](skills/instruction-eval/SKILL.md) | Test how AI instructions affect a real task |
 | [leetcode](skills/leetcode/SKILL.md) | Solve and review coding interview problems |
 | [little-helper](skills/little-helper/SKILL.md) | Free OpenCode first, then MiniMax M4 or GLM-5.4 |
 | [mcp-builder](skills/mcp-builder/SKILL.md) | Build MCP servers for APIs and services |
