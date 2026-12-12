@@ -35,6 +35,6 @@ Verdict: PENDING. Fill after production.
 
 ## Still pending
 
-Actual playback. Actual timecodes. Actual file hashes.
+Timed visual inspection, applicable listening and sync checks. Actual file hashes.
 Independent visual verdict. Independent logical verdict.
 Final `media-check` result. No review or render receipt is recorded here.

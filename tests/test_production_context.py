@@ -633,6 +633,48 @@ class ProductionContextTests(unittest.TestCase):
                 resumed = context.aggregate_reviews(current, gate, packets, results, budget, prior)
                 self.assertEqual("APPROVE" if next_allowance == 2 else "POLISH", resumed["decision"])
 
+    def test_playback_only_block_reopens_review_without_approval_or_budget_reset(self):
+        record = copy.deepcopy(self.record)
+        record["stage_kind"] = context.PREVIEW_STAGE_KIND
+        record["gates"][0]["round_policy"] = "local_visual_polish"
+        initial = {**self.previous_budget, "policy_limit": 7, "allowance_limit": 7}
+        record["gates"][0]["budget_checkpoint"] = self.save(initial)
+        first = context.validate_context(record, self.root)
+        gate, reserved = self.runtime(first)
+        reserved.update(policy_limit=7, allowance_limit=7)
+        packets, results = self.reviews(first, gate)
+        results[0].update(decision="BLOCK", findings=[{
+            "id": "AV-01", "criterion_id": "C1", "scope_id": "speech", "locator": "sample",
+            "issue": "No simultaneous player", "effect": "Old requirement unmet", "repair": "Review separately"}])
+        blocked = context.aggregate_reviews(first, gate, packets, results, reserved, initial)
+        self.assertEqual("BLOCK", blocked["decision"])
+        receipt = self.save(blocked)
+        assessment = {"schema_version": 1, "blocked_review": receipt, "finding_id": "technical:AV-01",
+                      "sole_blocker": "continuous_1x_picture_and_sound", "evidence": [self.save(r) for r in results]}
+        prior = {**reserved, "prior_round_reviews": [receipt], "playback_reassessment": self.save(assessment)}
+        record["gates"][0]["budget_checkpoint"] = self.save(prior)
+        for role in record["gates"][0]["required"]:
+            role["reviewer_id"] += "-fresh"
+        current = context.validate_context(record, self.root)
+        gate, second = self.runtime(current, reservation="round2")
+        budget = {**prior, "sequence": 2, "spent_rounds": 2,
+                  "reservations": [*prior["reservations"], {**second["reservations"][0], "round": 2}]}
+        self.error("ROUND_REVIEW", context.check_budget, current, gate, budget, prior)
+        gate["prior_findings"] = ["technical:AV-01"]
+        other_block = self.save({**results[1], "decision": "BLOCK"})
+        for invalid in ({"sole_blocker": "sync defect"}, {"evidence": []}, {"finding_id": "other"},
+                        {"evidence": [assessment["evidence"][0], other_block]},
+                        {"blocked_review": self.save({"unrelated": True})}):
+            ref = self.save({**assessment, **invalid})
+            self.error("ROUND_REVIEW", context.check_budget, current, gate,
+                       {**budget, "playback_reassessment": ref}, {**prior, "playback_reassessment": ref})
+        packets, results = self.reviews(current, gate)
+        pending = context.aggregate_reviews(current, gate, packets, results, budget, prior)
+        self.assertEqual("REVISE", pending["decision"])
+        results[0]["dispositions"] = {"technical:AV-01": "resolved"}
+        resumed = context.aggregate_reviews(current, gate, packets, results, budget, prior)
+        self.assertEqual(("POLISH", 2), (resumed["decision"], resumed["spent_rounds"]))
+
     def test_no_round_four_after_unresolved_third_round(self):
         prior = copy.deepcopy(self.previous_budget)
         prior.update(sequence=2, spent_rounds=2, reservations=[

@@ -197,7 +197,7 @@ Give each reviewer the exact file and its evidence under `evidence.excerpts`.
 Key the verdict file by excerpt ID, with each clip's role verdicts citing its
 own candidate digest. Keep Visual QC distinct from technical and editorial reviewers
 across the sample round. Record the technical, composition, editorial and
-normal-speed playback verdicts for each file. Listen wherever the brief
+independent [media coverage](#media-coverage) verdicts for each file. Listen wherever the brief
 requires sound and complete each clip's applicable technical checks.
 The opening clip also needs its beginner
 and applicable laptop verdict evidence. Advance the existing sample stage
@@ -245,8 +245,8 @@ required geometry frames and every consecutive frame in each transition window.
 Visual QC steps each `editor_actions` sequence and returns an ordered array
 of the same name, with its exact `frames` and an `observation` describing the
 visible change. Check each laptop phase, lesson opening, scene, layout and
-editorial criterion as for a rough file. The Playback Reviewer plays the
-entire composition at 1× and listens when required. If the editor cannot
+editorial criterion as for a rough file. Review the entire composition using
+either [media coverage](#media-coverage) method. If the editor cannot
 provide the required inspection, leave the gate pending or review a playable
 rough export. Rerun the same command with `--reviews`, then record the receipt
 against the current snapshot. Encoded-final verification uses `--video` on
@@ -279,7 +279,7 @@ outside the candidate. It has the following fields.
   Leave the gate pending and capture fresh evidence if an input changes.
 
 The technical reviewer confirms the live `native_revision` in
-`technical.editor_preview`. Apply the same frame stepping, playback, listening
+`technical.editor_preview`. Apply the same frame stepping, timing, listening
 and independent verdict checks. Save the verified cut receipt against the
 native snapshot using the project's existing recording procedure.
 
@@ -338,7 +338,7 @@ defect. Structural checks and scoped claim checks stay in their own evidence.
   highlight. For Jeffrit chalk, record `hands_free_physical_laptop` and
   `laptop_intro` observations keyed by the four planned phase names. Each
   contains an `observation` and `frames` with its actual single phase frame.
-- Set `visual.phone_size_inspected` after playing the sequence at phone size.
+- Set `visual.phone_size_inspected` after inspecting the sequence at phone size.
   In `visual.phone_review_files`, reproduce the inspected path-to-SHA-256 map
   from the stage or excerpt evidence when separate files were used.
   `visual.layout_checks` records `frames`, `observation`, `subject`, `motion`,
@@ -381,7 +381,7 @@ defect. Structural checks and scoped claim checks stay in their own evidence.
   describing the condition seen there on the current timeline or excerpt.
   The checker binds the evidence and verifies
   coverage. The reviewer measures angles and judges the observed continuity.
-- `beginner` watches the rendered opening before full production, typically
+- `beginner` inspects the rendered opening before full production, typically
   the first 10–15 seconds through its teaching handoff. Capture the unaided
   response before revealing the brief and record `answered_before_brief: true`.
   In `definition`, `objective`, `first_action` and `walkthrough_handoff`, give
@@ -395,13 +395,50 @@ defect. Structural checks and scoped claim checks stay in their own evidence.
   of `heard_encoded_speech` for narrated files or `read_encoded_picture` for
   visible teaching text in a sound-only or silent cut. For the editor route,
   use `heard_editor_speech` or `read_editor_picture` respectively.
-  Subtitles or ASR can support a listening review.
-- The independent `playback` reviewer plays the exact candidate from first
-  frame to last at 1×. Record `played_frames` spanning that interval and a
-  timestamped `playback_observation` with `frames` and `observation`. Use
-  `coverage: continuous_1x_picture_and_sound` when audio is delivered and
-  `continuous_1x_picture` for trackless playback. On the final record the
-  exact watched file's SHA-256 in `export_sha256`.
+  The beginner may hear the actual speech separately before answering.
+  Subtitles and ASR alone cannot establish listening.
+
+### Media coverage
+
+For each sample excerpt, rough timeline and final export, use either route
+on one exact candidate digest. Keep the independent `playback` verdict in
+both routes. On the final include the file SHA-256 in `playback.export_sha256`.
+Record reviewers, methods, timecodes, inspected frames or ranges, heard
+intervals, channel coverage and gaps in the stage ledger. Never describe
+frame inspection or separate listening as simultaneous playback.
+
+**Separate passes** use `playback.coverage: separate_review`.
+
+- Visual QC records `visual.inspection_method` and the visual evidence above.
+  Follow the full sequence using timed frames, motion excerpts or video alone.
+  Inspect before, during and after actions, cuts, holds, captions and the
+  ending or handoff. Step consecutive frames where needed to judge motion.
+  Record only inspected intervals. A few isolated stills cannot show pacing.
+- With audio, the independent listener supplies the `playback` verdict.
+  Hear the actual mix at intended pace, directly or decoded from this
+  candidate. Overlapping excerpts may cover the whole track. Record
+  `playback.listening_check` with full-span `frames` (zero through the last
+  picture index) and an `observation` about what was heard. Check stereo
+  balance on the delivered channels. A mono extraction cannot establish it.
+- With audio, also include the independent `technical` verdict even on a
+  single shot. In `technical.sync_check` supply `frames`, an `observation`
+  comparing measured cues to visible events and `aligned: true` only on
+  success. Check stream offsets and drift, speech, effects and captions as
+  applicable at the start, across edits and near the end. Cite a specific
+  comparison and retain the distributed checks in the ledger. Equal durations
+  alone cannot prove sync.
+- For trackless video, the Playback Reviewer supplies a timed motion
+  observation in `playback.visual_check` with `frames` and `observation`.
+  Omit listening and audio sync checks.
+
+**Continuous playback** is optional. Only when the reviewer actually played
+the full candidate at 1×, use `playback.coverage: continuous_1x_picture_and_sound`
+with delivered sound enabled or `continuous_1x_picture` for trackless video.
+Include full-span `played_frames` and a timecoded `playback_observation`
+with `frames` and `observation`. Omit these fields for separate passes.
+
+Both routes retain the same stage, technical timing and quality checks.
+
 - Rendered evidence records `media.picture_span_seconds` and per-stream
   `media.audio_span_seconds` as exact start and exclusive end times in
   rational seconds. Audio must fit within the picture playback interval.

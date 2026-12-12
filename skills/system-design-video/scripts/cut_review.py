@@ -612,17 +612,34 @@ def check_observed_opening(plan, evidence, beginner, video, ffmpeg):
                 "The reviewer's opening action frames show identical pictures")
 
 
-def check_playback(plan, evidence, playback):
+def check_playback(plan, evidence, reviews):
+    playback = reviews["playback"]
     frame_count = evidence["media"]["frame_count"]
     has_audio = evidence["media"]["has_audio"]
-    coverage = "continuous_1x_picture_and_sound" if has_audio else "continuous_1x_picture"
-    require(playback.get("coverage") == coverage, "Required normal-speed playback or listening is pending")
-    played = [0, frame_count - 1] if frame_count > 1 else [0]
-    frames = ordered_frames(playback.get("played_frames"), len(played), frame_count, "played_frames")
-    require(frames == played, "Required playback must run continuously from the first through the last frame")
-    review_frames(playback.get("playback_observation"), frame_count, "continuous playback observation")
+    span = [0, frame_count - 1] if frame_count > 1 else [0]
+    separate = playback.get("coverage") == "separate_review"
+    technical = reviews.get("technical", {})
+    if (separate and has_audio) or "sync_check" in technical:
+        sync = technical.get("sync_check")
+        review_frames(sync, frame_count, "technical sync check")
+        require(sync.get("aligned") is True, "Verify picture and sound timing on this candidate")
+    if separate:
+        require("played_frames" not in playback and "playback_observation" not in playback,
+                "Omit continuous playback fields for separate review")
+        fields(reviews["visual"], ("inspection_method",), "visual")
+        if has_audio:
+            heard = review_frames(playback.get("listening_check"), frame_count, "independent listening")
+            require(heard == span, "Listen to the full candidate mix, including joins and ending")
+        else:
+            review_frames(playback.get("visual_check"), frame_count, "trackless motion review")
+    else:
+        coverage = "continuous_1x_picture_and_sound" if has_audio else "continuous_1x_picture"
+        require(playback.get("coverage") == coverage, "Required visual review or listening is pending")
+        frames = ordered_frames(playback.get("played_frames"), len(span), frame_count, "played_frames")
+        require(frames == span, "Claimed continuous playback must cover the first through the last frame")
+        review_frames(playback.get("playback_observation"), frame_count, "continuous playback observation")
     if evidence["stage"] == "encoded" and "video_sha256" in evidence:
-        require(playback.get("export_sha256") == evidence["video_sha256"], "Identify the exact export watched at normal speed")
+        require(playback.get("export_sha256") == evidence["video_sha256"], "Identify the exact reviewed export")
     if plan["audio"] == "silent" and has_audio:
         streams = evidence["media"].get("audio_streams", [])
         if len(streams) > 1 or "silence_checks" in playback:
@@ -633,7 +650,7 @@ def check_playback(plan, evidence, playback):
         else:
             observations = [playback.get("silence_check")]
         for silence in observations:
-            require(review_frames(silence, frame_count, "sound-enabled silence check") == played
+            require(review_frames(silence, frame_count, "sound-enabled silence check") == span
                     and silence.get("confirmed_silent") is True, "Confirm silence over the complete sound-enabled playback")
     if plan["audio"] == "sound":
         heard = playback.get("audible_content")
@@ -681,7 +698,11 @@ def check_reviews(plan, evidence, reviews, *, video=None, project=None, ffmpeg="
     if ("editor_manifest_digest" in evidence or evidence.get("excerpt_id") or evidence.get("targeted_checks")
             or evidence["geometry_frames"] or evidence["transition_windows"]):
         roles.add("technical")
-    require(isinstance(reviews, dict) and set(reviews) == roles, "Missing required cut review verdicts")
+    require(isinstance(reviews, dict), "Missing required cut review verdicts")
+    playback = reviews.get("playback")
+    if isinstance(playback, dict) and playback.get("coverage") == "separate_review" and evidence["media"]["has_audio"]:
+        roles.add("technical")
+    require(set(reviews) == roles, "Missing required cut review verdicts")
     frame_count = evidence["media"]["frame_count"]
     for role, review in reviews.items():
         identity(review, "reviewer_id", role)
@@ -708,7 +729,7 @@ def check_reviews(plan, evidence, reviews, *, video=None, project=None, ffmpeg="
             "Composition and editorial verdicts must come from distinct reviewers")
     layouts = visual.get("layout_checks")
     require(isinstance(layouts, list) and bool(layouts), "Visual QC must cite inspected layout frames")
-    require(visual.get("phone_size_inspected") is True, "Visual QC must inspect playback at phone size")
+    require(visual.get("phone_size_inspected") is True, "Visual QC must inspect the sequence at phone size")
     require(visual.get("phone_review_files", {}) == evidence.get("phone_review_files", {}),
             "Visual QC must identify the exact files used for phone review")
     layout_frames = set()
@@ -787,6 +808,6 @@ def check_reviews(plan, evidence, reviews, *, video=None, project=None, ffmpeg="
         require([action.get("frames") for action in observed] == evidence["editor_actions"],
                 "Editor action observations must cover the exact opening and scene action frames in order")
 
-    check_playback(plan, evidence, reviews["playback"])
+    check_playback(plan, evidence, reviews)
     if "beginner" in roles:
         check_observed_opening(plan, evidence, reviews["beginner"], video, ffmpeg)

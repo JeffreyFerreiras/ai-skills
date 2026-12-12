@@ -54,7 +54,7 @@ In the existing narrative verdict at script/storyboard, rough full timeline,
 and encoded final, use the material the viewer receives to reconstruct what
 matters at the start, what changes or is decided and why, and how the ending
 answers the opening promise. Cite script lines and storyboard scene IDs at the
-plan stage, and playback timestamps and actual coverage at the media stages.
+plan stage, and media timestamps and actual inspection coverage at the media stages.
 Use the intended audience's language and record the reconstruction before
 checking it against the production outline. For silent videos use the visible
 sequence and text.

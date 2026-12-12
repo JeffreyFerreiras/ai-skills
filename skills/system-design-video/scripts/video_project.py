@@ -118,18 +118,20 @@ def preflight(project, spec, capabilities, ffmpeg="ffmpeg", ffprobe="ffprobe", *
     else:
         tools["renderer"] = {"status": "available" if shutil.which(renderer) else "unavailable",
                              "scope": "executable discovery, not a render test"}
-    required = ["independent_review", "playback", "hardware"]
+    required = ["independent_review", "hardware"]
     if spec["profile"]["narrated"]:
         required += ["voice", "alignment", "listening"]
     declared = {}
-    for name in required:
+    # Keep reporting the optional player capability, including failed probes.
+    for name in [*required, "playback"]:
         item = capabilities.get(name, {})
         if item.get("status") not in ("available", "unavailable", "unknown"):
             item = {"status": "unknown"}
         if item.get("status") == "available" and not item.get("evidence"):
             item = {"status": "unknown", "reason": "No capability evidence supplied"}
         declared[name] = item
-    unresolved = [key for key, item in {**tools, **declared}.items() if item["status"] != "available"]
+    unresolved = [key for key, item in tools.items() if item["status"] != "available"]
+    unresolved.extend(key for key in required if declared[key]["status"] != "available")
     return {"ready_to_attempt": not unresolved, "tools": tools, "declared": declared,
             "unresolved": unresolved, "free_bytes": shutil.disk_usage(project).free,
             "scope": "Inventory and operator-supplied evidence; no quality approval or installation"}

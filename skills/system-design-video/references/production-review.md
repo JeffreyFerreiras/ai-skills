@@ -88,7 +88,9 @@ and upright phone-readable labels/captions. Reject static text or camera movemen
 as the only mechanism, midpoint text doubling, and repeated generic layouts.
 Technical correctness cannot certify visual appeal; no scene may be omitted.
 
-Record frame indexes/timecodes, played intervals, listening coverage, and any
+Use the [media coverage rules](cut-review.md#media-coverage) for each cut.
+Independent visual inspection and listening may run separately. Verify cue
+alignment on the same revision. Record frame indexes, timecodes, listening coverage and any
 missing scenes. Decode checks, sampled images, continuous playback, waveform
 alignment, model cues, and independent forced alignment are different evidence.
 Do not claim watching or listening from a transcript or contact sheet. Missing

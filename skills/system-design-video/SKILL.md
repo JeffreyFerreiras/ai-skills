@@ -104,9 +104,10 @@ paid service must stay within existing authorization. Do not assume that another
 skill, an API key, or a vendor account is installed.
 
 Before committing to narrated or rendered production, check the selected renderer,
-voice and alignment engines, independent review dispatch, actual playback/listening,
+voice and alignment engines, independent visual review, applicable listening and sync checks,
 hardware capacity, and output storage. Record available, unavailable, or unknown
-with evidence. Missing capabilities leave dependent gates pending; continue the
+with evidence. Continuous synchronized 1× playback is optional at every stage.
+Missing required capabilities leave dependent gates pending. Continue the
 independent plan/script work. Do not install, download, or change providers merely
 to turn an inventory result green. Use [production tools](references/production-tools.md)
 for preflight, the Remotion starter, duration-aware previews, media checks, and
@@ -128,6 +129,8 @@ theirs. Carry episode-specific restrictions and reviewed hashes forward on resum
 An older checklist's personal script sign-off is not a user reservation. If
 the record contains only that old default, release the current script internally
 after verifying its reviews. Never backfill a user approval.
+On resume, [reassess a playback-only block](references/video-review-loop.md#resuming-a-playback-only-block)
+against the current evidence. Preserve the original decisions and spent rounds.
 Plans and previews still end at the requested artifact.
 
 In the [production record](assets/production-record.md), cite the actual brief or explicit grant and its authorized deliverable,
@@ -172,7 +175,7 @@ approvals after material revisions. No separate loop skill installation is neede
 | --- | --- | --- |
 | Script or storyboard only | script/storyboard with the frozen plan | completed creativity and polish schedule, plus independent script, hook, claim and storyboard verdicts |
 | Representative sample, including a standalone visual preview | representative sample | completed polish schedule and current-digest review against the frozen criteria. For a lesson sample, cover the opening and its handoff and add a second excerpt in the same round when needed |
-| Full video, narrated or silent | rough full timeline, then encoded final | fresh narrative review of both cuts, current technical evidence, and an independent viewing of the exact export from first frame to last at 1× with its delivered sound |
+| Full video, narrated or silent | rough full timeline, then encoded final | fresh narrative and visual review of both complete cuts, listening to any delivered audio and technical timing checks on each exact revision |
 | Narrow revision or resume | only the stages the change affects | fresh review of the changed revision and every pending polish round for the affected stages. Reuse unchanged hash-bound approvals for completed work and record why a stage is skipped |
 
 These rows set the order and evidence only. Each stage keeps its existing scope,
@@ -345,7 +348,7 @@ format is authorized; do not silently replace requested narration.
 
 For a new video, render and provide a short sample before full production. Use
 actual narration at its intended speed and readable captions in the selected
-format. For a lesson, play the rendered opening through its first teaching
+format. For a lesson, inspect the rendered opening through its first teaching
 handoff, typically the first 10–15 seconds. Before seeing the brief, an
 independent beginner describes the action they saw, explains the idea in their
 own words, and says what they expect to learn. Record their words and the
@@ -359,9 +362,10 @@ silent work, review the same visual mechanism without requiring voice.
 
 Use the sample row of the [crew stage table](references/video-review-loop.md)
 for separate technical and editorial verdicts on the current sample, dedicated
-Visual QC, distinct fresh-context logical review, and playback evidence.
-Provide the reviewed sample before full production. Record any required playback
-or listening gap as pending.
+Visual QC, distinct fresh-context logical review, and [media evidence](references/cut-review.md#media-coverage).
+Reviewers may inspect timed frame sequences and listen to the mix separately.
+Check speech, captions and actions against the same timeline. Provide the
+reviewed sample before full production. Keep missing required evidence pending.
 Continue already-authorized full production after applicable internal checks;
 honor a user-reserved sample decision. Do not require an external upload for a
 local-only request or regenerate an unchanged, reviewed sample on resumption.
@@ -375,14 +379,15 @@ demonstrations and cutaways may complement the chalk/neon brand when they teach
 better. Show meaningful internal action; camera movement is optional when useful
 and never substitutes for a causal change.
 
-Before the full-quality render, have a fresh narrative reviewer watch the rough
-full timeline at normal speed, with sound when narrated. Have a fresh listener
+Before the full-quality render, have a fresh narrative reviewer assess the
+complete rough timeline and pacing using the same media evidence rules.
+For narrated work, have a fresh listener
 hear the assembled narration at its intended pace and cite how the phrasing
 flows across edits. Before giving them the answers, ask the brief's questions
 about who acts, why the design uses this approach, and what follows. Use the
 same review on the final encode through a fresh reviewer. Require timestamped evidence of the
 stakes, momentum, cuts, repeated beats, and payoff. Keep the verdict pending
-when required playback or listening is unavailable.
+when required visual, listening or timing evidence is unavailable.
 
 ## Build meaningful motion
 
@@ -416,7 +421,7 @@ quality, reference comparison, and safe captions, use the visual guidance in
 2. Render cheap previews at scene boundaries, immediately before and after key
    events, and during dense motion. Inspect those images. Check labels, arrow
    direction, text clipping, contrast, preserved context, and resolved end states.
-3. Review the full cut with narration and subtitles. Confirm that event reveals
+3. Review the full cut, narration and subtitles together or separately. Confirm that event reveals
    match spoken concepts and that there are no accidental gaps, frozen states,
    premature reveals, or unexplained resets. Fix observed defects and recheck the
    affected intervals.
@@ -433,11 +438,10 @@ quality, reference comparison, and safe captions, use the visual guidance in
 Run the [cut check](references/cut-review.md) on the lesson sample, rough cut,
 and final encode as applicable, with or without a selected story bridge. Before
 advancing each stage, verify its independent cut verdicts on the same evidence.
-Before delivery, the independent Playback Reviewer watches the exact export
-continuously from first frame to last at 1× with sound enabled when audio is
-delivered. Record the export SHA-256 and what they saw and heard at specific
-times. If the runtime cannot present continuous picture and sound, record its
-observed coverage and leave final playback and delivery approval pending.
+Before delivery, bind independent visual review, actual listening to any
+delivered audio and technical timing checks to the exact export SHA-256.
+Record what reviewers saw, heard and measured at specific times, including
+gaps. Separate passes suffice. Block on defects or missing required evidence.
 
 Record the inspected revision, scene IDs/timecodes, findings, repairs, and actual
 inspection scope under [production review](references/production-review.md).

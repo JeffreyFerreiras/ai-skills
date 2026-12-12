@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "tools/system-design-video/scripts"
+SCRIPTS = Path(__file__).resolve().parents[1] / "skills/system-design-video/scripts"
 sys.path.insert(0, str(SCRIPTS))
 try:
     import cut_review
@@ -227,6 +227,46 @@ class CutReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "every scene"):
             cut_review.check_reviews(self.plan, evidence, verdicts)
 
+    def separate_reviews(self, evidence):
+        reviews = self.reviews(evidence)
+        playback = reviews["playback"]
+        playback["coverage"] = "separate_review"
+        del playback["played_frames"], playback["playback_observation"]
+        reviews["visual"]["inspection_method"] = "Phone frame sequences for each action and consecutive join frames."
+        if evidence["media"]["has_audio"]:
+            playback["listening_check"] = {"frames": [0, evidence["media"]["frame_count"] - 1],
+                                           "observation": "Decoded mix heard in overlapping excerpts. Joins are clear."}
+            reviews["technical"]["sync_check"] = {"aligned": True, "frames": [2, 7],
+                                                   "observation": "The hinge cue falls inside the lid movement."}
+        else:
+            playback["visual_check"] = {"frames": [2, 7], "observation": "The lid opens."}
+        return reviews
+
+    def test_separate_review_preserves_coverage_and_blocks_defects_at_each_stage(self):
+        for stage in ("sample", "rough", "encoded"):
+            evidence = self.evidence(stage)
+            reviews = self.separate_reviews(evidence)
+            cut_review.check_reviews(self.plan, evidence, reviews)
+            continuous = self.reviews(evidence)
+            continuous["technical"]["sync_check"] = {"frames": [7], "observation": "Cue late.", "aligned": False}
+            with self.assertRaisesRegex(ValueError, "Verify picture and sound timing"):
+                cut_review.check_reviews(self.plan, evidence, continuous)
+            for role, field, value in (
+                ("playback", "played_frames", continuous["playback"]["played_frames"]),
+                ("playback", "playback_observation", continuous["playback"]["playback_observation"]),
+                ("visual", "inspection_method", ""),
+                ("playback", "listening_check", None),
+                ("playback", "listening_check", {"frames": [0, 58], "observation": "Last frame missing."}),
+                ("playback", "candidate_digest", "previous"),
+                ("technical", "sync_check", None),
+                ("technical", "sync_check", {"frames": [7], "observation": "Cue late.", "aligned": False}),
+                ("technical", "findings", [{"frames": [9], "criterion": "sync", "observation": "Caption early."}]),
+            ):
+                invalid = deepcopy(reviews)
+                invalid[role][field] = value
+                with self.subTest(stage=stage, field=field, value=value), self.assertRaises(ValueError):
+                    cut_review.check_reviews(self.plan, evidence, invalid)
+
     def test_lopsided_composition_is_a_separate_blocking_finding_at_exact_frames(self):
         evidence = self.evidence()
         verdicts = self.reviews(evidence)
@@ -429,6 +469,9 @@ class CutReviewTests(unittest.TestCase):
         verdicts["beginner"]["opening_source"] = "read_encoded_picture"
         verdicts["playback"]["coverage"] = "continuous_1x_picture"
         cut_review.check_reviews(self.plan, evidence, verdicts)
+        separate = self.separate_reviews(evidence)
+        separate["beginner"]["opening_source"] = "read_encoded_picture"
+        cut_review.check_reviews(self.plan, evidence, separate)
 
     def media_tools(self):
         ffmpeg = os.environ.get("CUT_TEST_FFMPEG") or shutil.which("ffmpeg")
@@ -1068,12 +1111,19 @@ class CutReviewTests(unittest.TestCase):
         output = json.loads(result.stdout)
         self.assertFalse(output["independent_cut_verdicts_verified"])
         evidence = output["evidence"]
-        skill_entry = Path(__file__).resolve().parents[1] / "skills/system-design-video/scripts/video_project.py"
-        skill_result = self.cli(*args, entrypoint=skill_entry)
-        self.assertEqual(0, skill_result.returncode, skill_result.stderr)
-        self.assertEqual(evidence["samples"], json.loads(skill_result.stdout)["evidence"]["samples"])
+        archived_entry = Path(__file__).resolve().parents[1] / "tools/system-design-video/scripts/video_project.py"
+        archived_result = self.cli(*args, entrypoint=archived_entry)
+        self.assertEqual(0, archived_result.returncode, archived_result.stderr)
+        self.assertEqual(evidence["samples"], json.loads(archived_result.stdout)["evidence"]["samples"])
         self.assertEqual(file_hash(video), evidence["video_sha256"])
         self.assertEqual(45, evidence["editorial_frame"])
+        separate = self.separate_reviews(evidence)
+        approved = self.cli(*args, "--reviews", self.write("separate.json", separate))
+        self.assertEqual(0, approved.returncode, approved.stderr)
+        self.assertTrue(json.loads(approved.stdout)["cut_review_records_valid"])
+        separate["playback"]["export_sha256"] = "stale"
+        blocked = self.cli(*args, "--reviews", self.write("separate.json", separate))
+        self.assertIn("exact reviewed export", blocked.stderr)
         self.assertIn("45", evidence["samples"])
         self.assertEqual({scene["id"]: 1.0 for scene in self.plan["scenes"]}, evidence["scene_seconds"])
         self.assertEqual(0.7, evidence["samples"]["7"]["seconds"])

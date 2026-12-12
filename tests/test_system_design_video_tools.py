@@ -15,7 +15,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / "tools/system-design-video"
+SKILL = ROOT / "skills/system-design-video"
 sys.path.insert(0, str(SKILL / "scripts"))
 try:
     import video_project as project_tools
@@ -146,6 +146,26 @@ class VideoProjectTests(unittest.TestCase):
         self.assertIn("independent_review", report["unresolved"])
         self.assertEqual("unknown", report["declared"]["listening"]["status"])
 
+    def test_preflight_reports_optional_playback_but_still_requires_listening(self):
+        project_tools.initialize(self.project)
+        spec = project_tools.read_json(self.project / "video-spec.json")
+        package = self.project / "node_modules/@remotion/renderer/package.json"
+        package.parent.mkdir(parents=True)
+        package.write_text("{}", encoding="utf-8")
+        capabilities = {name: {"status": "available", "evidence": "fixture"}
+                        for name in ("independent_review", "hardware", "voice", "alignment", "listening")}
+        with (patch.object(shutil, "which", return_value="tool"),
+              patch.object(subprocess, "run", return_value=SimpleNamespace(stdout="version", stderr="", returncode=0))):
+            for status in ("unknown", "unavailable"):
+                capabilities["playback"] = {"status": status}
+                report = project_tools.preflight(self.project, spec, capabilities)
+                self.assertTrue(report["ready_to_attempt"], report)
+                self.assertEqual(status, report["declared"]["playback"]["status"])
+            del capabilities["listening"]
+            report = project_tools.preflight(self.project, spec, capabilities)
+            self.assertEqual(["listening"], report["unresolved"])
+            self.assertFalse(report["ready_to_attempt"])
+
     def test_preflight_renderer_root_only_changes_remotion_lookup(self):
         spec_path, _ = self._write_spec()
         spec = project_tools.read_json(spec_path)
@@ -175,7 +195,8 @@ class VideoProjectTests(unittest.TestCase):
                 self.assertEqual(1, code)
                 self.assertEqual(status, report["tools"]["renderer"]["status"])
                 self.assertEqual(str(root / package), report["tools"]["renderer"]["evidence"])
-                self.assertIn("playback", report["unresolved"])
+                self.assertNotIn("playback", report["unresolved"])
+                self.assertEqual("unknown", report["declared"]["playback"]["status"])
 
     def test_preview_frames_cover_travel_completion_and_scene_boundaries(self):
         spec = project_tools.read_json(SKILL / "assets/reference-video.json")
