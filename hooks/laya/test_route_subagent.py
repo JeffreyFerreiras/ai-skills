@@ -26,7 +26,7 @@ class SubagentRoutingTests(unittest.TestCase):
 
     def test_missing_catalog_abstains(self):
         self.catalog.return_value = None
-        self.assertEqual("model_unavailable", router.select_subagent(result("complex"))["reason"])
+        self.assertEqual("model_resolution_failed", router.select_subagent(result("complex"))["reason"])
 
     def test_routes_return_actual_model_and_effort_fields(self):
         expected = {

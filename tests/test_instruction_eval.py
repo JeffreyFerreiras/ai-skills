@@ -292,6 +292,12 @@ class InstructionEvalTests(unittest.TestCase):
             self.assertEqual(["auth.json"], [p.name for p in profile.iterdir()])
             self.assertFalse({"OPENAI_API_KEY", "MCP_TOKEN"}.intersection(env))
 
+    def test_isolated_wsl_uses_the_same_host_profile_as_the_catalog(self):
+        with TemporaryDirectory() as tmp, patch.dict(os.environ, {"CODEX_HOME": tmp, "AI_SKILLS_EVAL_WSL_CODEX": "codex"}):
+            with patch.object(transport.subprocess, "check_output", side_effect=lambda argv, **kwargs: argv[-1]):
+                command, _ = transport.launch(Path(tmp))
+            self.assertIn(str((Path(tmp) / "auth.json").resolve()), command)
+
     def test_bounded_batch_stops_on_failure(self):
         started = []
         release = Event()

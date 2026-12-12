@@ -41,7 +41,7 @@ def select_subagent(result):
         try:
             model = latest(native_catalog(), model, effort)
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
-            return {"status": "fallback", "reason": "model_unavailable", "route": route}
+            return {"status": "fallback", "reason": "model_resolution_failed", "route": route}
     return {
         "status": "selected", "route": route,
         "spawn": {"model": model, "reasoning_effort": effort,

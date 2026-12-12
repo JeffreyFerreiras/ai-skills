@@ -63,6 +63,8 @@ Stop-Service LayaCodex
 Restart-Service LayaCodex
 ```
 
+Update repository hooks before upgrading the shared service. Older hooks ignore
+Sol and Astra family recommendations. Current hooks also accept older service replies.
 To update an existing installation, stop the service, copy the two current Python
 scripts into `C:\models\laya`, and start it again. The installer refuses to replace
 an existing service silently. To uninstall:

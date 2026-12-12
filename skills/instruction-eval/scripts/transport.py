@@ -60,12 +60,15 @@ def turn_receipt(params):
     return {"request_id": 3, "params_sha256": hashlib.sha256(encoded).hexdigest()}
 
 
+def auth_file():
+    return Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "auth.json"
+
+
 def model_environment(profile):
     env = {key: value for key, value in os.environ.items()
            if not key.upper().startswith(("CODEX_", "MCP_", "OPENAI_"))}
     if not os.environ.get("AI_SKILLS_EVAL_WSL_CODEX"):
-        auth = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "auth.json"
-        shutil.copyfile(auth, profile / "auth.json")
+        shutil.copyfile(auth_file(), profile / "auth.json")
         env["CODEX_HOME"] = str(profile)
     return env
 
@@ -84,11 +87,10 @@ def launch(cwd):
                                        text=True, encoding="utf-8").strip()
 
     wrapper = Path(__file__).resolve().with_name("isolated-codex.sh")
-    auth = Path.home() / ".codex" / "auth.json"
     argv = ["wsl", "-d", "Ubuntu", "-u", "root", "--cd", "/tmp", "--exec",
             "unshare", "--mount", "--propagation", "private", "/bin/sh", "-c",
             wrapper.read_text(encoding="utf-8"), "isolated-codex",
-            wsl_path(binary), wsl_path(auth), "app-server", *OPTIONS]
+            wsl_path(binary), wsl_path(auth_file().resolve()), "app-server", *OPTIONS]
     return argv, "/root/adapter"
 
 

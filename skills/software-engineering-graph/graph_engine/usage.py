@@ -42,7 +42,7 @@ STAGE_PHASE = {
 }
 
 
-def _known_model(model: Any) -> bool:
+def _is_usage_model_label(model: Any) -> bool:
     return isinstance(model, str) and (model in MODELS or (len(model) <= 128 and MODEL.fullmatch(model) is not None))
 
 
@@ -77,7 +77,7 @@ def _source_counters(value: Any) -> Optional[Dict[str, Optional[int]]]:
 def _context(value: Mapping[str, Any]) -> Dict[str, str]:
     model, effort = value.get("model"), value.get("effort", value.get("reasoning_effort"))
     return {
-        "model": model if _known_model(model) else "unknown",
+        "model": model if _is_usage_model_label(model) else "unknown",
         "effort": effort if isinstance(effort, str) and effort in EFFORTS else "unknown",
     }
 
@@ -427,7 +427,7 @@ def _validate_binding(value: Any) -> None:
         raise ValueError()
     for segment in value["segments"]:
         require_keys(segment, {"phase", "model", "effort", "totals"}, {"phase", "model", "effort", "totals"}, "usage")
-        if (segment["phase"] not in PHASES + ("unattributed",) or not _known_model(segment["model"])
+        if (segment["phase"] not in PHASES + ("unattributed",) or not _is_usage_model_label(segment["model"])
                 or segment["effort"] not in EFFORTS or _counters(segment["totals"], aggregate=True) != segment["totals"]):
             raise ValueError()
 

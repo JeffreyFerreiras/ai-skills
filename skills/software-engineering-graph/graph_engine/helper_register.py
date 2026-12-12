@@ -204,11 +204,14 @@ def validate_allowance(
     approved_parent_capabilities: Optional[Mapping[str, Sequence[Mapping[str, str]]]] = None,
     *, historical: bool = False, plan: Optional[Mapping[str, Any]] = None,
 ) -> Dict[str, Any]:
+    revision = plan.get("catalog_revision") if plan and host in ("codex", "codex-astra") else None
     options = None
-    if plan is not None and plan.get("catalog_revision") == 13:
+    if revision == 13:
         if not isinstance(plan.get("model_options"), dict):
             raise ContractError("execution_plan.model_options", "MODEL_OPTIONS_INVALID")
         options = model_options(host, 13, snapshot=plan["model_options"])
+    elif revision is None and historical:
+        revision = {"codex": 7, "codex-astra": 7, "cursor": 3, "claude": 3}.get(host)
     if not isinstance(value, dict):
         raise ContractError("allowance", "INVALID_OBJECT")
     required = {
@@ -282,18 +285,16 @@ def validate_allowance(
             raise ContractError("allowance.assignments", "MODEL_RETIRED")
         if host is not None:
             try:
-                revision = {"codex": 7, "codex-astra": 7, "cursor": 3, "claude": 3}.get(host) if historical else None
-                if options is not None:
-                    revision = 13
                 try:
                     selected_dispatch_model(host, model, reasoning_effort, revision, options=options)
                 except ValueError:
-                    if not historical or options is not None:
+                    if not historical or (plan and host in ("codex", "codex-astra")):
                         raise
                     # Auditing an approved helper must not depend on today's catalog.
                     if not (host in ("codex", "codex-astra") and MODEL.fullmatch(model)
                             and not is_retired_model(model) and reasoning_effort in GRAPH_EFFORTS):
-                        selected_dispatch_model(host, model, reasoning_effort)
+                        fallback = 10 if host in ("codex", "codex-astra") else None
+                        selected_dispatch_model(host, model, reasoning_effort, fallback)
             except ValueError:
                 raise ContractError("allowance.assignments", "HELPER_ASSIGNMENT_MISMATCH")
         commands = _commands(item["commands"], "allowance.commands")
