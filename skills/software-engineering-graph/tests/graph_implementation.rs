@@ -2220,7 +2220,8 @@ fn test_disposable_daily_repair_closes_with_checks_and_exact_head_review() {
 
 #[test]
 fn test_format7_equivalent_review_recovery_across_delivery_repair() {
-    let mut case = HardeningCase::new();
+    // Two delivery generations run real subprocess checks under the normal lease.
+    let mut case = HardeningCase::golden();
     let interpreter = std::env::var("GRAPH_TEST_PYTHON").unwrap();
     case.edit_policy(|policy| {
         let mut checks = policy["required_checks"].clone();
