@@ -1150,18 +1150,7 @@ fn helper_binary() -> PathBuf {
     if let Some(path) = std::env::var_os("GRAPH_RUST_HELPER_BINARY") {
         return path.into();
     }
-    let executable = std::env::current_exe().unwrap();
-    let directory = executable.parent().unwrap();
-    let directory = if directory.file_name().is_some_and(|name| name == "deps") {
-        directory.parent().unwrap()
-    } else {
-        directory
-    };
-    directory.join(if cfg!(windows) {
-        "helper-register.exe"
-    } else {
-        "helper-register"
-    })
+    PathBuf::from(env!("CARGO_BIN_EXE_helper-register"))
 }
 
 pub fn test_malformed_nested_register_returns_structured_invalid_error() {

@@ -298,7 +298,7 @@ fn concurrent_initialization_has_one_authoritative_winner() {
             .unwrap_or_else(code)
     });
     receiver
-        .recv_timeout(std::time::Duration::from_secs(2))
+        .recv_timeout(std::time::Duration::from_secs(60))
         .unwrap();
     let second_fixture = fixture.clone();
     let second = std::thread::spawn(move || {

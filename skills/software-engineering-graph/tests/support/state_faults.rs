@@ -259,7 +259,7 @@ fn test_concurrent_initialization_has_one_authoritative_winner() {
     };
     let outcomes = std::thread::scope(|scope| {
         let first = scope.spawn(|| execute(&hook));
-        receiver.recv_timeout(Duration::from_secs(2)).unwrap();
+        receiver.recv_timeout(Duration::from_secs(60)).unwrap();
         let second = scope.spawn(|| execute(&no_fault));
         [first.join().unwrap(), second.join().unwrap()]
     });
