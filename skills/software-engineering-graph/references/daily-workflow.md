@@ -20,7 +20,7 @@ source and check bindings. Reconcile separately registered helper sessions with 
 parent before continuation; this projection does not settle the helper register. These boundaries
 must be explicit in any proposed recovery scope.
 
-`tests.test_continuation` exercises interruption after design approval through retry, all delivery
+`tests/continuation.rs` exercises interruption after design approval through retry, all delivery
 reviews, a real local check, acceptance, and completion in disposable runs for both state formats.
 It verifies unchanged approval, consumed budgets, original failure artifacts, and a single design
 generation. Separate cases cover running siblings, expired leases, unknown checks, and exhausted
@@ -84,7 +84,7 @@ does not add a scheduler or date parser.
 
 ## Merge evidence contract
 
-`graph_engine.merge_readiness.assess_merge_readiness` is a pure evaluator of a supplied evidence
+`src/domain/merge_readiness.rs` is a pure evaluator of a supplied evidence
 snapshot. It requires graph completion, an approved review for the exact current full commit
 SHA, no unresolved review threads, CI for that same SHA, and `success` for every named required
 check. Missing, pending, failed, cancelled, skipped, neutral, and unknown checks block readiness.
@@ -108,7 +108,7 @@ does not prove those remote actions or actual model reviews succeeded.
 Run from the skill directory with bytecode disabled:
 
 ```text
-python -m unittest -v tests.test_daily_workflow
+python scripts/test.py --test graph_daily_workflow
 ```
 
 One continuous CLI trace preserves a terminal rejected design in `RUN-1`, carries its original
@@ -132,7 +132,7 @@ then fails the real review-source freshness gate. Pure merge scenarios exercise 
 failed, pending and stale-head evidence. Fixtures and worker reports are synthetic; no live
 models, Out2Nite repository, remote CI, merge, deployment, or automation is touched.
 
-`tests.test_graph_hardening.GraphHardeningTests.test_format7_equivalent_review_recovery_across_delivery_repair`
+`tests/graph_implementation.rs` case `test_format7_equivalent_review_recovery_across_delivery_repair`
 adds one continuous disposable trace: exact two-file grants, a real local consistency check, audited
 missing-skill recovery, all mandatory reviews, an in-scope delivery repair, replacement checks, fresh
 generation-specific recovery, independent test execution, bound acceptance, and `complete` on the

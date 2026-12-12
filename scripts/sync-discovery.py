@@ -11,7 +11,7 @@ from pathlib import Path
 
 IGNORED_DIRS = {"__pycache__", ".pytest_cache", ".mypy_cache", "obj", "bin"}
 IGNORED_SUFFIXES = {".pyc", ".pyo"}
-GRAPH_RUNTIME_DIRS = {"policies", "state"}
+GRAPH_RUNTIME_DIRS = {"policies", "state", "target"}
 MANIFEST_NAME = "sync-discovery-manifest.json"
 
 

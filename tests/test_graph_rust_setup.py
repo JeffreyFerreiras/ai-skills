@@ -1,148 +1,62 @@
-"""Fail-closed setup checks; integration builds are exercised separately."""
-
-import hashlib
+"""Packaging and failure boundaries for the canonical Rust graph."""
 import importlib.util
-import os
+import json
 from pathlib import Path
-import tempfile
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
-
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("graph_rust_setup", ROOT / "skills/software-engineering-graph/scripts/setup-rust.py")
-setup = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(setup)
+SKILL = ROOT / "skills/software-engineering-graph"
+SPEC = importlib.util.spec_from_file_location("native", SKILL / "scripts/native.py")
+native = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(native)
 
 
-class SetupTests(unittest.TestCase):
-    def test_canonical_manifest_verifies(self):
-        manifest = setup.verify_manifest(ROOT / setup.PACKAGE)
-        self.assertEqual(manifest["input"]["size_bytes"], 2253079)
+class GraphPackageTests(unittest.TestCase):
+    def test_single_graph_package(self):
+        self.assertFalse((ROOT / "experiments/graph-engine-rust/Cargo.toml").exists())
+        self.assertFalse((SKILL / "graph_engine").exists())
+        self.assertTrue((SKILL / "Cargo.lock").is_file())
+        self.assertTrue((SKILL / "compat/unicode-tables.bin").is_file())
+        for name in native.COMMANDS:
+            self.assertTrue((SKILL / "src/commands" / f"{name}.rs").is_file())
+        self.assertFalse(native.target_dir().is_relative_to(SKILL))
 
-    def test_frozen_line_endings_require_exact_digest(self):
-        raw = b"a\nb\n"
-        historical = b"a\r\nb\r\n"
-        self.assertEqual(setup.frozen_bytes(raw, hashlib.sha256(historical).hexdigest()), historical)
-        with self.assertRaises(setup.SetupError):
-            setup.frozen_bytes(raw, "0" * 64)
+    def test_package_hygiene(self):
+        forbidden = []
+        for path in SKILL.rglob("*"):
+            relative = path.relative_to(SKILL)
+            if relative.parts[0] in {"policies", "state", "target"}:
+                continue
+            name = path.name.lower()
+            if (name in {"__pycache__", ".pytest_cache", ".venv", "venv", ".tox", ".mypy_cache",
+                         ".ruff_cache", ".nox", "htmlcov", "dist", "build", "node_modules", ".env", ".coverage"}
+                    or name.startswith((".coverage.", ".env.")) or ".sqlite3-" in name
+                    or name.endswith((".egg-info", "~", ".pyc", ".pyo", ".pyd", ".db", ".sqlite", ".sqlite3",
+                                      ".key", ".pem", ".crt", ".cer", ".p12", ".pfx", ".tmp", ".temp", ".bak", ".exe"))):
+                forbidden.append(relative.as_posix())
+        self.assertEqual(forbidden, [])
 
-    def test_existing_destination_preserved(self):
-        with tempfile.TemporaryDirectory() as directory:
-            target = Path(directory) / "skill"
-            target.mkdir()
-            marker = target / "keep"
-            marker.write_text("unchanged")
-            with self.assertRaises(setup.SetupError):
-                setup.install(ROOT, target)
-            self.assertEqual(marker.read_text(), "unchanged")
+    def test_failed_build_never_launches_a_stale_binary(self):
+        with patch.object(native.os, "execv") as launch:
+            for result in [subprocess.CompletedProcess([], 1, b""),
+                           subprocess.CompletedProcess([], 0, b"")]:
+                with patch.object(native.subprocess, "run", return_value=result), self.assertRaises(SystemExit):
+                    native.launch("graphctl")
+            with patch.object(native.subprocess, "run", side_effect=FileNotFoundError), self.assertRaises(SystemExit):
+                native.launch("graphctl")
+            launch.assert_not_called()
 
-    def test_bad_input_does_not_publish(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            supplied = root / "bad.bin"
-            supplied.write_bytes(b"bad")
-            manifest = setup.verify_manifest(ROOT / setup.PACKAGE)
-            with self.assertRaises(setup.SetupError):
-                setup.prepare_input(ROOT / setup.PACKAGE, root / "artifacts", manifest, supplied)
-            self.assertFalse((root / "artifacts").exists())
-
-    def test_no_input_calls_restorer(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            blob = b"checked"
-            manifest = {"input": {"path": "compat/blob", "size_bytes": len(blob),
-                                   "sha256": hashlib.sha256(blob).hexdigest()}}
-            def restore(command):
-                self.assertEqual(command[-2:], ["--artifact-root", str(root)])
-                target = root / "compat/blob"
-                target.parent.mkdir()
-                target.write_bytes(blob)
-            with patch.object(setup, "run", side_effect=restore):
-                setup.prepare_input(ROOT / setup.PACKAGE, root, manifest, None)
-
-    def test_native_wrappers_never_import_python_engine(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / "scripts").mkdir()
-            (root / "references").mkdir()
-            (root / "SKILL.md").write_text("Run python <skill>/scripts/graphctl.py")
-            setup.native_dispatch(root, "")
-            wrapper = (root / "scripts/graphctl.py").read_text()
-            self.assertIn("os.execv", wrapper)
-            self.assertNotIn("graph_engine", wrapper)
-            self.assertEqual((root / "SKILL.md").read_text(), "Run <skill>/scripts/graphctl")
-
-    def test_missing_prerequisite_does_not_create_destination(self):
-        with tempfile.TemporaryDirectory() as directory:
-            target = Path(directory) / "skill"
-            with patch.object(setup.shutil, "which", return_value=None):
-                with self.assertRaises(setup.SetupError):
-                    setup.install(ROOT, target)
-            self.assertFalse(target.exists())
-
-    def test_recursive_destination_is_rejected_before_copy(self):
-        for subtree in (setup.SKILL, setup.PACKAGE):
-            with self.subTest(subtree=subtree), patch.object(setup.shutil, "copytree") as copy:
-                with self.assertRaisesRegex(setup.SetupError, "outside"):
-                    setup.install(ROOT, ROOT / subtree / "new-install")
-                copy.assert_not_called()
-
-    def test_dangling_symlink_destination_is_preserved(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            target = root / "skill"
-            missing = root / "missing"
-            try:
-                target.symlink_to(missing, target_is_directory=True)
-            except (OSError, NotImplementedError):
-                self.skipTest("symlink creation is unavailable")
-            with patch.object(setup.shutil, "copytree") as copy:
-                with self.assertRaisesRegex(setup.SetupError, "symlink"):
-                    setup.install(ROOT, target)
-                copy.assert_not_called()
-            self.assertTrue(target.is_symlink())
-            self.assertFalse(missing.exists())
-
-    def test_build_failure_cleans_staging_and_does_not_publish(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            target = root / "skill"
-            failure = setup.subprocess.CalledProcessError(1, "cargo")
-            with patch.object(setup.shutil, "which", return_value="found"), \
-                    patch.object(setup, "stage_oracle"), \
-                    patch.object(setup, "prepare_input"), \
-                    patch.object(setup, "run", side_effect=failure):
-                with self.assertRaises(setup.subprocess.CalledProcessError):
-                    setup.install(ROOT, target)
-            self.assertFalse(target.exists())
-            self.assertEqual(list(root.iterdir()), [])
-
-    def test_success_packages_licenses_and_native_wrappers(self):
-        if os.name == "nt":
-            self.skipTest("fixture executable uses a POSIX shebang")
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            target = root / "skill-arbitrary-id"
-            real_run = setup.run
-            def fake_build(command, **kwargs):
-                if command[0] != "cargo":
-                    return real_run(command, **kwargs)
-                release = Path(kwargs["env"]["CARGO_TARGET_DIR"]) / "release"
-                release.mkdir(parents=True)
-                for name in ("graphctl", "helper-register"):
-                    binary = release / name
-                    binary.write_text("#!/bin/sh\nexit 0\n")
-                    binary.chmod(0o755)
-            with patch.object(setup.shutil, "which", return_value="found"), \
-                    patch.object(setup, "stage_oracle"), \
-                    patch.object(setup, "prepare_input"), \
-                    patch.object(setup, "run", side_effect=fake_build):
-                self.assertEqual(setup.install(ROOT, target), target)
-            self.assertTrue((target / "licenses/CPython-3.12.10-NOTICE.md").is_file())
-            self.assertIn("os.execv", (target / "scripts/graphctl.py").read_text())
-            self.assertEqual(list(root.iterdir()), [target])
-
-
-if __name__ == "__main__":
-    unittest.main()
+    def test_cargo_builds_locked_commands_and_preserves_arguments(self):
+        records = [dict(reason="compiler-artifact", target=dict(name=name), executable=f"/cache/{name}")
+                   for name in native.COMMANDS]
+        result = subprocess.CompletedProcess([], 0, "\n".join(map(json.dumps, records)).encode())
+        with patch.object(sys, "argv", ["graphctl.py", "--repo", "repo with spaces", "policy"]), \
+                patch.object(native.subprocess, "run", return_value=result) as run, \
+                patch.object(native.os, "execv") as launch:
+            native.launch("graphctl")
+        self.assertEqual(run.call_args.kwargs["cwd"], SKILL)
+        self.assertIn("--locked", run.call_args.args[0])
+        launch.assert_called_once_with("/cache/graphctl", ["/cache/graphctl", "--repo", "repo with spaces", "policy"])

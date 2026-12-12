@@ -1,0 +1,26 @@
+Traceback (most recent call last):
+  File "<SKILL>\scripts\helper-register.py", line 81, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "<SKILL>\scripts\helper-register.py", line 68, in main
+    result = execute(argv)
+             ^^^^^^^^^^^^^
+  File "<SKILL>\scripts\helper-register.py", line 56, in execute
+    context = _input(args.context)
+              ^^^^^^^^^^^^^^^^^^^^
+  File "<SKILL>\scripts\helper-register.py", line 20, in _input
+    return safe_json_snapshot(candidate, [candidate.parent], MAX_RECORD_BYTES).parsed
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<SKILL>\graph_engine\contracts.py", line 231, in safe_json_snapshot
+    parsed = json.loads(snapshot.data.decode("utf-8"))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python312\Lib\json\__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python312\Lib\json\decoder.py", line 338, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python312\Lib\json\decoder.py", line 354, in raw_decode
+    obj, end = self.scan_once(s, idx)
+               ^^^^^^^^^^^^^^^^^^^^^^
+RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string

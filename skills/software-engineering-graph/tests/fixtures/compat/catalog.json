@@ -1,0 +1,559 @@
+{
+  "catalogs": [
+    null,
+    {
+      "models": [
+        {
+          "slug": "gpt-6.9-sol",
+          "visibility": "list",
+          "supported_reasoning_levels": [
+            {
+              "effort": "low"
+            },
+            {
+              "effort": "xhigh"
+            }
+          ]
+        },
+        {
+          "slug": "gpt-6.10-sol",
+          "visibility": "list",
+          "supported_reasoning_levels": [
+            {
+              "effort": "xhigh"
+            },
+            {
+              "effort": "persistent"
+            }
+          ]
+        },
+        {
+          "slug": "gpt-6.11-sol",
+          "visibility": "hide",
+          "supported_reasoning_levels": [
+            {
+              "effort": "low"
+            }
+          ]
+        },
+        {
+          "slug": "gpt-7-astra",
+          "visibility": "list",
+          "supported_reasoning_levels": [
+            {
+              "effort": "medium"
+            }
+          ]
+        },
+        {
+          "slug": "gpt-6.10-astra",
+          "visibility": "list",
+          "supported_reasoning_levels": [
+            {
+              "effort": "high"
+            }
+          ]
+        },
+        {
+          "slug": "gpt-5.6-sol",
+          "visibility": "list",
+          "supported_reasoning_levels": [
+            {
+              "effort": "low"
+            }
+          ]
+        },
+        null,
+        {}
+      ]
+    },
+    {
+      "models": []
+    },
+    {
+      "models": "invalid"
+    },
+    {
+      "models": [
+        {
+          "slug": "gpt-8-astra",
+          "visibility": "list",
+          "supported_reasoning_levels": [
+            {
+              "effort": "medium"
+            },
+            {
+              "effort": "high"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "host": "codex",
+      "cache": 0,
+      "digest": "a5594b2363c5741e463e1245b3ac1318dadc7878c22f6fad1c3013f87273aaa5"
+    },
+    {
+      "host": "codex-astra",
+      "cache": 0,
+      "digest": "071202aba95be4632e5ebc2987a44a10e1baa162f7859ae48b0c55203255af69"
+    },
+    {
+      "host": "claude",
+      "cache": 0,
+      "digest": "eac3ed8821f641f4e09606ddfbd69d3b7d316e9304fa2c75115884ae88c88edf"
+    },
+    {
+      "host": "cursor",
+      "cache": 0,
+      "digest": "0049404e00388347c31b70b3c2e136c39af2090b14958e233b429e647e29e484"
+    },
+    {
+      "host": "codex",
+      "cache": 1,
+      "digest": "8a4b1eab37e9c2208663316dc2b0dfad8ed6457425ce760fe9c4a345200e9101"
+    },
+    {
+      "host": "codex",
+      "cache": 1,
+      "overrides": {
+        "tech_lead": {
+          "model": "gpt-6.9-sol",
+          "reasoning_effort": "xhigh"
+        }
+      },
+      "digest": "2369135f963677d20403960a903f0436a218e7d7c8fa1098f309e0f708531841"
+    },
+    {
+      "host": "codex",
+      "cache": 1,
+      "overrides": {
+        "tech_lead": {
+          "model": "gpt-6.11-sol",
+          "reasoning_effort": "xhigh"
+        }
+      },
+      "error": "MODEL_ASSIGNMENT_INVALID"
+    },
+    {
+      "host": "codex",
+      "cache": 1,
+      "overrides": {
+        "tech_lead": {
+          "model": "gpt-6-astra",
+          "reasoning_effort": "xhigh"
+        }
+      },
+      "error": "MODEL_ASSIGNMENT_INVALID"
+    },
+    {
+      "host": "codex",
+      "cache": 1,
+      "overrides": {
+        "tech_lead": {
+          "model": "gpt-5.6-sol",
+          "reasoning_effort": "xhigh"
+        }
+      },
+      "error": "MODEL_RETIRED"
+    },
+    {
+      "host": "codex",
+      "cache": 2,
+      "error": "No visible sol model supports xhigh. Refresh the Codex model catalog."
+    },
+    {
+      "host": "codex",
+      "cache": 2,
+      "stored": {
+        "host": "codex",
+        "catalog_revision": 13,
+        "model_options": {
+          "gpt-6-luna": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "gpt-6.1-terra": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max",
+            "ultra"
+          ],
+          "gpt-6.10-astra": [
+            "high"
+          ],
+          "gpt-6.10-sol": [
+            "xhigh"
+          ],
+          "gpt-6.9-sol": [
+            "low",
+            "xhigh"
+          ],
+          "gpt-7-astra": [
+            "medium"
+          ],
+          "opencode-go/muse-spark-1.3-contributor": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        },
+        "code_review_panel_version": 1,
+        "simplification_review_version": 1,
+        "capability_projection_version": 1,
+        "design_workflow_version": 1
+      },
+      "digest": "8a4b1eab37e9c2208663316dc2b0dfad8ed6457425ce760fe9c4a345200e9101"
+    },
+    {
+      "host": "codex",
+      "cache": 3,
+      "error": "Invalid Codex model catalog. Refresh the Codex model catalog."
+    },
+    {
+      "host": "codex",
+      "cache": 3,
+      "stored": {
+        "host": "codex",
+        "catalog_revision": 13,
+        "model_options": {
+          "gpt-6-luna": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "gpt-6.1-terra": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max",
+            "ultra"
+          ],
+          "gpt-6.10-astra": [
+            "high"
+          ],
+          "gpt-6.10-sol": [
+            "xhigh"
+          ],
+          "gpt-6.9-sol": [
+            "low",
+            "xhigh"
+          ],
+          "gpt-7-astra": [
+            "medium"
+          ],
+          "opencode-go/muse-spark-1.3-contributor": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        },
+        "code_review_panel_version": 1,
+        "simplification_review_version": 1,
+        "capability_projection_version": 1,
+        "design_workflow_version": 1
+      },
+      "digest": "8a4b1eab37e9c2208663316dc2b0dfad8ed6457425ce760fe9c4a345200e9101"
+    },
+    {
+      "host": "codex",
+      "cache": 3,
+      "stored": {
+        "host": "codex",
+        "catalog_revision": 10
+      },
+      "digest": "c9737a451be43c8efb71bd0b131ee4c8859d60b4ddccf49053ab202bb8d738e2"
+    },
+    {
+      "host": "codex",
+      "cache": 3,
+      "stored": {
+        "host": "codex",
+        "catalog_revision": 11
+      },
+      "digest": "654c581e05c691b852a5633344bfa3affb7d60532bc52dad6482a7d3f63c4db1"
+    },
+    {
+      "host": "codex",
+      "cache": 3,
+      "stored": {
+        "host": "codex",
+        "catalog_revision": 12
+      },
+      "digest": "cf34960728e4c51445c34bb02e6ad98db9192ceeb2ce861ae2bb16a08e983bf9"
+    },
+    {
+      "host": "codex-astra",
+      "cache": 1,
+      "digest": "3024a9de2d4e2a81194bea691bb39a018c85cbaa4f3aecda7b9bbdaf285fab0a"
+    },
+    {
+      "host": "codex-astra",
+      "cache": 1,
+      "overrides": {
+        "tech_lead": {
+          "model": "gpt-6.9-sol",
+          "reasoning_effort": "xhigh"
+        }
+      },
+      "digest": "b38e422363b0f03f2ff4d5b63f923332ea1966e98409c00ebf69539df1308129"
+    },
+    {
+      "host": "codex-astra",
+      "cache": 1,
+      "overrides": {
+        "tech_lead": {
+          "model": "gpt-6.11-sol",
+          "reasoning_effort": "xhigh"
+        }
+      },
+      "error": "MODEL_ASSIGNMENT_INVALID"
+    },
+    {
+      "host": "codex-astra",
+      "cache": 1,
+      "overrides": {
+        "tech_lead": {
+          "model": "gpt-6-astra",
+          "reasoning_effort": "xhigh"
+        }
+      },
+      "error": "MODEL_ASSIGNMENT_INVALID"
+    },
+    {
+      "host": "codex-astra",
+      "cache": 1,
+      "overrides": {
+        "tech_lead": {
+          "model": "gpt-5.6-sol",
+          "reasoning_effort": "xhigh"
+        }
+      },
+      "error": "MODEL_RETIRED"
+    },
+    {
+      "host": "codex-astra",
+      "cache": 2,
+      "error": "No visible astra model supports medium. Refresh the Codex model catalog."
+    },
+    {
+      "host": "codex-astra",
+      "cache": 2,
+      "stored": {
+        "host": "codex-astra",
+        "catalog_revision": 13,
+        "model_options": {
+          "gpt-6-luna": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "gpt-6.1-terra": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max",
+            "ultra"
+          ],
+          "gpt-6.10-astra": [
+            "high"
+          ],
+          "gpt-6.10-sol": [
+            "xhigh"
+          ],
+          "gpt-6.9-sol": [
+            "low",
+            "xhigh"
+          ],
+          "gpt-7-astra": [
+            "medium"
+          ],
+          "opencode-go/muse-spark-1.3-contributor": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        },
+        "code_review_panel_version": 1,
+        "simplification_review_version": 1,
+        "capability_projection_version": 1,
+        "design_workflow_version": 1
+      },
+      "digest": "3024a9de2d4e2a81194bea691bb39a018c85cbaa4f3aecda7b9bbdaf285fab0a"
+    },
+    {
+      "host": "codex-astra",
+      "cache": 3,
+      "error": "Invalid Codex model catalog. Refresh the Codex model catalog."
+    },
+    {
+      "host": "codex-astra",
+      "cache": 3,
+      "stored": {
+        "host": "codex-astra",
+        "catalog_revision": 13,
+        "model_options": {
+          "gpt-6-luna": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "gpt-6.1-terra": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max",
+            "ultra"
+          ],
+          "gpt-6.10-astra": [
+            "high"
+          ],
+          "gpt-6.10-sol": [
+            "xhigh"
+          ],
+          "gpt-6.9-sol": [
+            "low",
+            "xhigh"
+          ],
+          "gpt-7-astra": [
+            "medium"
+          ],
+          "opencode-go/muse-spark-1.3-contributor": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        },
+        "code_review_panel_version": 1,
+        "simplification_review_version": 1,
+        "capability_projection_version": 1,
+        "design_workflow_version": 1
+      },
+      "digest": "3024a9de2d4e2a81194bea691bb39a018c85cbaa4f3aecda7b9bbdaf285fab0a"
+    },
+    {
+      "host": "codex-astra",
+      "cache": 3,
+      "stored": {
+        "host": "codex-astra",
+        "catalog_revision": 10
+      },
+      "digest": "bdbd4d7f079bc084a861dca2dbef60f3b6a074dcc5aa2afb4ee13676fbe06cc2"
+    },
+    {
+      "host": "codex-astra",
+      "cache": 4,
+      "overrides": {
+        "impact_mapper": {
+          "model": "gpt-8-astra",
+          "reasoning_effort": "medium"
+        },
+        "design_research_architecture": {
+          "model": "gpt-8-astra",
+          "reasoning_effort": "medium"
+        },
+        "design_research_validation": {
+          "model": "gpt-8-astra",
+          "reasoning_effort": "medium"
+        },
+        "code_reviewer_naming": {
+          "model": "gpt-8-astra",
+          "reasoning_effort": "medium"
+        },
+        "publication_assignment": {
+          "model": "gpt-8-astra",
+          "reasoning_effort": "medium"
+        }
+      },
+      "digest": "1db65390d4ceb7c40199b274d81923237e40a2f10abb7a440ccd5f9458adb77d"
+    },
+    {
+      "host": "codex-astra",
+      "cache": 0,
+      "overrides": {
+        "impact_mapper": {
+          "model": "gpt-8-astra",
+          "reasoning_effort": "medium"
+        },
+        "design_research_architecture": {
+          "model": "gpt-8-astra",
+          "reasoning_effort": "medium"
+        },
+        "design_research_validation": {
+          "model": "gpt-8-astra",
+          "reasoning_effort": "medium"
+        },
+        "code_reviewer_naming": {
+          "model": "gpt-8-astra",
+          "reasoning_effort": "medium"
+        },
+        "publication_assignment": {
+          "model": "gpt-8-astra",
+          "reasoning_effort": "medium"
+        }
+      },
+      "stored": {
+        "host": "codex-astra",
+        "catalog_revision": 13,
+        "model_options": {
+          "gpt-6-luna": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "gpt-6.1-terra": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max",
+            "ultra"
+          ],
+          "gpt-8-astra": [
+            "medium",
+            "high"
+          ],
+          "opencode-go/muse-spark-1.3-contributor": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        },
+        "code_review_panel_version": 1,
+        "simplification_review_version": 1,
+        "capability_projection_version": 1,
+        "design_workflow_version": 1
+      },
+      "digest": "1db65390d4ceb7c40199b274d81923237e40a2f10abb7a440ccd5f9458adb77d"
+    }
+  ]
+}

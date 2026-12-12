@@ -5,17 +5,11 @@ description: Orchestrate software delivery with approved role/model plans, bound
 
 # Software Engineering Graph
 
-## Rust setup
+## Runtime
 
-For the Rust runtime, follow [Rust installation](references/rust-setup.md). Run
-`scripts/setup-rust.py` from a checkout of this repository to build and install a
-self-contained skill directory. The installed package runs Rust binaries, including
-through its legacy `.py` entry points; it never falls back to the Python engine.
-The source checkout retains the Python engine as the compatibility oracle.
-
-Both engines use revision 13 for new Codex and `codex-astra` plans. Rebuild
-older Rust installations before using revision 13. Resume existing runs on
-their original engine with their approved model selections.
+The [Rust graph](references/rust-setup.md) runs through `scripts/graphctl.py`
+and `scripts/helper-register.py`. Run `python <skill>/scripts/native.py` once
+to check the toolchain and build both commands before starting a run.
 
 Use the local control ledger for every new graph run. Treat it as a deterministic coordination and
 recovery aid, not a security boundary or a model-agent executor. Keep the primary agent as Supervisor

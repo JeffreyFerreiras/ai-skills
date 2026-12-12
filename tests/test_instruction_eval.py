@@ -32,10 +32,8 @@ class InstructionEvalTests(unittest.TestCase):
 
     def test_standalone_model_resolvers_match(self):
         root = SCRIPTS.parents[2]
-        source = (root / "skills/software-engineering-graph/graph_engine/model_families.py").read_text()
-        for copy in (SCRIPTS / "model_families.py", root / "hooks/laya/model_families.py"):
-            with self.subTest(copy=copy):
-                self.assertEqual(source, copy.read_text())
+        self.assertEqual((SCRIPTS / "model_families.py").read_text(),
+                         (root / "hooks/laya/model_families.py").read_text())
 
     def test_catalog_ignores_hidden_models_and_unsupported_efforts(self):
         with TemporaryDirectory() as tmp, patch.object(os, "environ", {"CODEX_HOME": tmp}):

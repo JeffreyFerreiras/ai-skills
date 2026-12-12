@@ -1,0 +1,3 @@
+*.bin binary
+tests/fixtures/compat/*.stderr binary
+tests/fixtures/compat/*.json text eol=lf
