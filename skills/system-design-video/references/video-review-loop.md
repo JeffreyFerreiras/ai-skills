@@ -45,8 +45,8 @@ Match dispatch to the actual review task. Give lighter or medium-effort
 reviewers narrow, observable questions. Sol medium can check a named frame's caption
 margin, the angles of specific diagram edges, one request pin through a
 window of consecutive frames, or a claim tied to a source.
-Assign broader judgments about teaching, pacing, composition and combined
-picture and sound to capable reviewers who can perceive the required media
+Assign broader judgments about teaching, pacing, composition and sound
+to capable reviewers who can perceive their assigned media
 in the current runtime. Give each reviewer the exact cut and require an
 artifact timestamp and observation for material findings and approvals.
 The Producer resolves routine review assignments and repairs. In closed local
@@ -79,17 +79,21 @@ the existing stages. Later prose adds no stage, role, or round.
 | --- | --- | --- |
 | Script, spoken hook, sources and storyboard | For the polish schedule, a non-author Astra Medium creativity advisor reviews the draft before round one. The independent Senior Engineer checks sourced claims, scoped causal visuals, and normal-path and relevant failure fixtures. Obtain independent technical APPROVE and narrative/beginner-comprehension APPROVE on the current digest. Require TEACH-OPEN-01, the Visual Director's timed shot plan with SD1/SD2 acceptance, and STORY-01 with script and storyboard evidence. | Complete the [applicable script and storyboard schedule](#script-and-storyboard). New gates use the creativity pass, initial review, and two polish rounds. Existing gates retain their frozen policy. Advance only after the stage approves the current revision and before any TTS or rendering. For lesson production, require script review even when later stages reuse the script. |
 | Narration and cues | Dedicated voice-consistency review on the current clips and measured cues. An independent reviewer qualified in the episode's selected narration language checks changed narration for phrasing and pronunciation. Independent Sound/Playback review supplies listening evidence for identity, pauses and joins. Record listening gaps as pending evidence. | Advance only after voice approval of the current clips and before final visual timing. |
-| Representative sample | Require separate independent technical and editorial verdicts on the current sample itself. Check its spoken and visible claims against sources where present and judge pacing. For a lesson sample, judge the opening and its handoff. Keep dedicated Visual QC (visual-diva) and a distinct fresh-context logical verdict with scene IDs and temporal evidence. The Playback Reviewer records normal-speed playback and listening when narrated. For a lesson sample, require TEACH-OPEN timestamps for the opening and its handoff and include the riskiest storyboard transition when needed. A standalone motion or style preview uses the review criteria in its frozen brief, with scope-specific temporal evidence. Use a second short excerpt in the same sample and round if needed. Provide the reviewed sample before full production. | Complete the local visual preview polish schedule below. Advance only when all required verdicts approve the current sample digest with all required coverage. Honor any user-reserved sample decision before full production. |
-| Rough full timeline | Separate technical, narrative, voice, visual and logical verdicts on the actual timeline revision. Visual QC watches the main animated sequence at phone size, including the crowded scene, subject, state changes, balance and subtitle area. The Senior Engineer checks the implementation against the sourced behavior and fixtures. The Playback Reviewer watches the playable editor preview or rough export at 1× and hears the assembled narration when present. Require STORY-01 from the fresh narrative reviewer. | Advance to the full-quality render and delivery encode only after all required verdicts approve the current timeline. |
-| Encoded final | Separate technical/media, narrative, voice, visual and logical verdicts on the actual encode. The Senior Engineer checks the implemented behavior against sources and fixtures. The independent Playback Reviewer watches the exact export continuously from first frame to last at 1×, with its delivered sound enabled. Record the file SHA-256, heard and viewed intervals, and timestamped observations including the opening and hook. Require STORY-01, TEACH-OPEN timestamps, and delivery-size inspection. When a bridge is selected, also require current bridge mapping, reviews and blind reading through media-check. Otherwise require the media probe and independent encoded final review. | Deliver an approved final only after all required verdicts approve the current encode with no pending required coverage. |
+| Representative sample | Require separate independent technical and editorial verdicts on the current sample itself. Check its spoken and visible claims against sources where present and judge pacing. For a lesson sample, judge the opening and its handoff. Keep dedicated Visual QC (visual-diva) and a distinct fresh-context logical verdict with scene IDs and temporal evidence. Use [media coverage](cut-review.md#media-coverage) on each excerpt, including listening and sync for delivered audio. For a lesson sample, require TEACH-OPEN timestamps for the opening and its handoff and include the riskiest storyboard transition when needed. A standalone motion or style preview uses the review criteria in its frozen brief, with scope-specific temporal evidence. Use a second short excerpt in the same sample and round if needed. Provide the reviewed sample before full production. | Complete the local visual preview polish schedule below. Advance only when all required verdicts approve the current sample digest with all required coverage. Honor any user-reserved sample decision before full production. |
+| Rough full timeline | Separate technical, narrative, voice, visual and logical verdicts on the actual timeline revision. Visual QC inspects the main animated sequence at phone size, including the crowded scene, subject, state changes, balance and subtitle area. The Senior Engineer checks the implementation against the sourced behavior and fixtures. Review the complete editor preview or rough export under the same media coverage rules. Require STORY-01 from the fresh narrative reviewer. | Advance to the full-quality render and delivery encode only after all required verdicts approve the current timeline. |
+| Encoded final | Separate technical/media, narrative, voice, visual and logical verdicts on the actual encode. The Senior Engineer checks the implemented behavior against sources and fixtures. Apply [media coverage](cut-review.md#media-coverage) to the exact delivery file. Separate visual, listening and sync passes suffice. Record the file SHA-256, heard intervals, inspected frames or intervals, and timestamped observations including the opening and hook. Require STORY-01, TEACH-OPEN timestamps, and delivery-size inspection. When a bridge is selected, also require current bridge mapping, reviews and blind reading through media-check. Otherwise require the media probe and independent encoded final review. | Deliver an approved final only after all required verdicts approve the current encode with no pending required coverage. |
 | TikTok posting assets in scope | When a cover is in scope, independent Visual QC reviews the exact cover at full size and thumbnail size, including the required center crop for the chalk series. When a caption is in scope, a non-author reviews the exact caption. | Deliver each in-scope artifact after its current independent approval. When both are in scope, the reviews share this stage's counter. |
 
 Sound/Playback and language review findings feed the applicable voice verdict.
-Playback evidence feeds the existing media-stage verdicts within the same round.
+Continuous synchronized 1× playback is optional throughout. Independent visual
+inspection, separate listening and technical timing checks on the same revision
+can satisfy the media verdicts within the same round. The Playback Reviewer
+can serve as the listener while Visual QC inspects the timed picture sequence
+and Technical verifies sync. Never infer actual listening from ASR or a probe.
 The Playback Reviewer can fill an existing review assignment when its
 independence and evidence rules are met. Keep Visual QC dedicated and distinct
 from the fresh-context logical reviewer. At rough and final review the fresh
-narrative reviewer must still watch the complete cut. Use the stage table for
+narrative reviewer must still assess the complete sequence. Use the stage table for
 sequencing, including when the [crew role descriptions](https://docs.google.com/document/d/155vg_OYAoe469xp6WqNUPQPdH-oTxGX4QWycKrQkVgM)
 suggest building ahead of sample review.
 
@@ -107,12 +111,12 @@ the deliverable includes the lesson opening.
 At script/storyboard review, cite lines for the baseline and planned cues for
 the stakes and first meaningful action. At sample, rough and final review, cite actual
 timestamps for the current opening.
-Before full production, play the rendered lesson opening with its actual
-narration, typically the first 10–15 seconds through the teaching handoff.
+Before full production, inspect the rendered lesson opening through the teaching
+handoff, typically the first 10–15 seconds. Hear any narration together or separately.
 Capture the beginner's first unaided account of the observed action, core
 idea and expected lesson. Ask them to identify the visible before and after
 frames. Then compare their account with the frozen episode brief. Visual QC
-also plays the main animated sequence at phone size with the caption treatment
+also inspects the main animated sequence at phone size with the caption treatment
 in place and records how the subject and its state changes remain legible.
 At script review, the beginner reviewer checks the brief's core mechanism
 against the cited lesson opening. A script- or storyboard-only request ends
@@ -129,9 +133,9 @@ assignments and verify both exact-file verdicts with `--sample-bundle` in the sa
 using the [split sample contract](cut-review.md#split-representative-samples).
 Before advancement, require
 `cut-check --reviews` with verified current cut verdicts and retain the
-`reviews_sha256` returned for the reviewed records. The Playback Reviewer
-supplies actual viewing and applicable listening, including effects called for
-by the brief or chalk series. Visual QC checks the Jeffrit laptop phases and
+`reviews_sha256` returned for the reviewed records. Check listening evidence
+for any audio, including effects called for by the brief or chalk series.
+Visual QC checks the Jeffrit laptop phases and
 composition requirements where applicable. Other lessons can teach within a
 stable shot when the action shows the consequential change.
 The separate editorial verdict judges progression, pacing and the handoff or
@@ -176,25 +180,24 @@ most likely to lose the thread and include it in the sample if its clarity or
 pacing needs testing before the full timeline.
 
 At the rough timeline and final encode stages, a fresh narrative reviewer
-watches the complete current cut at normal speed, with sound for narrated
-work. Cite timestamps for when the stakes become clear, the first meaningful
-action, any loss of momentum, confusing cuts or repeated beats, and the payoff.
+assesses the complete current cut in order at its intended pace. Timed
+sequences and separate listening are valid. Cite timestamps for when the
+stakes become clear, the first meaningful action, any loss of momentum,
+confusing cuts or repeated beats, and the payoff.
 For a missing payoff, cite where the cut leaves the outcome unresolved. Record
-the revision digest, actual played and heard intervals, and the verdict.
+the revision digest, inspected frames or intervals, heard intervals and the verdict.
 For a narrated lesson, have a fresh listener hear the assembled mix at its
 intended pace. Ask the brief's concrete questions about the actor, design
 choice and consequence before sharing the intended answers. Record the
 listener's answers in their own words and cite how a phrase, pause or handoff
 sounds across an edit. Revisit listening after a mix or narration change and
 recheck phone and audiovisual evidence affected by changes to timing, picture
-or captions. A new final export needs its own continuous playback receipt.
-If the runtime supports only frame samples, transcripts or measurements,
-record that coverage separately and leave final playback and delivery pending.
+or captions. A new final export needs its own independent evidence.
 Judge progress by what the viewer learns or sees change. A useful outcome can
 carry a lesson without a failure scenario.
 
 Require a focused revision for a material narrative problem even when technical
-checks pass. If required playback or listening is unavailable, record observed
+checks pass. If required visual, listening or timing evidence is missing, record observed
 findings and mark the narrative verdict pending. Use the existing blocked-work
 handoff rules for any authorized draft. The rough and final reviews use their
 existing roles and round budgets.
@@ -261,6 +264,27 @@ unverifiable. Do not reuse approvals merely because file names or status match.
 Do not replace a lost bound Writer; report `BLOCK` if identity or stop evidence
 cannot be recovered. Material task/assignment changes need a new frozen record;
 equivalent retries retain consumed rounds and finding IDs.
+
+### Resuming a playback-only block
+
+Apply the current [media coverage](cut-review.md#media-coverage) rules even
+when an older checklist, frozen workflow default or checkpoint required
+simultaneous playback. Preserve explicit user constraints. After verifying
+the checkpoint and hashes, append a reassessment against the original finding
+ID. Preserve the old report, decisions, attempts, reservations and round count.
+Rerun failed preflight with truthful capability statuses. No player probe,
+user audition, rerender or change to approved speech is needed for this alone.
+
+If the sole obstacle was simultaneous playback, resume the first incomplete
+review on the unchanged candidate. For a sealed sample round, follow the
+[checkpoint rules](production-context.md#retain-cumulative-bounds-and-honest-status)
+and use the next remaining reservation. Give the owning reviewer the open ID.
+Resolve it only with verified independent visual, applicable listening and
+technical timing evidence. Reuse valid scoped evidence within its original
+review only. Obtain missing verdicts, run `cut-check --reviews` and finish
+all remaining fresh polish reviews. A prior block never counts as approval.
+Keep real defects, unclear blockers, missing evidence and exhausted budgets
+blocking. Show the approved sample and apply the normal release rules.
 
 ## Write, validate, then review
 
@@ -372,8 +396,8 @@ completed earlier reviews and keep any documented narrower user allowance.
 When the verified allowance is already spent and its final review approved the
 current candidate with all required evidence, record the schedule as complete.
 Leave advancement pending if evidence is missing. A legacy `BLOCK` remains
-terminal because its aggregate receipt cannot distinguish the former cap from
-a hard blocker.
+terminal unless the [playback-only reassessment](#resuming-a-playback-only-block)
+is supported by the trusted checkpoint and the underlying review evidence.
 
 In each review, ask for concrete polish opportunities separately from acceptance
 defects. Use observations from the current preview to improve style fidelity,

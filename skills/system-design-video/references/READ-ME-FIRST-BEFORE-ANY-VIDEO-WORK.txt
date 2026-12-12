@@ -54,7 +54,7 @@ VISUALS (the regressions: check twice)
 [ ] No scene ID or track labels on ANY copy, drafts included
 [ ] Visual sample shown to Jeffrey before the full render
 [ ] Show the stakes or consequence early and resolve them on screen
-[ ] Watch the rough cut at normal speed with sound before the full-quality render, then again on the final encode
+[ ] Independently inspect the sample, the complete rough cut before full-quality rendering, and the final encode. Check phone motion, listen to each actual mix and verify timed actions, captions and sync. Separate passes suffice. Continuous synchronized playback is optional.
 [ ] Database demos use concrete, recognizable rows (real log or table rows with a verb and a value, never bare placeholder strokes)
 [ ] Labels explain the current action and clear as the scene advances
 [ ] Style matches the chosen references; keep a consistent visual theme
@@ -83,7 +83,7 @@ DELIVERY (all in one go, without being asked)
 [ ] FINAL GATE: cut ran through $generic-loop (ai-skills/skills/generic-loop + system-design-video/references/video-review-loop.md): same maker repairs, a FRESH independent reviewer every pass, max 3 repairs, APPROVE required before the cut is final or sent to Jeffrey.
 [ ] Reviewer findings are verified on the encoded frames BEFORE a repair is spent: decode the exact timestamp, then every frame in a tight window around it, and save crops. If every frame passes, dispute the finding with the crops and do not use a repair slot. A mid-type prefix or a scene crossfade is not an overflow or a jump
 [ ] Video · Senior Engineer frame-checks the encoded master (cards, highlights, overlay marks, chips), not only the code text
-[ ] Independent review by Video · Reviewer (fresh eyes, full playback) passed BEFORE sending to Jeffrey. Self-QA by the maker does not count.
+[ ] Independent review by Video · Reviewer (fresh eyes, complete cut) passed BEFORE sending to Jeffrey. Self-QA by the maker does not count.
 [ ] SAFE-ZONE GATE: run `python3 /workspace/brand/tiktok-safe-zone/check_safe_zone.py FINAL_MASTER.mp4 --profile final --exempt END_START-END_END` on every final master (`final` is the documented default). Zero violations outside the Jeffrit end card (exempt only that range, by timestamp). Attach the report to the QA report
 [ ] Clean master (never the review copy)
 [ ] TikTok cover: art inside y 240-1670 of the 1080x1920 file (centered 1080x1440 band, bottom 250 px clear); no right-rail clearance needed (the cover is a grid/search thumbnail); verify with check_safe_zone.py --cover
@@ -95,7 +95,7 @@ DELIVERY (all in one go, without being asked)
 [ ] Cover has no added labels or commentary; never swap an illustrated cover for a text-only one
 [ ] If the cover needs to be larger, zoom the original drawing so it fills the frame
 [ ] Review notes refer to moments by timestamp (mm:ss)
-[ ] Watch and listen to the finished master in continuous playback before delivery
+[ ] Record the exact master hash, visual and listening intervals, methods, sync evidence and gaps. Resolve defects and missing required coverage before delivery.
 [ ] Keep approved narration fixed when only the visuals are being revised
 
 AFTER APPROVAL

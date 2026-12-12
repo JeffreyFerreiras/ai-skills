@@ -31,7 +31,8 @@ checks pending; remove branches outside the requested deliverable.
   and any unexpected overrun disposition, retaining review budgets:
 - Capability preflight: renderer/media tools, selected voice/alignment,
   GPU/RAM/storage evidence and unresolved items. Record separate statuses and
-  evidence locators for [reviewer dispatch, playback and listening](../references/production-tools.md#reviewer-dispatch-and-media-coverage):
+  evidence locators for [reviewer dispatch, visual inspection, listening, sync
+  and optional playback](../references/production-tools.md#reviewer-dispatch-and-media-coverage):
 - Selected narration language, voice engine/version, voice/rate, pronunciation
   choices, WAV/cue paths and hashes:
 - Default Kokoro CPU config identity, explicit selected embedding versus unresolved
@@ -159,7 +160,7 @@ Repeat per deliverable stage, retaining previous rounds and finding IDs.
   purpose and [STORY-01 reconstruction](../references/episode-story.md#story-01-episode-narrative-review).
   At script/storyboard review, cite script lines and scene IDs. For the sample,
   record the opening, its handoff, and any high-risk transition excerpt. For
-  rough and encoded cuts, record normal-speed played/heard intervals and
+  rough and encoded cuts, record inspected frames or intervals, heard intervals and
   timestamps for stakes, first action, momentum loss, confusing cuts, repeated
   beats and payoff. Record any pending
   coverage, focused revision and affected approvals to reopen:
@@ -183,12 +184,14 @@ Repeat per deliverable stage, retaining previous rounds and finding IDs.
   punctuation review, sampled versus continuous playback, hook-retention limits:
 - Encoded opening-audio hook presence/time range, explanation join, content-check
   evidence and actual listening coverage; missing speech or perceptual checks:
-- For the final export, record the independent reviewer, exact path and
-  `export_sha256`, playback surface, continuous 1× coverage from first to last
-  frame, sound setting, and timecoded observations. When a silent brief
-  delivers audio streams, record the full-span listening result for each
-  stream. Keep diagnostic samples and measurements separate. Record missing
-  audiovisual coverage as pending and identify which approvals a revision reopens.
+- For each excerpt, rough timeline and final export, record independent reviewers,
+  path, digest, final `export_sha256`, [coverage method](../references/cut-review.md#media-coverage),
+  visual sequences inspected, listening intervals and channels, measured timing
+  and sync observations, gaps and findings. With `separate_review`, cite
+  `visual.inspection_method`, `playback.listening_check` and `technical.sync_check`
+  for audio, or `playback.visual_check` for trackless work. Record full-span
+  silence checks for each delivered track on a silent brief. Claim continuous
+  playback only when observed. List missing required coverage and affected approvals.
 - Finding ID, observed issue, impact/severity, focused fix, revised hash, verification:
 - Remaining requirements/limitations and next permitted action:
 - Standalone cinematic motion sample scope/status, internal activity and camera
@@ -208,6 +211,9 @@ into the installed skill. Retain the previous last-good checkpoint.
   workspace; per-round review bindings, decisions, stable finding lifecycle:
 - Material revisions, invalidated approvals/resolutions, affected downstream
   gates, consumed reservations on resume, outstanding IDs and next permitted step:
+- [Playback-only reassessment](../references/video-review-loop.md#resuming-a-playback-only-block)
+  if applicable, original finding and receipt, verified candidate, evidence
+  and gaps, reviewer disposition and remaining rounds:
 - Actual atomic/persistence mechanism and limitations, reconciliation evidence
   before redispatch, blocked reason or final current-digest approval:
 

@@ -34,6 +34,12 @@ Move one stage at a time. Update the episode tracker at every stage, including a
 
 Planning may continue while a choice is pending. Script release precedes sample narration. Start full narration and rendering only after the sample meets stage 4.
 
+Use the [media coverage rules](cut-review.md#media-coverage) even if an older
+workspace checklist or checkpoint requires simultaneous playback. Independent
+visual review, listening and technical sync checks may run separately. On
+[resume](video-review-loop.md#resuming-a-playback-only-block), keep all other
+sample, master and release requirements.
+
 ## Tracker
 
 Columns: `episode_id`, `title`, `stage`, `voice`, `topic_options`, `chosen_topic`, `source_urls`, `script_sha256`, `sample_sha256`, `master_sha256`, `cover_sha256`, `caption_sha256`, `qa_report`, `publish_approval`, `uploaded_by`, `archive_status`, `lessons_drive`, `lessons_vault`, `updated`, `notes`.

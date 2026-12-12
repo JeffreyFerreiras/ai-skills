@@ -171,7 +171,8 @@ and the [narrative review](video-review-loop.md#judge-the-edit) to these plans.
   and the visible benefit. The lesson can pass without a failure scenario.
 
 These outlines exercise the rubric on paper. A production storyboard still
-needs the timed shot plan, and media verdicts require actual playback evidence.
+needs the timed shot plan, and media verdicts require [actual visual, listening
+and timing evidence](cut-review.md#media-coverage) as applicable.
 
 The repository's scenario catalog also covers reviewed-sample resumption, a
 third-round unresolved finding, rejected reference styling, quiet AAC despite a

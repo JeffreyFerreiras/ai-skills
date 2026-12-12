@@ -67,7 +67,9 @@ alignment precision. Use `evidence` to cite the episode record.
 Silent work omits voice and alignment. Check the delivered streams during
 media review. A silent brief with an audio track still needs a full-span
 sound-enabled listen for that track. The helper reports
-supplied evidence and disk space, and returns exit 1 for unresolved items. It
+supplied evidence and disk space, and returns exit 1 for unresolved required
+items. The optional `playback` status stays in `declared`. Unknown, absent
+or unavailable simultaneous playback never enters `unresolved`. Preflight
 does not verify the declared observations, clear a production gate, or prevent
 independent plan work.
 
@@ -95,29 +97,20 @@ each status for the capability actually observed on the current host and surface
   status. A verified fallback can establish `independent_review` within its
   scope while the native type remains unresolved. A dispatch receipt alone cannot
   establish eligibility or coverage.
-- For `playback` and applicable `listening`, record the reviewer, media identity
-  and hash, playback surface and speed, actual played and heard intervals, and
-  any gaps. Record timestamped picture and applicable sound observations for
-  the current revision and required intervals. List a probe, decode, sampled
-  frames and ASR as their own diagnostics. Final approval requires a separate
-  independent reviewer to watch the exact export continuously at 1× with its
-  delivered sound, cite timecoded observations and record the export SHA-256.
-  If the runtime cannot present full audiovisual playback, keep that verdict
-  pending.
+- Confirm independent visual inspection and technical timing review under
+  `independent_review`. Record `listening` separately for narrated work.
+  Verify access to the actual mix for other delivered audio too. A transcript,
+  probe or waveform cannot establish listening.
+- Use `playback` for optional continuous synchronized 1× playback. A blind
+  four-second player probe is optional. Record any attempt and its actual
+  limits. A failed or skipped probe costs no review round and does not block
+  TTS, rendering, review or delivery. Do not require a replacement player,
+  another probe or a user audition.
 
-For video with audio, test the review path before episode TTS or rendering.
-Have a non-author reviewer play a four-second, non-private MP4 from start to
-finish at 1× with sound enabled in the intended session and player. Use one
-uncaptioned spoken cue ("Ready" at 00:01) and one visual change (a blue circle
-turns green at 00:02). Withhold the expected events and ask what they saw and
-heard, and when. Record the fixture SHA-256 and the playback evidence above.
-Both observations are required to mark the path available. If the session
-omits audio or picture, log the missing interval and have an authorized local
-independent playback worker repeat the test in a supported local player, if available.
-In closed production, record a capability block when no worker qualifies.
-Never request the user's audition as a fallback. Keep
-playback pending until a path passes. The fixture establishes capability only
-and uses no episode review round.
+Use [media coverage](cut-review.md#media-coverage) to record independent
+picture, listening and sync evidence for each current revision. Separate
+passes suffice even when no reviewer can perceive both streams at once.
+Record actual speed, surface, intervals and gaps, and the final export SHA-256.
 
 Use the evidence in the existing stage reservation. Missing required coverage
 leaves the applicable verdict pending.

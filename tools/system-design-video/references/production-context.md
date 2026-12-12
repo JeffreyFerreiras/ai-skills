@@ -173,8 +173,26 @@ limit, up to seven, and preserve the original references. Complete pending
 standard reviews under their original context and reservation before migration.
 If an explicitly limited schedule already ended with approval of the current
 candidate and complete evidence, record that approval without another round.
-An old `BLOCK` remains terminal. Its receipt cannot distinguish a former cap
-from a hard blocker.
+An old `BLOCK` remains terminal unless the System Design Video Supervisor
+verifies that the sole blocker was the former requirement for continuous
+synchronized playback. Inspect the underlying verdicts and the preserved
+candidate. An aggregate decision alone cannot establish the reason. Do not
+reopen ambiguous blocks, real defects or exhausted budgets this way.
+
+For that sealed sample review only, preserve the original receipt and add
+`playback_reassessment` to a new trusted checkpoint. Carry the same reference
+in subsequent budgets. It points to a schema 1 JSON document containing
+`blocked_review` (the original receipt reference), `finding_id` (its single
+open role-qualified finding), `sole_blocker: continuous_1x_picture_and_sound`
+and `evidence` artifact references to every original role result. The finding
+owner must be the only blocking reviewer and all other roles must have
+approved without findings. The Supervisor verifies the reason from the
+original issue, checks and consistency record. The helper checks bindings
+and decisions and cannot interpret the issue text.
+Use the next unspent reservation on the same candidate. Carry the ID into
+`prior_findings` for explicit disposition. This permits fresh review only.
+Require independent visual inspection, actual listening and technical sync
+checks before resolution. Keep all remaining polish rounds.
 
 For both polish policies, `prior_round_reviews` lists hash-checked aggregate receipts
 for all earlier reservations in chronological order. After each review, add its

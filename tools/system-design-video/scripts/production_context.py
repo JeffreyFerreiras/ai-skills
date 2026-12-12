@@ -344,6 +344,43 @@ def check_preview_allowance(budget, previous):
             "ROUND_POLICY", "allowance_limit", "Keep the trusted allowance and evidence for a shorter preview schedule")
 
 
+def check_playback_reassessment(project, previous, reference, receipt, unresolved):
+    # Only a trusted checkpoint can reopen review. The original finding stays
+    # open until its owner resolves it in a fresh round.
+    proof = previous.get("playback_reassessment")
+    require(proof is not None, "ROUND_REVIEW", "playback_reassessment", "Unexplained blocks remain terminal")
+    assessment = load_json(artifact(project, proof))
+    schema(assessment)
+    finding_id = text(assessment.get("finding_id"), "finding_id")
+    owner, _, local_id = finding_id.partition(":")
+    findings = objects(receipt.get("findings"), "findings")
+    require(assessment.get("blocked_review") == reference
+            and assessment.get("sole_blocker") == "continuous_1x_picture_and_sound"
+            and len(findings) == 1 and findings[0].get("id") == finding_id
+            and unresolved == {finding_id} and local_id,
+            "ROUND_REVIEW", "playback_reassessment", "Document the sole playback gap on the sealed review")
+    expected = {key: receipt[key] for key in ("production_id", "stage_id", "gate_id", "reservation_id",
+                                              "candidateDigest", "contextDigest")}
+    roles = set(strings(receipt.get("roles"), "roles"))
+    require(owner in roles, "ROUND_REVIEW", finding_id, "Missing playback finding owner")
+    for item in references(project, assessment.get("evidence", [])):
+        result = load_json(artifact(project, item))
+        bound(result, expected, "playback_reassessment")
+        role = text(result.get("role"), "role")
+        require(role in roles, "ROUND_REVIEW", role, "Unexpected or repeated prior verdict")
+        roles.remove(role)
+        if role == owner:
+            original = objects(result.get("findings"), "findings")
+            require(result.get("decision") == "BLOCK" and len(original) == 1
+                    and original[0].get("id") == local_id
+                    and {**original[0], "role": role, "id": finding_id} == findings[0],
+                    "ROUND_REVIEW", role, "The original blocking verdict must match its sealed finding")
+        else:
+            require(result.get("decision") == "APPROVE" and result.get("findings") == [],
+                    "ROUND_REVIEW", role, "Other defects or blocks prevent playback-only recovery")
+    require(not roles, "ROUND_REVIEW", "evidence", "Supply all original role verdicts")
+
+
 def check_polish_round_history(context, gate, budget, previous, policy):
     spent = budget["spent_rounds"]
     require(spent <= previous["spent_rounds"] + 1, "BUDGET_LINEAGE", "spent_rounds",
@@ -366,9 +403,15 @@ def check_polish_round_history(context, gate, budget, previous, policy):
         if policy == SCRIPT_POLISH_POLICY:
             require(receipt.get("round_policy") == policy, "ROUND_POLICY", reservation["id"],
                     f"The prior review receipt must declare round_policy {policy}.")
-        require(receipt.get("decision") in continuing_decisions,
-                "ROUND_REVIEW", reservation["id"], "A completed review must permit the polish schedule to continue")
         unresolved = set(strings(receipt.get("unresolved_findings"), "unresolved_findings", nonempty=False))
+        if policy == "local_visual_polish" and receipt.get("decision") == "BLOCK":
+            check_playback_reassessment(project, previous, reference, receipt, unresolved)
+            require(budget.get("playback_reassessment") == previous["playback_reassessment"]
+                    and budget["reservations"][reservation["round"]]["candidateDigest"] == reservation["candidateDigest"],
+                    "ROUND_REVIEW", reservation["id"], "Retain the reassessment and resume on the same candidate")
+        else:
+            require(receipt.get("decision") in continuing_decisions,
+                    "ROUND_REVIEW", reservation["id"], "A completed review must permit the polish schedule to continue")
         dispositions = receipt.get("dispositions")
         require(isinstance(dispositions, dict) and all(
             finding in unresolved or dispositions.get(finding) == "resolved" for finding in open_findings),
@@ -409,7 +452,7 @@ def check_budget(context, gate, budget, previous):
     for position, reservation in enumerate(reservations, 1):
         require(isinstance(reservation, dict), "TYPE", f"reservations[{position - 1}]", "Object required")
         identifier = text(reservation.get("id"), "reservation.id")
-        require(identifier not in indexed and reservation.get("round") == position,
+        require(identifier not in indexed and type(reservation.get("round")) is int and reservation["round"] == position,
                 "BUDGET_LINEAGE", identifier, "Unique ordered cumulative reservations required")
         sha256(reservation.get("candidateDigest"), "reservation.candidateDigest")
         sha256(reservation.get("contextDigest"), "reservation.contextDigest")

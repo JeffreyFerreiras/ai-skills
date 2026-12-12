@@ -122,7 +122,7 @@ and next-scene behavior when completion falls exactly on a scene boundary.
 
 Final media checks are separate. A structurally valid spec does not prove that
 audio reached the MP4, that subtitles align, or that a viewer can read the labels.
-Keep review rounds, hashes, actual playback coverage, encoded measurements, and
+Keep review rounds, hashes, visual and listening coverage, encoded measurements, and
 delivery receipts in the [production record](../assets/production-record.md), not
 as invented certified fields in this schema. Follow
 [production review](production-review.md) for those evidence-based verdicts.

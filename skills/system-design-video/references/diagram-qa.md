@@ -60,7 +60,9 @@ Resolve an approximate timestamp from the encoded frames around it. Do not retun
 
 Say which identity you checked: source pixels, decoded waveform, audio packets, or the bitstream. Report only the check you ran.
 
-A still or a strip is not continuous playback. When a video-review pass of the actual timeline is available, use it for motion and listening. Stills cannot support a claim that the video was watched. If two reads disagree, consecutive encoded frames decide the interval they cover, and only that interval.
+Inspect motion in timed sequences, listen to the actual mix and check sync.
+Separate passes suffice. Never claim continuous playback from stills or strips.
+If two reads disagree, consecutive encoded frames decide only the interval they cover.
 
 The release note names the artifact hash, the checkpoint, the methods used, the tests, and any accepted cosmetic exception. An open blocker stays open. Sample approval does not mean every test is clean.
 
