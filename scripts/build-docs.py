@@ -11,7 +11,6 @@ from urllib.parse import unquote, urlsplit
 
 import yaml
 from markdown_it import MarkdownIt
-from markdown_it.common.utils import unescapeAll
 from markdown_it.token import Token
 
 
@@ -52,15 +51,6 @@ def replace_catalog(content: str, generated: str) -> str:
     before = content.split(START, 1)[0]
     after = content.split(END, 1)[1]
     return f"{before}{START}\n{generated}\n{END}{after}"
-
-
-def prose(content: str, tokens: list[Token]) -> str:
-    lines = content.split("\n")
-    for token in tokens:
-        if token.type in {"fence", "html_block"} and token.map is not None:
-            start, end = token.map
-            lines[start:end] = [""] * (end - start)
-    return "\n".join(lines)
 
 
 class MediaLinks(HTMLParser):
@@ -112,15 +102,21 @@ def check_links(root: Path, paths: list[Path]) -> list[str]:
     errors = []
     for document in paths:
         source = document.read_text(encoding="utf-8")
-        tokens = MARKDOWN.parse(source)
-        content = prose(source, tokens)
-        targets = re.findall(r"\]\(<?([^\s)>]+)>?(?:\s+\"[^\"]*\")?\)", content)
-        targets.extend(re.findall(r"^\s*\[[^\]]+\]:\s*<?([^\s>]+)", content, re.MULTILINE))
-        media = parse_html(tokens)
-        destinations = [(target, unescapeAll(target)) for target in targets]
-        destinations.extend((target, target) for target in media.targets)
-        for target, destination_text in destinations:
-            parts = urlsplit(destination_text)
+        env = {}
+        tokens = MARKDOWN.parse(source, env)
+        targets = []
+        for token in tokens:
+            for child in token.children or ():
+                if child.type == "link_open":
+                    targets.append(child.attrs["href"])
+                elif child.type == "image":
+                    targets.append(child.attrs["src"])
+        # Unused and shadowed reference definitions are still maintenance links.
+        targets.extend(ref["href"] for ref in env.get("references", {}).values())
+        targets.extend(ref["href"] for ref in env.get("duplicate_refs", []))
+        targets.extend(parse_html(tokens).targets)
+        for target in dict.fromkeys(targets):
+            parts = urlsplit(target)
             if parts.scheme or parts.netloc:
                 continue
             destination = (document.parent / unquote(parts.path)).resolve() if parts.path else document
@@ -139,7 +135,7 @@ def documents(root: Path) -> list[Path]:
         *root.glob("shared/video-production/notebooklm-workflow.md"),
         *root.glob("shared/video-production/workshop/**/*.md"), *root.glob("tools/system-design-video/**/*.md"),
         *root.glob("shared/design-graph/README.md"), *root.glob("shared/video-production/production-context.md"),
-        *root.glob("experiments/instruction-ablation/REPORT.md"),
+        *root.glob("shared/agent-instructions/portable.md"),
     })
 
 
