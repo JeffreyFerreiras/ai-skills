@@ -472,6 +472,11 @@ class CutReviewTests(unittest.TestCase):
         separate = self.separate_reviews(evidence)
         separate["beginner"]["opening_source"] = "read_encoded_picture"
         cut_review.check_reviews(self.plan, evidence, separate)
+        for role, key in (("technical", "sync_check"), ("playback", "listening_check")):
+            invalid = deepcopy(separate)
+            invalid[role][key] = {"frames": [0, 59], "aligned": True, "observation": "Stale audio claim"}
+            with self.assertRaisesRegex(ValueError, "trackless video"):
+                cut_review.check_reviews(self.plan, evidence, invalid)
 
     def media_tools(self):
         ffmpeg = os.environ.get("CUT_TEST_FFMPEG") or shutil.which("ffmpeg")

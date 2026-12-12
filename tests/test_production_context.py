@@ -661,6 +661,9 @@ class ProductionContextTests(unittest.TestCase):
                   "reservations": [*prior["reservations"], {**second["reservations"][0], "round": 2}]}
         self.error("ROUND_REVIEW", context.check_budget, current, gate, budget, prior)
         gate["prior_findings"] = ["technical:AV-01"]
+        malformed = copy.deepcopy(budget)
+        malformed["reservations"][0]["round"] = 1.0
+        self.error("BUDGET_LINEAGE", context.check_budget, current, gate, malformed, prior)
         other_block = self.save({**results[1], "decision": "BLOCK"})
         for invalid in ({"sole_blocker": "sync defect"}, {"evidence": []}, {"finding_id": "other"},
                         {"evidence": [assessment["evidence"][0], other_block]},

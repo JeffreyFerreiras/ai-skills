@@ -619,6 +619,9 @@ def check_playback(plan, evidence, reviews):
     span = [0, frame_count - 1] if frame_count > 1 else [0]
     separate = playback.get("coverage") == "separate_review"
     technical = reviews.get("technical", {})
+    if not has_audio:
+        require("listening_check" not in playback and "sync_check" not in technical,
+                "Omit listening and audio sync checks for trackless video")
     if (separate and has_audio) or "sync_check" in technical:
         sync = technical.get("sync_check")
         review_frames(sync, frame_count, "technical sync check")

@@ -452,7 +452,7 @@ def check_budget(context, gate, budget, previous):
     for position, reservation in enumerate(reservations, 1):
         require(isinstance(reservation, dict), "TYPE", f"reservations[{position - 1}]", "Object required")
         identifier = text(reservation.get("id"), "reservation.id")
-        require(identifier not in indexed and reservation.get("round") == position,
+        require(identifier not in indexed and type(reservation.get("round")) is int and reservation["round"] == position,
                 "BUDGET_LINEAGE", identifier, "Unique ordered cumulative reservations required")
         sha256(reservation.get("candidateDigest"), "reservation.candidateDigest")
         sha256(reservation.get("contextDigest"), "reservation.contextDigest")
