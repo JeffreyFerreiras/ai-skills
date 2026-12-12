@@ -1,4 +1,4 @@
-"""Behavioral controls for the instruction-eval runner. No account or model calls."""
+"""Behavioral controls for the instruction-ablation runner. No account or model calls."""
 
 import json
 import os
@@ -11,8 +11,10 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
+import yaml
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "skills/instruction-eval/scripts"
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "skills/instruction-ablation/scripts"
 sys.path.insert(0, str(SCRIPTS))
 try:
     import evaluate
@@ -22,7 +24,17 @@ finally:
     sys.path.pop(0)
 
 
-class InstructionEvalTests(unittest.TestCase):
+class InstructionAblationTests(unittest.TestCase):
+    def test_eval_search_terms_are_visible_to_agents_and_in_the_catalog(self):
+        skill = SCRIPTS.parent
+        header = (skill / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
+        description = yaml.safe_load(header)["description"]
+        interface = yaml.safe_load((skill / "agents/openai.yaml").read_text(encoding="utf-8"))["interface"]
+        for term in ("instruction-eval", "ablation-eval"):
+            with self.subTest(term=term):
+                self.assertIn(term, description)
+                self.assertIn(term, interface["short_description"])
+
     def setUp(self):
         self.enterContext(patch.dict(os.environ, {"AI_SKILLS_EVAL_WSL_CODEX": ""}))
         self.catalog = self.enterContext(patch.object(evaluate, "native_catalog", return_value={

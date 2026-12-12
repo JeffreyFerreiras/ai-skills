@@ -7,7 +7,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CASE = ROOT / "skills/instruction-eval/scripts/cases/graph-recovery.py"
+CASE = ROOT / "skills/instruction-ablation/scripts/cases/graph-recovery.py"
 TARGET = ROOT / "skills/software-engineering-graph"
 SPEC = importlib.util.spec_from_file_location("recovery_case", CASE)
 case = importlib.util.module_from_spec(SPEC)

@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 
 
-CASE = Path(__file__).resolve().parents[1] / "skills/instruction-eval/scripts/cases/generic-loop.py"
+CASE = Path(__file__).resolve().parents[1] / "skills/instruction-ablation/scripts/cases/generic-loop.py"
 SPEC = importlib.util.spec_from_file_location("loop_case", CASE)
 loop = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(loop)

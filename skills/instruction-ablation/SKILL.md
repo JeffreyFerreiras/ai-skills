@@ -1,9 +1,9 @@
 ---
-name: instruction-eval
-description: Measure how AI-facing prose changes task outcomes. Use for blinded ablations of AGENTS.md, Cursor rules, skills, prompts or other instruction files, including discovery checks and offline replay.
+name: instruction-ablation
+description: Measure how AGENTS.md, Cursor rules, skills, prompts or other AI-facing prose affect task outcomes. Use for instruction-eval or ablation-eval requests. Compare full, shortened and withheld instructions in blinded trials, check discovery or replay results offline.
 ---
 
-# Instruction Eval
+# Instruction Ablation
 
 Choose one instruction source and a task where following it could change a
 measurable outcome. Pair any UTF-8 file with a case. For a skill directory
@@ -14,7 +14,7 @@ Use Python 3.12+, PyYAML and Git. Live trials require an authenticated Codex
 app-server. For an installed copy, locate the script relative to this skill.
 
 ```sh
-runner=skills/instruction-eval/scripts/evaluate.py
+runner=skills/instruction-ablation/scripts/evaluate.py
 python -B "$runner" register AGENTS.md "$OUT" --case baseline
 python -B "$runner" run AGENTS.md "$OUT" --case baseline --jobs 3
 python -B "$runner" replay AGENTS.md "$OUT" --case baseline

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Instruction Ablation"
+  short_description: "Test AI instructions (instruction-eval, ablation-eval)"
+  default_prompt: "Use $instruction-ablation to compare task outcomes with and without an instruction file, rule, prompt or skill."
