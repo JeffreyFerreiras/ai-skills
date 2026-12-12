@@ -113,6 +113,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [review-panel](skills/review-panel/SKILL.md) | Run an eight-role independent review panel |
 | [root-cause-analysis](skills/root-cause-analysis/SKILL.md) | Trace failures to evidence-backed causes |
 | [skill-doctor](skills/skill-doctor/SKILL.md) | Validate and audit a skills repository |
+| [skill-eval](skills/skill-eval/SKILL.md) | Measure the effect of one skill on a real task |
 | [socratic-tutor](skills/socratic-tutor/SKILL.md) | Teach, quiz, and drill with Socratic questions |
 | [software-engineering-graph](skills/software-engineering-graph/SKILL.md) | Orchestrate rigorous application delivery |
 | [suggest-next-actions](skills/suggest-next-actions/SKILL.md) | Recommend the next action for the active task |
