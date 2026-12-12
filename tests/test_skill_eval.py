@@ -17,6 +17,32 @@ finally:
 
 
 class SkillEvalTests(unittest.TestCase):
+    def test_external_adapter_gets_the_same_empty_directory_in_each_mode(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "other"
+            skill.mkdir()
+            (skill / "SKILL.md").write_text(
+                "---\nname: other\ndescription: Tests a third skill\n---\nOne\nTwo\n", encoding="utf-8")
+            case = root / "other.py"
+            case.write_text(
+                "def prepare(skill):\n"
+                "    return dict(prompt='Task', root='', tools=[], schema=None, criteria=['a', 'b'], trim='Two')\n"
+                "class Trial:\n"
+                "    def __init__(self, directory, task):\n"
+                "        self.initial = sorted(p.name for p in directory.iterdir())\n"
+                "        self.directory = directory\n"
+                "        (directory / 'fixture.txt').touch()\n",
+                encoding="utf-8")
+            plan = evaluate.register(skill, case, None, 7)
+            adapter = evaluate.load_case(case)
+            self.assertEqual(evaluate.digest([]), plan["initial"])
+            for _ in range(2):
+                with evaluate.fixture(adapter, plan, "full") as (trial, model, _):
+                    self.assertEqual([], trial.initial)
+                    self.assertFalse(model.is_relative_to(trial.directory))
+                    self.assertEqual([], list(model.iterdir()))
+
     def test_condition_exposure(self):
         task = {"root": "fixed", "catalog": {"skill": "description"}, "tools": [],
                 "bodies": {"full": "whole", "trimmed": "part", "withheld": "", "discovery": ""}}

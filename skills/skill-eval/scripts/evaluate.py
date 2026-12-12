@@ -2,10 +2,13 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from copy import deepcopy
 from functools import partial
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import random
 from statistics import median
@@ -73,7 +76,7 @@ def register(skill, case_path, trimmed, seed):
     task["bodies"] = {"withheld": "", "trimmed": short, "full": body, DISCOVERY: ""}
     task["skill"] = str(skill)
     with TemporaryDirectory() as directory:
-        trial = case.Trial(Path(directory), task)
+        trial = case.Trial(Path(directory), deepcopy(task))
         initial = digest(trial.initial)
     files = {p.relative_to(skill).as_posix(): fingerprint(p) for p in skill.rglob("*")
              if p.is_file() and "__pycache__" not in p.parts and ".git" not in p.parts}
@@ -97,18 +100,22 @@ def interface(task, condition):
     return instructions, tools
 
 
+@contextmanager
+def fixture(case, plan, condition):
+    task = deepcopy(plan["task"])
+    with TemporaryDirectory() as tmp, TemporaryDirectory() as model_dir:
+        trial = case.Trial(Path(tmp), task)
+        require(digest(trial.initial) == plan["initial"], "Initial fixture mismatch")
+        body = task["bodies"]["full"] if condition == DISCOVERY else None
+        yield trial, Path(model_dir), partial(dispatch, trial, body)
+
+
 def solve(case, plan, row, folder):
     task = plan["task"]
     condition = row["condition"]
     instructions, tools = interface(task, condition)
     folder.mkdir()
-    with TemporaryDirectory() as tmp:
-        scratch = Path(tmp)
-        adapter = scratch / "empty"
-        adapter.mkdir()
-        trial = case.Trial(scratch, task)
-        require(digest(trial.initial) == plan["initial"], "Initial fixture mismatch")
-        callback = partial(dispatch, trial, task["bodies"]["full"] if condition == DISCOVERY else None)
+    with fixture(case, plan, condition) as (trial, adapter, callback):
         answer, _ = run_model(adapter, plan["solver"], instructions, task["prompt"], folder / "solver.jsonl",
                               tools, callback, task["schema"])
         if condition != DISCOVERY:
@@ -122,13 +129,7 @@ def verify_trial(case, plan, row, folder, replay):
     instructions, tools = interface(task, condition)
     solver = folder / "solver.jsonl"
     judge = folder / "judge.jsonl"
-    with TemporaryDirectory() as tmp:
-        scratch = Path(tmp)
-        adapter = scratch / "empty"
-        adapter.mkdir()
-        trial = case.Trial(scratch, task)
-        require(digest(trial.initial) == plan["initial"], "Initial fixture mismatch")
-        callback = partial(dispatch, trial, task["bodies"]["full"] if discovery else None)
+    with fixture(case, plan, condition) as (trial, adapter, callback):
         answer, usage = audit(solver, plan["solver"], instructions, task["prompt"], tools, callback)
         result = {**row, "solver": usage, "solver_sha256": fingerprint(solver),
                   "injected_body_bytes": len(task["bodies"][condition].encode())}
@@ -186,6 +187,9 @@ def main():
     parser.add_argument("--seed", type=int, default=18407)
     parser.add_argument("--jobs", type=int, default=1)
     args = parser.parse_args()
+    redirects = {"GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY"}
+    if redirects.intersection(os.environ):
+        parser.error("Run from a shell without Git repository overrides so disposable Git operations stay local.")
     skill = args.skill.resolve()
     out = args.output.resolve()
     require(not out.is_relative_to(skill), "Keep results outside the target skill")
@@ -200,6 +204,9 @@ def main():
     require(read(registration) == plan, "Registration changed. Use the original files and arguments.")
     case = load_case(path)
     replay = args.mode == "replay"
+    if not replay:
+        # A fresh admission marker prevents concurrent invocations from splitting the same cohort.
+        (out / "started").touch(exist_ok=False)
 
     def evaluate(pair):
         index, row = pair
