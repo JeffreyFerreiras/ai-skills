@@ -10,7 +10,7 @@ TIMEOUT_SECONDS = 0.75
 MAX_PROMPT_CHARS = 1200
 MAX_EVENT_BYTES = 1024 * 1024
 MAX_RESPONSE_BYTES = 8192
-MODELS = {"routine": "gpt-6-luna", "standard": "gpt-6.1-sol", "demanding": "gpt-6-astra"}
+MODELS = {"routine": "gpt-6-luna", "standard": "latest available Sol", "demanding": "latest available Astra"}
 TASKS = {"editing", "implementation", "debugging", "architecture", "explanation", "writing"}
 
 
@@ -40,10 +40,13 @@ def context_from(result):
     if model != expected:
         return {}
     message = f"Laya recommends {model} ({task}, {difficulty}). The active Codex model has not changed."
+    selection = f"model {model}"
+    if model.startswith("latest"):
+        selection = f"the exact ID of the {model} supporting the requested effort in the live host listing"
     context = (
         message + " This is experimental English-only advice, with no calibrated accuracy claim. "
         "For a substantive new task, delegate the work to one subagent "
-        f"using model {model} and fork_turns=none. Give the worker the full task, relevant "
+        f"using {selection} and fork_turns=none. Give the worker the full task, relevant "
         "conversation context, workspace path, constraints, and required checks. Tell it not "
         "to delegate further. Wait for its result and report the outcome in this chat. If you "
         "are already a delegated worker, do the work yourself and do not route again. Handle "

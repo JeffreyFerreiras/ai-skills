@@ -1472,6 +1472,14 @@ class CliGoldenTraceTests(GraphCase):
         self.success(engineer, "IMPLEMENTED")
         self.advance("implementation")
 
+        # Exercise recovery with architecture still outstanding, independent of plan-derived IDs.
+        status = self.graphctl("status", "--run-id", "RUN-1")
+        ids = {row["node_key"]: row["branch_id"] for row in status["branches"]}
+        self.assess_fanout(status["next_action"]["fanout_id"], [{
+            "before_branch_id": ids["code_reviewer_bug_hunter"],
+            "after_branch_id": ids["code_reviewer_architecture"],
+            "reason": "exercise-recovery-before-architecture",
+        }])
         failed = None
         while failed is None:
             reviewer = self.claim()

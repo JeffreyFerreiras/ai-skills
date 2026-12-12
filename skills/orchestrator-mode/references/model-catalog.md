@@ -39,6 +39,8 @@ Exclude `opencode-go/kimi-k3.1-pro` and `opencode-go/gemini-4-argon` from dispat
 
 ## Native Codex benchmark evidence
 
+These scores apply only to the measured versions. For new assignments, check the latest available version of each family separately.
+
 | Native model | `high` | `xhigh` | `max` |
 | --- | ---: | ---: | ---: |
 | [GPT-6.2 Sol](https://artificialanalysis.ai/models/gpt-6-2-sol) | 55 | 56 | 57 |
@@ -48,6 +50,6 @@ These are v5.0.2 scores for the published benchmark configurations. Verify the h
 
 Use the snapshot for shortlisting. Before dispatch, verify the current route, alias-to-release mapping, effort, tools, limits, availability, regional eligibility, and terms for the job's data. Confirm applicable input, output, and cache charges. Some free offers expire or have training, retention, or regional conditions. Muse Spark Contributor permits training on prompts and completions. An enabled route still requires authorization for paid usage. [Console pricing, free offers, and privacy](https://opencode.ai/docs/console/models/#pricing) · [Go limits and privacy](https://opencode.ai/docs/console/go/#privacy)
 
-Paid Go models share the included 5-hour, weekly, and monthly limits, with usage weighted by model. Go subscription rows are subject to live included-only billing and availability checks. Use provider confirmation or a known reset to clear an availability failure. A catalog entry supplies route metadata only. For native GPT-6.2, verify the exact model and effort on the Pro-authenticated Codex host and use evidence for that configuration against the same capability floor. [OpenCode Go usage limits](https://opencode.ai/docs/console/go/#usage-limits) · [Extra Usage](https://opencode.ai/docs/console/go/#usage-beyond-limits)
+Paid Go models share the included 5-hour, weekly, and monthly limits, with usage weighted by model. Go subscription rows are subject to live included-only billing and availability checks. Use provider confirmation or a known reset to clear an availability failure. A catalog entry supplies route metadata only. For the latest available Sol or Astra, verify the exact model and effort on the Pro-authenticated Codex host and use evidence for that configuration against the same capability floor. [OpenCode Go usage limits](https://opencode.ai/docs/console/go/#usage-limits) · [Extra Usage](https://opencode.ai/docs/console/go/#usage-beyond-limits)
 
 Reuse catalog evidence while it fits the job and runtime. When an alias changes, an effort is missing, or a route is deprecated or no longer available, verify only the affected routes and compare results from the same benchmark version. Treat new or conflicting mappings as unknown until resolved. Keep source, checked date, benchmark version, release, route, and effort with any new result. Published benchmark latency reflects its own tasks and provider setup. Use evidence from comparable bounded jobs when available to judge the 150-second limit.

@@ -1,6 +1,5 @@
 name = "tech_lead"
-description = "Design lead for non-trivial software changes before implementation begins."
-model = "gpt-6.1-sol"
+description = "Design lead for non-trivial software changes before implementation begins. For standalone use, select the latest available Sol at xhigh."
 model_reasoning_effort = "xhigh"
 sandbox_mode = "workspace-write"
 developer_instructions = """

@@ -214,18 +214,17 @@ def validate_model_overrides(value: Any) -> Dict[str, Dict[str, str]]:
 
 
 def _selected_pair(
-    host: str, revision: int, overrides: Mapping[str, Any], key: str, workload: str,
+    host: str, revision: int, overrides: Mapping[str, Any], key: str, workload: str, options,
 ) -> Tuple[str, str]:
     if key in overrides:
         pair = overrides[key]
         model, effort = pair["model"], pair["reasoning_effort"]
-    elif host == "codex" and revision in {11, 12} and key in MUSE_DEFAULT_NODES:
+    elif host == "codex" and revision in {11, 12, 13} and key in MUSE_DEFAULT_NODES:
         model, effort = MUSE_MODEL, "xhigh"
     else:
-        model, effort = recommended_assignment(host, workload, revision)
+        model, effort = recommended_assignment(host, workload, revision, options=options)
     if key == "supervisor_recommendation" and model == MUSE_MODEL:
         raise ValueError("SUPERVISOR_MODEL_RUNTIME_UNSUPPORTED")
-    selected_dispatch_model(host, model, effort, revision)
     return model, effort
 
 
@@ -327,7 +326,7 @@ def reconstruct_execution_plan(
         raise ValueError("SIMPLIFICATION_REVIEW_VERSION_INVALID")
     return _build_execution_plan(
         run_id, task, requested_size, host, revision, panel_version, simplification_version,
-        projection_version, design_workflow_version,
+        projection_version, design_workflow_version, stored_plan.get("model_options"),
     )
 
 
@@ -338,6 +337,7 @@ def _build_execution_plan(
     simplification_version: Optional[int] = None,
     capability_projection_version: Optional[int] = None,
     design_workflow_version: Optional[int] = None,
+    model_snapshot=None,
 ) -> Dict[str, Any]:
     task_schema_version = task["schema_version"]
     if task_schema_version == 1:
@@ -355,8 +355,9 @@ def _build_execution_plan(
     if task_schema_version in {2, 3} and TSHIRT_SIZES.index(size) < TSHIRT_SIZES.index(recommended):
         raise ValueError("EXECUTION_SIZE_BELOW_SAFETY_FLOOR")
     overrides = validate_model_overrides(task.get("model_overrides", {}))
-    modern_catalog = catalog_revision in range(3, 13)
-    muse_catalog = catalog_revision in range(9, 13)
+    modern_catalog = catalog_revision in range(3, 14)
+    options = model_options(host, catalog_revision, snapshot=model_snapshot) if modern_catalog else None
+    muse_catalog = catalog_revision in range(9, 14)
     if simplification_version is not None and not modern_catalog:
         raise ValueError("SIMPLIFICATION_REVIEW_REQUIRES_CATALOG_3")
     if "simplification_assignment" in overrides and simplification_version is None:
@@ -389,9 +390,9 @@ def _build_execution_plan(
                 workload = "review"
             else:
                 workload = "implementation"
-            model, effort = _selected_pair(host, catalog_revision, overrides, node_key, workload)
+            model, effort = _selected_pair(host, catalog_revision, overrides, node_key, workload, options)
             intelligence_class = "economy" if workload == "helper" else "reasoning"
-            dispatch = selected_dispatch_model(host, model, effort, catalog_revision)
+            dispatch = selected_dispatch_model(host, model, effort, catalog_revision, options=options)
         else:
             model, effort = resolve_assignment(host, intelligence_class, requested_effort)
             assignment_validator = (
@@ -421,10 +422,10 @@ def _build_execution_plan(
     supervisor_model, supervisor_effort, supervisor_dispatch = supervisor_recommendation(host)
     publication_model, publication_effort, publication_dispatch = publication_assignment(host)
     if modern_catalog:
-        supervisor_model, supervisor_effort = _selected_pair(host, catalog_revision, overrides, "supervisor_recommendation", "review")
-        supervisor_dispatch = selected_dispatch_model(host, supervisor_model, supervisor_effort, catalog_revision)
-        publication_model, publication_effort = _selected_pair(host, catalog_revision, overrides, "publication_assignment", "helper")
-        publication_dispatch = selected_dispatch_model(host, publication_model, publication_effort, catalog_revision)
+        supervisor_model, supervisor_effort = _selected_pair(host, catalog_revision, overrides, "supervisor_recommendation", "review", options)
+        supervisor_dispatch = selected_dispatch_model(host, supervisor_model, supervisor_effort, catalog_revision, options=options)
+        publication_model, publication_effort = _selected_pair(host, catalog_revision, overrides, "publication_assignment", "helper", options)
+        publication_dispatch = selected_dispatch_model(host, publication_model, publication_effort, catalog_revision, options=options)
     plan = {
         "schema_version": 3 if task_schema_version == 3 else 2 if delegation is not None else 1,
         "run_id": run_id,
@@ -465,13 +466,13 @@ def _build_execution_plan(
         plan["catalog_revision"] = catalog_revision
     if modern_catalog:
         plan["model_overrides"] = overrides
-        plan["model_options"] = {model: list(efforts) for model, efforts in sorted(model_options(host, catalog_revision).items())}
-        helper_model, helper_effort = recommended_assignment(host, "helper", catalog_revision)
+        plan["model_options"] = {model: list(efforts) for model, efforts in sorted(options.items())}
+        helper_model, helper_effort = recommended_assignment(host, "helper", catalog_revision, options=options)
         plan["helper_recommendation"] = {"model": helper_model, "reasoning_effort": helper_effort}
     if catalog_revision in {6, 7} and host in {"codex", "codex-astra"}:
         plan["economy_fanout_option"] = {"model": "gpt-6-luna", "reasoning_effort": "max"}
-    if catalog_revision in range(8, 13) and host in {"codex", "codex-astra"}:
-        plan["economy_fanout_option"] = {"model": "gpt-6.1-sol", "reasoning_effort": "low"}
+    if catalog_revision in range(8, 14) and host in {"codex", "codex-astra"}:
+        plan["economy_fanout_option"] = dict(plan["helper_recommendation"])
     if muse_catalog and host in {"codex", "codex-astra"}:
         plan["external_economy_option"] = {
             "model": MUSE_MODEL, "reasoning_effort": "xhigh", "dispatch_runtime": "opencode-cli",
@@ -479,13 +480,13 @@ def _build_execution_plan(
     if panel_version is not None:
         plan["code_review_panel_version"] = panel_version
     if simplification_version is not None:
-        model, effort = _selected_pair(host, catalog_revision, overrides, "simplification_assignment", "review")
+        model, effort = _selected_pair(host, catalog_revision, overrides, "simplification_assignment", "review", options)
         plan["simplification_review_version"] = simplification_version
         plan["simplification_assignment"] = {
             "role": "code_reviewer",
             "model": model,
             "reasoning_effort": effort,
-            "dispatch_model": selected_dispatch_model(host, model, effort, catalog_revision),
+            "dispatch_model": selected_dispatch_model(host, model, effort, catalog_revision, options=options),
             "code_review_assignment": {"focus": "simplification", "required_skill": None},
             "dispatch_when": "before recording each Senior Engineer implementation result",
             "max_passes_per_generation": 1,
@@ -505,14 +506,17 @@ def assignment_for(plan: Mapping[str, Any], node_key: str) -> Mapping[str, str]:
     host = plan.get("host", LEGACY_HOST)
     for assignment in plan["assignments"]:
         if assignment["node_key"] == node_key:
-            if plan.get("catalog_revision") in range(3, 13):
+            if plan.get("catalog_revision") in range(3, 14):
                 if NODE_ROLES[node_key] == "supervisor":
                     if (assignment["model"], assignment["reasoning_effort"]) != ("primary-thread", "inherited"):
                         raise ValueError("SUPERVISOR_EFFORT_INVALID")
                 elif assignment["model"] == "primary-thread":
                     raise ValueError("MODEL_ASSIGNMENT_INVALID")
                 else:
-                    selected_dispatch_model(host, assignment["model"], assignment["reasoning_effort"], plan["catalog_revision"])
+                    revision = plan["catalog_revision"]
+                    options = model_options(host, revision, snapshot=plan.get("model_options"))
+                    selected_dispatch_model(host, assignment["model"], assignment["reasoning_effort"], revision,
+                                            options=options)
                 return assignment
             assignment_validator = (
                 validate_new_plan_assignment if "catalog_revision" in plan

@@ -1,6 +1,5 @@
 name = "senior_engineer"
-description = "Sole implementation writer for an approved software design and repair packets."
-model = "gpt-6.1-sol"
+description = "Sole implementation writer for an approved software design and repair packets. For standalone use, select the latest available Sol at xhigh."
 model_reasoning_effort = "xhigh"
 sandbox_mode = "workspace-write"
 developer_instructions = """

@@ -43,8 +43,8 @@ The primary calls [route_subagent.py](route_subagent.py) with JSON on stdin:
 | --- | --- | --- | --- |
 | File finding | Codex spawn | `gpt-6-luna` | low |
 | Bounded reading | Codex spawn | `gpt-6-luna` | medium |
-| Routine coding | Codex spawn | `gpt-6.1-sol` | high |
-| Architecture, difficult diagnosis, security or concurrency | Codex spawn | `gpt-6-astra` | high |
+| Routine coding | Codex spawn | latest available Sol | high |
+| Architecture, difficult diagnosis, security or concurrency | Codex spawn | latest available Astra | high |
 | Uncertain Laya result | OpenCode CLI | `opencode-go/deepseek-v4.1-flash` | No effort override |
 
 `status: selected` includes `spawn` fields for model, effort, agent type and a

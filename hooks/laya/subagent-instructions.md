@@ -20,7 +20,8 @@ status replies, and one-command verification do not need a subagent.
    overrides. When the spawn tool uses a different schema, map only supported
    equivalent fields; never claim a model change from prompt text alone.
 3. File finding uses GPT-6 Luna low; bounded reading uses Luna medium; routine
-   coding uses GPT-6.1 Sol high; complex reasoning uses GPT-6 Astra high. Check
+   coding uses the latest available Sol high. Complex reasoning uses the latest available Astra high.
+   Verify the exact ID and effort against the live host listing before dispatch. Check
    the classification against the packet: code writes must never go to Luna,
    and security, concurrency or architectural work must not be downgraded.
    Explicit user model/effort choices and required fixed-role graph plans take

@@ -20,7 +20,8 @@ from .contracts import (
     require_keys, safe_file_snapshot, safe_json_snapshot, validate_ref,
 )
 from .ids import canonical_bytes, repository_digest, sha256_bytes
-from .hosts import selected_dispatch_model, known_hosts, is_retired_model, MUSE_MODEL
+from .hosts import GRAPH_EFFORTS, selected_dispatch_model, known_hosts, is_retired_model, MUSE_MODEL
+from .model_families import MODEL
 from .state import StateError, local_filesystem_identity, repository_identity
 
 
@@ -282,7 +283,10 @@ def validate_allowance(
                 except ValueError:
                     if not historical:
                         raise
-                    selected_dispatch_model(host, model, reasoning_effort)
+                    # Auditing an approved helper must not depend on today's catalog.
+                    if not (host in ("codex", "codex-astra") and MODEL.fullmatch(model)
+                            and not is_retired_model(model) and reasoning_effort in GRAPH_EFFORTS):
+                        selected_dispatch_model(host, model, reasoning_effort)
             except ValueError:
                 raise ContractError("allowance.assignments", "HELPER_ASSIGNMENT_MISMATCH")
         commands = _commands(item["commands"], "allowance.commands")

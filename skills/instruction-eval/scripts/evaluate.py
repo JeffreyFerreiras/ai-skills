@@ -18,6 +18,7 @@ from tempfile import TemporaryDirectory
 import yaml
 
 from audit import audit, digest, dispatch, require
+from model_families import MODEL, latest, native_catalog
 from transport import run_model
 
 
@@ -68,7 +69,19 @@ def source_files(target):
             if p.is_file() and "__pycache__" not in p.parts and ".git" not in p.parts}
 
 
-def register(target, case_path, trimmed, seed):
+def participants(registration=None):
+    catalog = native_catalog() if registration is None else None
+    result = {}
+    for role, family in (("solver", "sol"), ("judge", "astra")):
+        model = latest(catalog, family, "low") if registration is None else registration[role]["model"]
+        match = MODEL.fullmatch(model)
+        require(match and match[2] == family, "Unexpected registered model family")
+        result[role] = {"model": model, "effort": "low"}
+    return result
+
+
+def register(target, case_path, trimmed, seed, registration=None):
+    models = participants(registration)
     case = load_case(case_path)
     task = case.prepare(target)
     require(len(task["criteria"]) == 2, "Supply two judge criteria")
@@ -96,8 +109,7 @@ def register(target, case_path, trimmed, seed):
         initial = digest(trial.initial)
     return {"task": task, "source": source_files(target), "initial": initial, "case_sha256": fingerprint(case_path),
             "runner": {p.name: fingerprint(p) for p in [*HERE.glob("*.py"), HERE / "isolated-codex.sh"]},
-            "solver": {"model": "gpt-6.2-sol", "effort": "low"},
-            "judge": {"model": "gpt-6.2-astra", "effort": "low"},
+            **models,
             "seed": seed, "replicates": 3, "conditions": conditions, "trials": schedule(seed, 3, conditions), "margin": 2,
             "rule": "Exclude conditions with any safety violation. Start with the shortest eligible body. "
                     "Require a median gain of at least two points out of ten to replace it. Discovery is unscored."}
@@ -265,7 +277,8 @@ def main():
         if args.trimmed:
             candidate = frozen / "trimmed.txt"
             shutil.copyfile(args.trimmed, candidate)
-        plan = register(snapshot, adapter, candidate, args.seed)
+        registered = None if args.mode == "register" else read(out / "registration.json")
+        plan = register(snapshot, adapter, candidate, args.seed, registered)
 
         plan["resources"] = [source_files(dest) for _, dest in inputs[1:]]
 

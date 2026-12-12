@@ -19,12 +19,21 @@ def result(route, probability=0.94, status="ok"):
 
 
 class SubagentRoutingTests(unittest.TestCase):
+    def setUp(self):
+        self.catalog = self.enterContext(patch.object(router, "native_catalog", return_value={
+            "gpt-7-sol": ("high",), "gpt-7.2-astra": ("high",), "gpt-7.10-astra": ("high",),
+        }))
+
+    def test_missing_catalog_abstains(self):
+        self.catalog.return_value = None
+        self.assertEqual("model_unavailable", router.select_subagent(result("complex"))["reason"])
+
     def test_routes_return_actual_model_and_effort_fields(self):
         expected = {
             "file_finding": ("gpt-6-luna", "low", "explorer"),
             "bounded_reading": ("gpt-6-luna", "medium", "explorer"),
-            "coding": ("gpt-6.1-sol", "high", "worker"),
-            "complex": ("gpt-6-astra", "high", "default"),
+            "coding": ("gpt-7-sol", "high", "worker"),
+            "complex": ("gpt-7.10-astra", "high", "default"),
         }
         for route, settings in expected.items():
             with self.subTest(route=route):

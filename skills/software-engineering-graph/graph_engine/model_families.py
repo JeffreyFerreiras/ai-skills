@@ -1,0 +1,38 @@
+"""Resolve native model families from the Codex host catalog. Keep standalone copies identical."""
+
+import json
+import os
+from pathlib import Path
+import re
+
+
+MODEL = re.compile(r"gpt-([0-9]+(?:\.[0-9]+)*)-(astra|sol)")
+EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra", "persistent")
+
+
+def native_catalog():
+    """None means there is no local catalog. An empty listing has no eligible models."""
+    path = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "models_cache.json"
+    try:
+        data = json.loads(path.read_bytes())
+    except FileNotFoundError:
+        return None
+    options = {}
+    for row in data["models"]:
+        model = row.get("slug", "")
+        if row.get("visibility") != "list" or not MODEL.fullmatch(model):
+            continue
+        levels = {item["effort"] for item in row.get("supported_reasoning_levels", [])}
+        options[model] = tuple(level for level in EFFORTS if level in levels)
+    return options
+
+
+def latest(options, family, effort):
+    candidates = {}
+    for name, efforts in (options or {}).items():
+        match = MODEL.fullmatch(name)
+        if match and match[2] == family and effort in efforts:
+            candidates[name] = tuple(map(int, match[1].split(".")))
+    if not candidates:
+        raise ValueError(f"No visible {family} model supports {effort}. Refresh the Codex model catalog.")
+    return max(candidates, key=lambda name: (candidates[name], name))

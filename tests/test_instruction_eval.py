@@ -16,12 +16,47 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "skills/instruction-eval/scripts
 sys.path.insert(0, str(SCRIPTS))
 try:
     import evaluate
+    import model_families
     import transport
 finally:
     sys.path.pop(0)
 
 
 class InstructionEvalTests(unittest.TestCase):
+    def setUp(self):
+        self.catalog = self.enterContext(patch.object(evaluate, "native_catalog", return_value={
+            "gpt-7.9-sol": ("low",), "gpt-7.10-sol": ("low",), "gpt-8-sol": ("high",),
+            "gpt-8-astra": ("low",), "gpt-8.1-astra-preview": ("low",),
+        }))
+
+    def test_standalone_model_resolvers_match(self):
+        root = SCRIPTS.parents[2]
+        source = (root / "skills/software-engineering-graph/graph_engine/model_families.py").read_text()
+        for copy in (SCRIPTS / "model_families.py", root / "hooks/laya/model_families.py"):
+            with self.subTest(copy=copy):
+                self.assertEqual(source, copy.read_text())
+
+    def test_catalog_ignores_hidden_models_and_unsupported_efforts(self):
+        with TemporaryDirectory() as tmp, patch.object(os, "environ", {"CODEX_HOME": tmp}):
+            self.assertIsNone(model_families.native_catalog())
+            row = {"slug": "gpt-7-sol", "visibility": "list", "supported_reasoning_levels": [{"effort": "low"}]}
+            models = [row, {**row, "slug": "gpt-8-sol", "visibility": "hide"},
+                      {**row, "slug": "gpt-9-sol-preview"}, {**row, "slug": "gpt-8-astra"}]
+            (Path(tmp) / "models_cache.json").write_text(json.dumps({"models": models}))
+            options = model_families.native_catalog()
+            self.assertEqual("gpt-7-sol", model_families.latest(options, "sol", "low"))
+            with self.assertRaisesRegex(ValueError, "No visible"):
+                model_families.latest(options, "astra", "high")
+
+    def test_latest_compatible_participants_are_frozen_for_replay(self):
+        original = evaluate.participants()
+        self.assertEqual("gpt-7.10-sol", original["solver"]["model"])
+        self.assertEqual("gpt-8-astra", original["judge"]["model"])
+        self.catalog.return_value = None
+        self.assertEqual(original, evaluate.participants(original))
+        with self.assertRaisesRegex(ValueError, "No visible"):
+            evaluate.participants()
+
     def test_external_adapter_gets_the_same_empty_directory_in_each_mode(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

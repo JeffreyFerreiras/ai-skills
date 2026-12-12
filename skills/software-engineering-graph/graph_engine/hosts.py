@@ -9,14 +9,16 @@ The explicit Astra catalog and historical catalog defaults remain available.
 
 from typing import Dict, Optional, Tuple
 
+from .model_families import MODEL, latest, native_catalog
+
 
 INTELLIGENCE_CLASSES = ("economy", "reasoning", "primary-thread")
 DEFAULT_HOST = "codex"
 LEGACY_HOST = "codex"
 MUSE_MODEL = "opencode-go/muse-spark-1.3-contributor"
 MUSE_EFFORTS = ("minimal", "low", "medium", "high", "xhigh")
-CURRENT_CATALOG_REVISIONS = {"claude": 4, "codex": 12, "codex-astra": 10, "cursor": 5}
-SUPPORTED_CATALOG_REVISIONS = {"claude": (1, 3, 4), "codex": (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12), "codex-astra": (2, 3, 4, 5, 6, 7, 8, 9, 10), "cursor": (2, 3, 4, 5)}
+CURRENT_CATALOG_REVISIONS = {"claude": 4, "codex": 13, "codex-astra": 13, "cursor": 5}
+SUPPORTED_CATALOG_REVISIONS = {"claude": (1, 3, 4), "codex": (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13), "codex-astra": (2, 3, 4, 5, 6, 7, 8, 9, 10, 13), "cursor": (2, 3, 4, 5)}
 MUSE_DEFAULT_NODES = frozenset({
     "impact_mapper", "design_research_architecture", "design_research_validation",
     "code_reviewer_naming", "test_engineer",
@@ -166,24 +168,58 @@ CODEX_62_OPTIONS = {
     model: ("low", "medium", "high", "xhigh", "max", "ultra")
     for model in ("gpt-6.2-sol", "gpt-6.2-astra")
 }
-MODEL_OPTIONS["codex"] = {**MODEL_OPTIONS["codex"], **CODEX_62_OPTIONS}
+# Offline graph previews retain a finite catalog. Actual dispatch still needs host preflight.
+GRAPH_EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra")
+OFFLINE_NATIVE = {**CODEX_62_OPTIONS, "gpt-6.3-astra": GRAPH_EFFORTS}
+for _host in ("codex", "codex-astra"):
+    MODEL_OPTIONS[_host] = {**MODEL_OPTIONS[_host], **OFFLINE_NATIVE}
 
 
-def selected_dispatch_model(host: str, model: str, effort: str, revision: Optional[int] = None) -> str:
+def family_options(host, snapshot=None):
+    # Only family entries vary with the host. Rebuild everything else from the revision.
+    options = MODEL_OPTIONS_V10[host]
+    native = native_catalog() if snapshot is None else snapshot
+    if native is None:
+        return {**options, **OFFLINE_NATIVE}
+    result = {key: value for key, value in options.items() if not MODEL.fullmatch(key)}
+    if not isinstance(native, dict):
+        raise ValueError("MODEL_OPTIONS_INVALID")
+    for name, levels in native.items():
+        if MODEL.fullmatch(name) and not is_retired_model(name):
+            if not isinstance(levels, (list, tuple)):
+                raise ValueError("MODEL_OPTIONS_INVALID")
+            result[name] = tuple(level for level in GRAPH_EFFORTS if level in levels)
+    return result
+
+
+def selected_dispatch_model(host: str, model: str, effort: str, revision: Optional[int] = None, *, options=None) -> str:
     """Resolve a human selection without treating recommendations as requirements."""
     catalog_for(host)
     if revision is None or revision == CURRENT_CATALOG_REVISIONS[host]:
         require_active_model(model)
-    if effort in model_options(host, revision).get(model, ()):
+    if options is None:
+        options = model_options(host, revision)
+    if effort in options.get(model, ()):
         return model
+    if revision in (None, 13) and host in ("codex", "codex-astra") and MODEL.fullmatch(model):
+        raise ValueError("MODEL_ASSIGNMENT_INVALID")
     return dispatch_model(host, model, effort)
 
 
-def recommended_assignment(host: str, workload: str, revision: Optional[int] = None) -> Tuple[str, str]:
+def recommended_assignment(host: str, workload: str, revision: Optional[int] = None, *, options=None) -> Tuple[str, str]:
     """Catalog suggestions; actual assignments remain subject to human approval."""
     catalog_for(host)
     if revision is None:
         revision = CURRENT_CATALOG_REVISIONS[host]
+    if revision == 13 and host in ("codex", "codex-astra"):
+        if options is None:
+            options = model_options(host, revision)
+        if workload == "helper":
+            return latest(options, "sol", "low"), "low"
+        if host == "codex":
+            return latest(options, "sol", "xhigh"), "xhigh"
+        effort = "high" if workload == "review" else "medium"
+        return latest(options, "astra", effort), effort
     if workload == "helper":
         if host == "claude" and revision == 4:
             return "claude-sonnet-5-5", "low"
@@ -208,12 +244,14 @@ def recommended_assignment(host: str, workload: str, revision: Optional[int] = N
     return model, "high" if workload == "review" else "medium"
 
 
-def model_options(host: str, revision: Optional[int] = None) -> Dict[str, Tuple[str, ...]]:
+def model_options(host: str, revision: Optional[int] = None, *, snapshot=None) -> Dict[str, Tuple[str, ...]]:
     catalog_for(host)
     if revision is None:
         revision = CURRENT_CATALOG_REVISIONS[host]
     if (host == "claude" and revision == 4) or (host == "cursor" and revision == 5):
         return {**CURRENT_MODEL_OPTIONS[host], **CLAUDE_55_OPTIONS}
+    if revision == 13 and host in ("codex", "codex-astra"):
+        return family_options(host, snapshot)
     if host == "codex" and revision == 12:
         return {**MODEL_OPTIONS_V10[host], **CODEX_62_OPTIONS}
     if revision == 3:

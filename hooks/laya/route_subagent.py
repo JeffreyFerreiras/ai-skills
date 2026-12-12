@@ -8,12 +8,13 @@ import uuid
 from urllib.error import URLError
 
 import hook
+from model_families import latest, native_catalog
 
 PROFILES = {
     "file_finding": ("gpt-6-luna", "low", "explorer"),
     "bounded_reading": ("gpt-6-luna", "medium", "explorer"),
-    "coding": ("gpt-6.1-sol", "high", "worker"),
-    "complex": ("gpt-6-astra", "high", "default"),
+    "coding": ("sol", "high", "worker"),
+    "complex": ("astra", "high", "default"),
 }
 QUESTIONS = {"route": {
     "type": "choice",
@@ -36,6 +37,11 @@ def select_subagent(result):
     if scores[route] < 0.60 or scores[route] - runner_up < 0.15:
         return {"status": "fallback", "reason": "uncertain", "route": route}
     model, effort, agent_type = PROFILES[route]
+    if model in ("sol", "astra"):
+        try:
+            model = latest(native_catalog(), model, effort)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            return {"status": "fallback", "reason": "model_unavailable", "route": route}
     return {
         "status": "selected", "route": route,
         "spawn": {"model": model, "reasoning_effort": effort,

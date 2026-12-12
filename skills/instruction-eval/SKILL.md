@@ -25,6 +25,11 @@ pair `.cursor/rules/review.mdc` with `--case clean-code-review` for a C#
 review (.NET 10 and the sibling review skill), or use `skills/baseline`
 for Git cleanup. For other tasks, use a [trusted adapter](references/cases.md).
 
+Registration selects the newest visible Sol solver and Astra judge supporting
+low effort from the Codex model catalog (`$CODEX_HOME/models_cache.json`,
+defaulting to `~/.codex/models_cache.json`). Refresh Codex before registering
+if the catalog is missing or stale. Run and replay keep the registered IDs.
+
 Inspect `registration.json` before running. Check the prompt, criteria
 and proposed cut for leaks or mismatched assumptions. Full and withheld trials
 share the catalog entry. File text includes rule headers. Skill metadata stays

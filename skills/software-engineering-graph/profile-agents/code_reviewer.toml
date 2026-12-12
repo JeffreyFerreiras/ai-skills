@@ -1,6 +1,5 @@
 name = "code_reviewer"
-description = "Independent read-only reviewer for clean code, clean architecture, naming only, bug hunting, or a separate simplification pass."
-model = "gpt-6.1-sol"
+description = "Independent read-only reviewer for clean code, clean architecture, naming only, bug hunting, or a separate simplification pass. For standalone use, select the latest available Sol at xhigh."
 model_reasoning_effort = "xhigh"
 sandbox_mode = "read-only"
 developer_instructions = """

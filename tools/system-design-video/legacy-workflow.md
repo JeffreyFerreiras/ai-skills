@@ -180,6 +180,7 @@ For lesson production, obtain independent technical and narrative or beginner-co
 approval of the script, spoken hook, source claims, and storyboard before TTS or rendering.
 New script and storyboard gates follow the
 [polish schedule](references/video-review-loop.md#script-and-storyboard).
+For Astra or Sol roles, use the latest available version of that family supporting the requested effort unless an exact model is specified.
 Run one Astra Medium creativity pass, the initial review, and two polish
 rounds. When resuming an existing gate, follow its frozen policy.
 For a standalone visual study with no lesson content, independently review the frozen

@@ -77,13 +77,18 @@ class LayaTests(unittest.TestCase):
 
     def test_model_tiers_and_debugging_architecture_floor(self):
         for task, difficulty, model in [('editing', 'routine', 'gpt-6-luna'),
-                                      ('debugging', 'routine', 'gpt-6.1-sol'),
-                                      ('architecture', 'routine', 'gpt-6.1-sol'),
-                                      ('implementation', 'standard', 'gpt-6.1-sol'),
-                                      ('architecture', 'demanding', 'gpt-6-astra')]:
+                                      ('debugging', 'routine', 'latest available Sol'),
+                                      ('architecture', 'routine', 'latest available Sol'),
+                                      ('implementation', 'standard', 'latest available Sol'),
+                                      ('architecture', 'demanding', 'latest available Astra')]:
             with self.subTest(task=task, difficulty=difficulty):
                 self.agent.predict = lambda *_, t=task, d=difficulty: prediction(t, d)
-                self.assertEqual(model, service.recommend(self.agent, 'task')['model'])
+                result = service.recommend(self.agent, 'task')
+                self.assertEqual(model, result['model'])
+                if model.startswith('latest'):
+                    context = hook.context_from(result)['hookSpecificOutput']['additionalContext']
+                    self.assertIn('exact ID of the ' + model, context)
+                    self.assertIn('live host listing', context)
 
     def test_abstains_on_truncated_and_missing_metadata(self):
         for value in (True, None, 0):

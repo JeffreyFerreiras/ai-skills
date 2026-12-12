@@ -4,13 +4,20 @@
 
 The graph recommends assignments; it does not require its preferred models. Select the actual
 harness catalog: `codex` (default Sol/Muse preference), `codex-astra` (explicit Astra preference),
-`claude`, or `cursor`. New Codex plans use catalog revision 12. Astra uses revision 10, Claude uses revision 4 and
+`claude`, or `cursor`. Both Codex catalogs use revision 13. Claude uses revision 4 and
 Cursor uses revision 5. Verify the selected pair against the host's current exposed capabilities; catalog
 entries do not establish account access.
 
+For each Sol or Astra recommendation, resolve the highest numeric version that supports
+the requested effort in the active host listing. Resolve the two families independently.
+The planner reads `models_cache.json` under `CODEX_HOME` (default `~/.codex`). Without a
+cache it previews the bundled catalog. Verify live availability before approval and refresh
+a stale catalog before planning. Use exact IDs for overrides, approvals and dispatch.
+Reconstruct existing plans from their recorded options. Never upgrade an approved assignment.
+
 | Catalog | Impact, naming, testing | Design, implementation, other reviews | Direct helpers and publication | External economy option |
 | --- | --- | --- | --- | --- |
-| codex | Muse Spark 1.3 / xhigh | gpt-6.1-sol / xhigh | gpt-6.1-sol / low | Muse Spark 1.3 / xhigh |
+| codex | Muse Spark 1.3 / xhigh | latest available Sol / xhigh | latest available Sol / low | Muse Spark 1.3 / xhigh |
 
 The explicit `codex-astra` catalog retains Sol `low` for impact mapping, naming,
 helpers and publication, Astra `medium` for core roles and testing, and Astra `high` for review.
@@ -40,11 +47,11 @@ The naming-only reviewer receives the economy helper suggestion while remaining 
 and specialist nodes start with the core suggestion. Supervisor recommendation uses the review
 suggestion; publication starts with the helper suggestion. Consolidation remains in the primary
 thread. These task-adjustable defaults are user preferences, not evaluated quality/cost claims.
-Codex revisions 11 and 12 assign Muse `xhigh` to impact mapping, naming review, and the
+Codex revisions 11 through 13 assign Muse `xhigh` to impact mapping, naming review, and the
 independent Test Engineer. Historical research nodes also use that default. Other worker nodes, simplification,
-and the Supervisor recommendation use GPT-6.1 Sol `xhigh`. Publication and direct helpers
+and the Supervisor recommendation use latest available Sol `xhigh`. Publication and direct helpers
 retain Sol `low`.
-For both Codex catalogs, the preview's `economy_fanout_option` names GPT-6.1 Sol / low. The helper
+For both Codex catalogs, the preview's `economy_fanout_option` names the latest available Sol / low. The helper
 allowance must bind the economy pair separately; graph-node overrides do not change it.
 
 Before initialization, present the actual execution sequence and relevant/conditional roles,
@@ -61,7 +68,7 @@ New delivery plans list `code_reviewer`, `code_reviewer_architecture`, `code_rev
 Each can have its own override. Bug hunting requires `review-bugbot` on Cursor, `review-agent`
 on Codex, or the separately installed `bug-hunter-review` on Claude.
 Verify the selected skill source; skill selection does not change the approved model or effort.
-The naming default is Muse Spark 1.3 / xhigh on Codex revisions 11 and 12, GPT-6.1 Sol / low on
+The naming default is Muse Spark 1.3 / xhigh on Codex revisions 11 and 12, latest available Sol / low on
 the explicit Astra catalog, Sonnet 5.5 / low on Claude, and Gemini 3.8 Flash / low on Cursor.
 The other three retain the review recommendation.
 Present all four focuses, models, and efforts
@@ -75,31 +82,21 @@ Code Reviewer profile before the panel; it is not a graph node or conditional fa
 Present its exact pair before approval. Historical plans without the marker and non-delivery
 plans do not gain this dispatch. See [Simplification review](simplification-review.md).
 
-```json
-"model_overrides": {
-  "tech_lead": {"model": "gpt-6.1-sol", "reasoning_effort": "xhigh"},
-  "senior_engineer": {"model": "gpt-6.1-sol", "reasoning_effort": "xhigh"},
-  "supervisor_recommendation": {"model": "gpt-6.1-sol", "reasoning_effort": "xhigh"},
-  "impact_mapper": {"model": "opencode-go/muse-spark-1.3-contributor", "reasoning_effort": "xhigh"},
-  "code_reviewer_naming": {"model": "opencode-go/muse-spark-1.3-contributor", "reasoning_effort": "xhigh"},
-  "test_engineer": {"model": "opencode-go/muse-spark-1.3-contributor", "reasoning_effort": "xhigh"},
-  "publication_assignment": {"model": "gpt-6.1-sol", "reasoning_effort": "low"}
-}
-```
+For Sol and Astra overrides, copy the exact model ID and supported effort from the
+current preview. Omit an override to use the recommended pair.
 
-Each omitted entry retains its recommendation. Unknown nodes, malformed selections, inherited
+Unknown nodes, malformed selections, inherited
 worker models, unsupported harness/model/effort pairs, and cross-provider mismatches are rejected.
-Muse is the one explicit cross-provider exception in Codex catalog revisions 9 through 12. It cannot be the
+Muse is the one explicit cross-provider exception in Codex catalog revisions 9 through 13. It cannot be the
 Supervisor recommendation because the CLI cannot switch the primary thread.
 The preview lists `model_options` for deliberate selection. The supported set is separate from
-the recommendation matrix, so Astra, GPT-6 Sol, and GPT-6 Luna remain selectable without changing
+the recommendation matrix, so Astra, Sol, and GPT-6 Luna remain selectable without changing
 the default Sol/Muse recommendations. Cursor also offers Gemini, Composer, Sonnet, Opus, and Fable
 alternatives. Claude offers Sonnet, Opus, and Fable. Every GPT-5.6 variant is retired for new
 selections, allowances, conditional review requests, and native launches, even when a runtime exposes it.
 The frozen legacy matrix is not a fallback around retirement. Do not map an effort the
 selected model does not expose: Grok 4.7 stops
-at xhigh; Gemini 3.8 Flash stops at high. A newly available pair requires a reviewed catalog update,
-not an arbitrary unchecked string. Such updates must preserve prior revision reconstruction.
+at xhigh; Gemini 3.8 Flash stops at high. New families require a reviewed catalog update.
 
 With the runtime-home policy loaded:
 
@@ -121,9 +118,9 @@ Approval establishes permission, not runtime capability.
 
 <a name="gpt-62-pilot"></a>
 
-## GPT-6.2 routing preset
+## Native family routing preset
 
-When the user chooses GPT-6.2 routing on the `codex` revision 12 catalog, select the model and effort
+When the user chooses native family routing, resolve each family below to its latest compatible ID
 for each assignment before approval. Honor explicit user selections. For other roles, start
 with the demanding criteria. Use the demanding pair when the assignment depends on uncertain
 premises, spans interacting boundaries, or makes consequential errors hard to detect. For
@@ -133,15 +130,15 @@ on the same plan.
 
 | Assignment keys | Routine work | Demanding work | Selection criteria |
 | --- | --- | --- | --- |
-| `impact_mapper`, `supervisor_recommendation` | `gpt-6.2-sol` / `high` | `gpt-6.2-sol` / `xhigh` | Routing or consolidation depends on conflicting evidence or interacting risks. |
-| `tech_lead`, `architect` | `gpt-6.2-sol` / `high` | `gpt-6.2-astra` / `xhigh` | The design has unresolved decisions across components or consequential tradeoffs. |
-| `senior_engineer`, `code_reviewer`, `code_reviewer_architecture`, `code_reviewer_bug_hunter` | `gpt-6.2-sol` / `high` | `gpt-6.2-sol` / `xhigh` | Implementation or review depends on subtle state, contracts, or hard-to-detect regressions. |
-| `test_engineer` | `gpt-6.2-sol` / `high` | `gpt-6.2-sol` / `xhigh` | Validation must distinguish subtle failures across states or integrations. |
-| `code_reviewer_naming`, `simplification_assignment` | `gpt-6.2-sol` / `medium` | `gpt-6.2-sol` / `high` | Naming spans domain concepts or simplification requires tracing behavior across callers. |
-| `advisory_reviewer` | `gpt-6.2-sol` / `medium` | `gpt-6.2-astra` / `xhigh` | A diagnosis must reconcile competing explanations across boundaries. |
-| `security_reviewer`, `release_operations_reviewer` | `gpt-6.2-sol` / `high` | `gpt-6.2-sol` / `xhigh` | The review covers critical paths or uncertain control or rollout behavior. |
-| `audio_realtime_specialist`, `ios_platform_specialist` | `gpt-6.2-sol` / `high` | `gpt-6.2-sol` / `xhigh` | Timing, lifecycle, or platform interactions are difficult to verify. |
-| `publication_assignment` | `gpt-6.2-sol` / `low` | `gpt-6.2-sol` / `low` | Resolve judgment calls before handing off the bounded publication task. |
+| `impact_mapper`, `supervisor_recommendation` | `Sol` / `high` | `Sol` / `xhigh` | Routing or consolidation depends on conflicting evidence or interacting risks. |
+| `tech_lead`, `architect` | `Sol` / `high` | `Astra` / `xhigh` | The design has unresolved decisions across components or consequential tradeoffs. |
+| `senior_engineer`, `code_reviewer`, `code_reviewer_architecture`, `code_reviewer_bug_hunter` | `Sol` / `high` | `Sol` / `xhigh` | Implementation or review depends on subtle state, contracts, or hard-to-detect regressions. |
+| `test_engineer` | `Sol` / `high` | `Sol` / `xhigh` | Validation must distinguish subtle failures across states or integrations. |
+| `code_reviewer_naming`, `simplification_assignment` | `Sol` / `medium` | `Sol` / `high` | Naming spans domain concepts or simplification requires tracing behavior across callers. |
+| `advisory_reviewer` | `Sol` / `medium` | `Astra` / `xhigh` | A diagnosis must reconcile competing explanations across boundaries. |
+| `security_reviewer`, `release_operations_reviewer` | `Sol` / `high` | `Sol` / `xhigh` | The review covers critical paths or uncertain control or rollout behavior. |
+| `audio_realtime_specialist`, `ios_platform_specialist` | `Sol` / `high` | `Sol` / `xhigh` | Timing, lifecycle, or platform interactions are difficult to verify. |
+| `publication_assignment` | `Sol` / `low` | `Sol` / `low` | Resolve judgment calls before handing off the bounded publication task. |
 
 Put each selected pair in `model_overrides` in the v2 or v3 task brief. Cover every
 role that could dispatch, including the advisory reviewer for an advisory route and all
@@ -154,7 +151,7 @@ Set the Supervisor pair on the primary thread. Verify exact host support and pre
 operational pairs. Report unavailable pairs and propose alternatives for approval.
 Obtain approval of the plan digest before dispatch.
 
-For eligible bounded direct helpers, select GPT-6.2 Sol / `low` through the separately
+For eligible bounded direct helpers, select the latest available Sol / `low` through the separately
 bound helper allowance. Optional conditional reviewer fan-out requires a separate request
 and eligibility under its model and weight table. Follow the delivery plan's separate
 simplification pass, four independent reviews, independent testing, and approval and repair limits.
@@ -185,9 +182,12 @@ their native subagent configuration or a supported fresh-agent mechanism with th
 contract and the approved model/effort. A pinned native role must not override the approved
 selection. Do not claim that catalog support installs native roles or proves live delegation.
 The native Impact Mapper and Test Engineer TOMLs cannot select the external Muse model.
-Their standalone Sol pins are not fallbacks for approved Muse graph assignments.
+Their standalone Sol recommendations are not fallbacks for approved Muse graph assignments.
 
 ## Historical compatibility
+
+Revision 12 added explicit Sol and Astra options on Codex. Revision 13 records the visible
+family options in new Codex and Codex-Astra plans. Earlier plans keep their original IDs.
 
 The original HOST_MATRIX is frozen. Missing revisions preserve the historical class/size matrix;
 explicit Claude revision 1 and Codex/Astra/Cursor revision 2 reconstruct their exact old defaults.
@@ -229,9 +229,8 @@ usage or twice paid credits, which is not a claim about generated-token count.
 Fast may be selected when the user explicitly requests it during planning. Record that choice
 in the human-approved plan and apply it only through a supported host setting. When native spawn
 has no selector, report `fast unverified/unavailable` and inherited speed; do not silently change it.
-GPT-6.1 Sol Standard has lower listed credit and input/output prices than GPT-5.6 Sol;
-it is not cheaper than GPT-6 Luna. The economy recommendation is the selected policy,
-not a verified model-quality or observed-token-saving result. See the official
+Check current rates for the exact versions in the plan. Family recommendations alone
+do not establish savings or quality. See the official
 [Codex pricing](https://developers.openai.com/codex/pricing/) and
 [API pricing](https://developers.openai.com/api/docs/pricing).
 
@@ -245,11 +244,11 @@ verify the exact selected pair on that host before dispatch.
 GPT-6.1 Sol guidance checked October 3, 2026:
 [OpenAI GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol) and
 [Codex and ChatGPT Work models](https://learn.chatgpt.com/docs/models).
-Use the exact ID `gpt-6.1-sol`; its API reasoning efforts are low, medium (default), high,
+That release used `gpt-6.1-sol`. Its API reasoning efforts are low, medium (default), high,
 xhigh, and max. The native spawn tool may expose additional efforts; verify that specific
 interface before dispatch rather than assuming API and host controls are identical.
-OpenAI recommends GPT-6.1 Sol for complex coding when available and describes near-Astra
-performance at lower cost. That guidance motivates the Sol upgrade; it is not a local model evaluation.
+That guidance described near-Astra performance at lower cost for that release.
+Recheck pricing and task performance for the selected versions.
 Availability depends on plan, client, rollout, and workspace settings. Retain supported GPT-6
 alternatives for explicit selections; never replace an approved assignment automatically.
 

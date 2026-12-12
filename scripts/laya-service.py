@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 ROOT = Path(__file__).resolve().parent
 MAX_BODY_BYTES = 8192
 MAX_PROMPT_CHARS = 1200
-MODELS = {"routine": "gpt-6-luna", "standard": "gpt-6.1-sol", "demanding": "gpt-6-astra"}
+MODELS = {"routine": "gpt-6-luna", "standard": "latest available Sol", "demanding": "latest available Astra"}
 QUESTIONS = {
     "task_type": {"type": "choice", "instructions": "What is the main deliverable requested in request?",
                   "criteria": {"editing": "rename, format, or mechanically transform existing content",

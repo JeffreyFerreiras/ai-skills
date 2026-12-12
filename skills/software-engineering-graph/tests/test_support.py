@@ -20,6 +20,9 @@ DIGEST = "a" * 64
 
 class TaskCase(unittest.TestCase):
     def setUp(self) -> None:
+        catalog = patch("graph_engine.hosts.native_catalog", return_value=None)
+        catalog.start()
+        self.addCleanup(catalog.stop)
         self.policy_bytes = POLICY_SOURCE.read_bytes()
 
     def task(self, mode: str = "delivery", route: str = "full_delivery", tags: Optional[List[str]] = None) -> Dict[str, Any]:
@@ -80,6 +83,7 @@ class TaskCase(unittest.TestCase):
 
 class GraphCase(TaskCase):
     def setUp(self) -> None:
+        super().setUp()
         self.temp = tempfile.TemporaryDirectory()
         # Hosted Windows runners may expose TEMP through an 8.3 path alias.
         self.root = Path(self.temp.name).resolve()

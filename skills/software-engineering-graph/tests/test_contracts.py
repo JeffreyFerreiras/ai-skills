@@ -67,9 +67,10 @@ class HelperProfileContractsTests(unittest.TestCase):
         for name, sandbox in (("evidence_scout", "read-only"),
                               ("validation_executor", "workspace-write")):
             text = (root / "profile-agents" / (name + ".toml")).read_text(encoding="utf-8")
-            model = re.search(r'^model = "([^"]+)"$', text, re.M).group(1)
+            self.assertNotRegex(text, r"(?m)^model = ")
+            self.assertIn("latest available Sol", text)
             effort = re.search(r'^model_reasoning_effort = "([^"]+)"$', text, re.M).group(1)
-            self.assertEqual((model, effort), recommended_assignment("codex-astra", "helper"))
+            self.assertEqual(effort, recommended_assignment("codex-astra", "helper")[1])
             self.assertIn('sandbox_mode = "' + sandbox + '"', text)
             self.assertEqual(text.count('"""'), 2)
             self.assertIn("references/economy-helpers.md", text)
