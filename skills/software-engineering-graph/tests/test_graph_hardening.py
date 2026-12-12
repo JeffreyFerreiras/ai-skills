@@ -1592,9 +1592,9 @@ class HelperRegisterTests(GraphCase):
             self.assertTrue(all(row["model"] == model for row in record["assignments"]))
 
     def test_historical_register_reads_and_settles_but_rejects_new_retired_dispatch(self):
-        # Build a register as the former catalog did; production initialization still rejects it.
+        # The former catalog had no live family snapshot. Production initialization still rejects it.
         with patch("graph_engine.helper_register.validate_allowance", side_effect=lambda *args, **kwargs:
-                   validate_allowance(*args, **{**kwargs, "historical": True})):
+                   validate_allowance(*args, **{**kwargs, "historical": True, "plan": None})):
             registry, initialized, _command, _plan, _allowance = self._materials(
                 model="gpt-5.6-luna", reasoning_effort="max",
             )
