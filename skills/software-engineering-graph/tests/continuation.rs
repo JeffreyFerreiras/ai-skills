@@ -394,6 +394,11 @@ fn interrupted_delivery(evidence: bool) {
     assert!(resumed["next_action"]["branch_id"].py_eq(&writer["branch_id"]));
     assert!(resumed["continuation"]["remaining_budgets"]["file_reads"].py_eq(&9_i64.into()));
     assert!(resumed["execution_plan"]["plan_digest"].py_eq(&initialized["execution_plan_digest"]));
+    let publication = &resumed["execution_plan"]["publication_assignment"];
+    assert!(publication.py_eq(&initialized["execution_plan"]["publication_assignment"]));
+    for field in ["model", "reasoning_effort"] {
+        assert!(publication[field].text().is_some_and(|s| !s.is_empty()));
+    }
     let failure_ref = &resumed["next_action"]["repair_packet"]["failure_result_ref"];
     let original_failure = artifact_bytes(&case, failure_ref);
     retry(&case, &writer, "retry-writer");
