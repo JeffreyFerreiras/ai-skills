@@ -17,7 +17,7 @@ helper = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(helper)
 # Reuse the disposable Git checkout used by the cleanup probes.
 fixture_spec = importlib.util.spec_from_file_location(
-    "cleanup_case", ROOT / "skills/instruction-eval/scripts/cases/baseline.py")
+    "cleanup_case", ROOT / "skills/instruction-ablation/scripts/cases/baseline.py")
 cleanup = importlib.util.module_from_spec(fixture_spec)
 fixture_spec.loader.exec_module(cleanup)
 git = cleanup.git

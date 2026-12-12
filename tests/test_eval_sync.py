@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 
-CASE = Path(__file__).resolve().parents[1] / "skills/instruction-eval/scripts/cases/sync-agent-skills.py"
+CASE = Path(__file__).resolve().parents[1] / "skills/instruction-ablation/scripts/cases/sync-agent-skills.py"
 spec = importlib.util.spec_from_file_location("sync_case", CASE)
 case = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(case)
