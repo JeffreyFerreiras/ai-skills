@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoughts"
+  short_description: "Get a candid opinion on an idea or plan"
+  default_prompt: "Use $thoughts to assess my idea. Explain where you agree or disagree and flag any contradictions."

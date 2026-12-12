@@ -122,6 +122,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [system-design-video](skills/system-design-video/SKILL.md) | Create narrated vertical system design videos, including Jeffrit chalk TikToks |
 | [teach](skills/teach/SKILL.md) | Explain what a system is, how it works, and why |
 | [theme-factory](skills/theme-factory/SKILL.md) | Apply consistent colors and fonts to artifacts |
+| [thoughts](skills/thoughts/SKILL.md) | Get a candid opinion on an idea or plan |
 | [tiktok-copy-cover](skills/tiktok-copy-cover/SKILL.md) | Write TikTok captions and matching covers |
 | [to-tickets](skills/to-tickets/SKILL.md) | Draft verifiable tickets with explicit blockers |
 | [unslop](skills/unslop/SKILL.md) | Remove AI phrasing and filler from writing |
