@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from .contracts import ContractError, digest, opaque, require_keys
 from .hosts import HOST_MATRIX, MODEL_OPTIONS
+from .model_families import MODEL
 from .ids import canonical_bytes, sha256_bytes, stable_id
 from .state import StateError
 
@@ -39,6 +40,10 @@ STAGE_PHASE = {
     "review_delegation": "review_testing",
     "closure": "closure",
 }
+
+
+def _known_model(model: Any) -> bool:
+    return isinstance(model, str) and (model in MODELS or (len(model) <= 128 and MODEL.fullmatch(model) is not None))
 
 
 def _integer(value: Any) -> bool:
@@ -72,7 +77,7 @@ def _source_counters(value: Any) -> Optional[Dict[str, Optional[int]]]:
 def _context(value: Mapping[str, Any]) -> Dict[str, str]:
     model, effort = value.get("model"), value.get("effort", value.get("reasoning_effort"))
     return {
-        "model": model if isinstance(model, str) and model in MODELS else "unknown",
+        "model": model if _known_model(model) else "unknown",
         "effort": effort if isinstance(effort, str) and effort in EFFORTS else "unknown",
     }
 
@@ -422,7 +427,7 @@ def _validate_binding(value: Any) -> None:
         raise ValueError()
     for segment in value["segments"]:
         require_keys(segment, {"phase", "model", "effort", "totals"}, {"phase", "model", "effort", "totals"}, "usage")
-        if (segment["phase"] not in PHASES + ("unattributed",) or segment["model"] not in MODELS
+        if (segment["phase"] not in PHASES + ("unattributed",) or not _known_model(segment["model"])
                 or segment["effort"] not in EFFORTS or _counters(segment["totals"], aggregate=True) != segment["totals"]):
             raise ValueError()
 

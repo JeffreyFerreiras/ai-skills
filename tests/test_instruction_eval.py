@@ -40,13 +40,17 @@ class InstructionEvalTests(unittest.TestCase):
         with TemporaryDirectory() as tmp, patch.object(os, "environ", {"CODEX_HOME": tmp}):
             self.assertIsNone(model_families.native_catalog())
             row = {"slug": "gpt-7-sol", "visibility": "list", "supported_reasoning_levels": [{"effort": "low"}]}
-            models = [row, {**row, "slug": "gpt-8-sol", "visibility": "hide"},
+            models = [row, None, {**row, "slug": "gpt-10-sol", "supported_reasoning_levels": [None, {}]},
+                      {**row, "slug": "gpt-8-sol", "visibility": "hide"},
                       {**row, "slug": "gpt-9-sol-preview"}, {**row, "slug": "gpt-8-astra"}]
             (Path(tmp) / "models_cache.json").write_text(json.dumps({"models": models}))
             options = model_families.native_catalog()
             self.assertEqual("gpt-7-sol", model_families.latest(options, "sol", "low"))
             with self.assertRaisesRegex(ValueError, "No visible"):
                 model_families.latest(options, "astra", "high")
+            (Path(tmp) / "models_cache.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "Invalid Codex model catalog"):
+                model_families.native_catalog()
 
     def test_latest_compatible_participants_are_frozen_for_replay(self):
         original = evaluate.participants()
@@ -326,6 +330,14 @@ class InstructionEvalTests(unittest.TestCase):
                 with patch.object(sys, "argv", ["evaluate", "register", *args]):
                     evaluate.main()
                 plan = evaluate.read(out / "registration.json")
+                altered = dict(plan, solver={"model": "gpt-9-sol", "effort": "low"})
+                evaluate.save(out / "registration.json", altered)
+                for mode in ("run", "replay"):
+                    with patch.object(sys, "argv", ["evaluate", mode, *args]), self.assertRaisesRegex(
+                            ValueError, "Registration changed"):
+                        evaluate.main()
+                evaluate.save(out / "registration.json", plan)
+                self.assertFalse((out / "started").exists())
                 if name.endswith(".mdc"):
                     self.assertEqual(list(evaluate.CONDITIONS), plan["conditions"])
                     self.assertEqual("First line", plan["task"]["bodies"]["trimmed"])

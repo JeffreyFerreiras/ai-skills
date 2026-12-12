@@ -92,6 +92,15 @@ class UsageTests(GraphCase):
         self.assertEqual(closed["usage"]["observed_totals"]["total_tokens"], 50)
         self.assertEqual(closed["usage"]["open_bindings"], [])
 
+    def test_usage_preserves_new_family_versions_through_close(self):
+        self.initialize()
+        self.context("gpt-7.10-sol", "xhigh")
+        self.tokens(10, 5)
+        binding = self.bind()["binding_id"]
+        self.tokens(30, 15, last=(20, 10))
+        result = self.collect(binding, close=True)["usage"]
+        self.assertEqual(30, result["model_efforts"]["gpt-7.10-sol/xhigh"]["observed_totals"]["total_tokens"])
+
     def test_source_start_subsets_cache_write_and_unknown_observed_context(self):
         from graph_engine.ids import sha256_bytes
         self.tokens(100, 20, cached_input_tokens=40, reasoning_output_tokens=10, cache_write_tokens=12)

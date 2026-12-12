@@ -68,7 +68,7 @@ New delivery plans list `code_reviewer`, `code_reviewer_architecture`, `code_rev
 Each can have its own override. Bug hunting requires `review-bugbot` on Cursor, `review-agent`
 on Codex, or the separately installed `bug-hunter-review` on Claude.
 Verify the selected skill source; skill selection does not change the approved model or effort.
-The naming default is Muse Spark 1.3 / xhigh on Codex revisions 11 and 12, latest available Sol / low on
+The naming default is Muse Spark 1.3 / xhigh on Codex revisions 11 through 13, latest available Sol / low on
 the explicit Astra catalog, Sonnet 5.5 / low on Claude, and Gemini 3.8 Flash / low on Cursor.
 The other three retain the review recommendation.
 Present all four focuses, models, and efforts

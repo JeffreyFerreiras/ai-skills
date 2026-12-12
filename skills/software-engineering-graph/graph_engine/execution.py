@@ -467,11 +467,13 @@ def _build_execution_plan(
     if modern_catalog:
         plan["model_overrides"] = overrides
         plan["model_options"] = {model: list(efforts) for model, efforts in sorted(options.items())}
-        helper_model, helper_effort = recommended_assignment(host, "helper", catalog_revision, options=options)
-        plan["helper_recommendation"] = {"model": helper_model, "reasoning_effort": helper_effort}
+        # An optional suggestion must not veto valid explicit assignments.
+        if catalog_revision != 13 or any(name.endswith("-sol") and "low" in levels for name, levels in options.items()):
+            helper_model, helper_effort = recommended_assignment(host, "helper", catalog_revision, options=options)
+            plan["helper_recommendation"] = {"model": helper_model, "reasoning_effort": helper_effort}
     if catalog_revision in {6, 7} and host in {"codex", "codex-astra"}:
         plan["economy_fanout_option"] = {"model": "gpt-6-luna", "reasoning_effort": "max"}
-    if catalog_revision in range(8, 14) and host in {"codex", "codex-astra"}:
+    if catalog_revision in range(8, 14) and host in {"codex", "codex-astra"} and "helper_recommendation" in plan:
         plan["economy_fanout_option"] = dict(plan["helper_recommendation"])
     if muse_catalog and host in {"codex", "codex-astra"}:
         plan["external_economy_option"] = {

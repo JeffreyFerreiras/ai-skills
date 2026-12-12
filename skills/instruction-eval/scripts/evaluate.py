@@ -277,7 +277,11 @@ def main():
         if args.trimmed:
             candidate = frozen / "trimmed.txt"
             shutil.copyfile(args.trimmed, candidate)
-        registered = None if args.mode == "register" else read(out / "registration.json")
+        registered = None
+        if args.mode != "register":
+            registered = read(out / "registration.json")
+            require(digest(registered) == (out / "registration.sha256").read_text(encoding="ascii").strip(),
+                    "Registration changed. Restore the original registration.")
         plan = register(snapshot, adapter, candidate, args.seed, registered)
 
         plan["resources"] = [source_files(dest) for _, dest in inputs[1:]]
@@ -300,6 +304,7 @@ def execute(args, out, plan, snapshot, adapter, check_inputs):
     if args.mode == "register":
         out.mkdir(parents=True)
         save(registration, plan)
+        (out / "registration.sha256").write_text(digest(plan) + "\n", encoding="ascii")
         print("Registered", digest(plan), plan["rule"])
         return
     require(read(registration) == plan, "Registration changed. Use the original files and arguments.")

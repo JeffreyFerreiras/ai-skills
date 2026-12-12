@@ -711,7 +711,7 @@ def _prepare_execution_plan(args: argparse.Namespace, repo: Path, policy: Mappin
             {
                 role: planned_role_capabilities(policy, full_task, role, execution_plan)
                 for role in ELIGIBLE_PARENTS
-            }, historical=bound_plan is not None,
+            }, historical=bound_plan is not None, plan=execution_plan,
         )
     return task_snapshot, full_task, task, execution_plan
 

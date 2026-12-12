@@ -634,6 +634,19 @@ class PlannerUnitTests(TaskCase):
             old = reconstruct_execution_plan("RUN-1", task, {"host": "codex", "catalog_revision": 12})
             self.assertEqual("gpt-6.1-sol", old["supervisor_recommendation"]["model"])
 
+    def test_no_optional_sol_suggestion_when_only_explicit_assignments_are_available(self):
+        task = self.task_v2()
+        task["model_overrides"] = {
+            key: {"model": "gpt-8-astra", "reasoning_effort": "medium"}
+            for key in ("impact_mapper", "design_research_architecture", "design_research_validation",
+                        "code_reviewer_naming", "publication_assignment")
+        }
+        with patch("graph_engine.hosts.native_catalog", return_value={"gpt-8-astra": ("medium", "high")}):
+            plan = build_execution_plan("RUN-1", task, host="codex-astra")
+        self.assertNotIn("helper_recommendation", plan)
+        self.assertNotIn("economy_fanout_option", plan)
+        self.assertEqual(plan, reconstruct_execution_plan("RUN-1", task, plan))
+
     def test_current_codex_catalog_selects_native_62_exactly(self):
         for model in ("gpt-6.2-sol", "gpt-6.2-astra"):
             for effort in ("low", "medium", "high", "xhigh", "max", "ultra"):

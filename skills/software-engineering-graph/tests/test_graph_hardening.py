@@ -2149,6 +2149,15 @@ class HelperRegisterTests(GraphCase):
         )
         self.assertEqual(result["code"], "PREFLIGHT_READY")
 
+    def test_helper_initialization_uses_the_approved_catalog_after_refresh(self):
+        options = {"gpt-7-sol": ("low",), "gpt-8-astra": ("medium", "high")}
+        with patch("graph_engine.hosts.native_catalog", side_effect=[options, {}]):
+            registry, initialized, _, _, _ = self._materials(model="gpt-7-sol")
+        request = self._request("new-helper")
+        request.update(model="gpt-7-sol", reasoning_effort="low")
+        result = registry.preflight(Path(initialized["register_path"]), initialized["context"], request)
+        self.assertEqual("PREFLIGHT_READY", result["code"])
+
     def test_helper_allowances_accept_selected_models_from_each_harness(self):
         _registry, _initialized, _command, _plan, allowance = self._materials()
         selections = [("codex-astra", "gpt-6-sol", "medium"),

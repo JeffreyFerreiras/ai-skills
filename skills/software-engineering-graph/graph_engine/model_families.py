@@ -17,12 +17,20 @@ def native_catalog():
         data = json.loads(path.read_bytes())
     except FileNotFoundError:
         return None
+    if not isinstance(data, dict) or not isinstance(data.get("models"), list):
+        raise ValueError("Invalid Codex model catalog. Refresh the Codex model catalog.")
     options = {}
     for row in data["models"]:
+        if not isinstance(row, dict) or not isinstance(row.get("slug"), str):
+            continue
         model = row.get("slug", "")
         if row.get("visibility") != "list" or not MODEL.fullmatch(model):
             continue
-        levels = {item["effort"] for item in row.get("supported_reasoning_levels", [])}
+        supported = row.get("supported_reasoning_levels")
+        if not isinstance(supported, list):
+            continue
+        levels = {item["effort"] for item in supported
+                  if isinstance(item, dict) and isinstance(item.get("effort"), str)}
         options[model] = tuple(level for level in EFFORTS if level in levels)
     return options
 

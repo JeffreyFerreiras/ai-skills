@@ -10,7 +10,9 @@ TIMEOUT_SECONDS = 0.75
 MAX_PROMPT_CHARS = 1200
 MAX_EVENT_BYTES = 1024 * 1024
 MAX_RESPONSE_BYTES = 8192
-MODELS = {"routine": "gpt-6-luna", "standard": "latest available Sol", "demanding": "latest available Astra"}
+FAMILIES = {"standard": "sol", "demanding": "astra"}
+# Older installed services send exact IDs. Only accept the original ID for its tier.
+LEGACY_IDS = {"routine": "gpt-6-luna", "standard": "gpt-6.1-sol", "demanding": "gpt-6-astra"}
 TASKS = {"editing", "implementation", "debugging", "architecture", "explanation", "writing"}
 
 
@@ -31,18 +33,22 @@ def classify(prompt, port):
 def context_from(result):
     if not isinstance(result, dict) or result.get("status") != "experimental_suggestion":
         return {}
-    task, difficulty, model = (result.get(name) for name in ("task_type", "difficulty", "model"))
-    if not all(isinstance(value, str) for value in (task, difficulty, model)):
+    task, difficulty = result.get("task_type"), result.get("difficulty")
+    if not isinstance(task, str) or not isinstance(difficulty, str):
         return {}
-    if task not in TASKS or difficulty not in MODELS:
+    if task not in TASKS or difficulty not in LEGACY_IDS:
         return {}
-    expected = MODELS["standard"] if difficulty == "routine" and task in ("debugging", "architecture") else MODELS[difficulty]
-    if model != expected:
+    tier = "standard" if difficulty == "routine" and task in ("debugging", "architecture") else difficulty
+    family = FAMILIES.get(tier)
+    if "model_family" in result:
+        if not family or result["model_family"] != family or "model" in result:
+            return {}
+    elif result.get("model") != LEGACY_IDS[tier]:
         return {}
-    message = f"Laya recommends {model} ({task}, {difficulty}). The active Codex model has not changed."
-    selection = f"model {model}"
-    if model.startswith("latest"):
-        selection = f"the exact ID of the {model} supporting the requested effort in the live host listing"
+    recommendation = f"latest available {family.title()}" if family else LEGACY_IDS[tier]
+    message = f"Laya recommends {recommendation} ({task}, {difficulty}). The active Codex model has not changed."
+    selection = (f"the exact ID of the {recommendation} supporting the requested effort in the live host listing"
+                 if family else f"model {recommendation}")
     context = (
         message + " This is experimental English-only advice, with no calibrated accuracy claim. "
         "For a substantive new task, delegate the work to one subagent "
