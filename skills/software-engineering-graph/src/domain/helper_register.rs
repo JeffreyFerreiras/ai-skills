@@ -88,10 +88,18 @@ fn keys(record: &Value, fields: &[&str], field: &str) -> HelperResult<()> {
     Ok(contracts::require_keys(record, fields, fields, field)?)
 }
 pub fn integer(value: &Value, field: &str, minimum: i64, maximum: i64) -> HelperResult<BigInt> {
+    bounded_integer(value, field, minimum, maximum.into())
+}
+pub fn bounded_integer(
+    value: &Value,
+    field: &str,
+    minimum: i64,
+    maximum: BigInt,
+) -> HelperResult<BigInt> {
     let Value::Integer(value) = value else {
         return Err(invalid(field, "INVALID_LIMIT"));
     };
-    if value < &BigInt::from(minimum) || value > &BigInt::from(maximum) {
+    if value < &BigInt::from(minimum) || value > &maximum {
         return Err(invalid(field, "INVALID_LIMIT"));
     }
     Ok(value.clone())

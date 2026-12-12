@@ -100,7 +100,7 @@ impl PersistentSession for SqliteSession {
         Ok(())
     }
     fn insert_initial_run(&self, values: &[Value]) -> EngineResult<()> {
-        self.execute_values("INSERT INTO runs(run_id,repository_id,repository_digest,repository_path,repository_device,repository_inode,status,state_revision,engine_version,state_schema_version,policy_digest,policy_json,task_digest,task_ref,task_path,task_json,request_mode,minimum_route,durability,durability_detail,permission_verification,degraded_permissions_ack,degraded_durability_ack,journal_mode,synchronous,sqlite_version,local_filesystem,host_identity,database_device,database_inode,authoritative,started_at,finished_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", values)?;
+        self.execute_values("INSERT INTO runs(run_id,repository_id,repository_digest,repository_path,repository_device,repository_inode,status,state_revision,engine_version,state_schema_version,policy_digest,policy_json,task_digest,task_ref,task_path,task_json,request_mode,minimum_route,durability,durability_detail,permission_verification,degraded_permissions_ack,degraded_durability_ack,journal_mode,synchronous,sqlite_version,local_filesystem,host_identity,database_device,database_inode,authoritative,started_at,finished_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", &super::sqlite::identity_parameters(values, 4))?;
         Ok(())
     }
     fn insert_initial_plan(&self, values: &[Value]) -> EngineResult<()> {
@@ -110,7 +110,7 @@ impl PersistentSession for SqliteSession {
     fn insert_artifact(&self, values: &[Value]) -> EngineResult<()> {
         self.execute_values(
             "INSERT INTO artifacts VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-            values,
+            &super::sqlite::identity_parameters(values, 8),
         )?;
         Ok(())
     }
@@ -122,7 +122,7 @@ impl PersistentSession for SqliteSession {
         self.connection()
             .execute_batch("BEGIN IMMEDIATE")
             .map_err(sqlite::sqlite_failure)?;
-        self.execute_values("UPDATE runs SET journal_mode=?,synchronous='FULL',durability=?,durability_detail=?,local_filesystem=?,database_device=?,database_inode=?,authoritative=1 WHERE run_id=?", &[state.journal.into(), state.durability.into(), state.detail.into(), state.locality.into(), Value::Integer(state.device.into()), Value::Integer(state.inode.into()), state.run_id.into()])?;
+        self.execute_values("UPDATE runs SET journal_mode=?,synchronous='FULL',durability=?,durability_detail=?,local_filesystem=?,database_device=?,database_inode=?,authoritative=1 WHERE run_id=?", &super::sqlite::identity_parameters(&[state.journal.into(), state.durability.into(), state.detail.into(), state.locality.into(), Value::Integer(state.device.into()), Value::Integer(state.inode.into()), state.run_id.into()], 4))?;
         Ok(())
     }
     fn update_initial_response(

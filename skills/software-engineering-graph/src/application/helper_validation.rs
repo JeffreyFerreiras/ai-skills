@@ -89,20 +89,20 @@ pub fn filesystem_identity(
     Ok(Value::object([
         (
             "device",
-            Value::Integer(helper::integer(
+            Value::Integer(helper::bounded_integer(
                 item(value, "device")?,
                 &format!("{field}.device"),
                 0,
-                i64::MAX,
+                u64::MAX.into(),
             )?),
         ),
         (
             "inode",
-            Value::Integer(helper::integer(
+            Value::Integer(helper::bounded_integer(
                 item(value, "inode")?,
                 &format!("{field}.inode"),
                 0,
-                i64::MAX,
+                u128::MAX.into(),
             )?),
         ),
         ("path", Value::String(path)),

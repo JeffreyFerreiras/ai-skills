@@ -23,7 +23,7 @@ impl ArtifactLedger for SqliteSession {
     fn insert_artifact_values(&self, values: &[Value]) -> EngineResult<()> {
         self.execute_values(
             "INSERT INTO artifacts VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-            values,
+            &super::sqlite::identity_parameters(values, 8),
         )?;
         Ok(())
     }

@@ -130,6 +130,20 @@ fn integer(value: &BigInt) -> EngineResult<i64> {
         )
     })
 }
+// SQLite INTEGER is signed. Keep existing rows numeric and encode only wide
+// filesystem identifiers as fixed-width blobs, avoiding REAL affinity rounding.
+pub(super) fn identity_parameters(values: &[Value], device: usize) -> Vec<Value> {
+    let mut params = values.to_vec();
+    for value in params.iter_mut().skip(device).take(2) {
+        if let Value::Integer(number) = value {
+            if let Some(id) = number.to_u128().filter(|id| *id > i64::MAX as u128) {
+                *value = Value::Bytes(id.to_be_bytes().to_vec());
+            }
+        }
+    }
+    params
+}
+
 pub(crate) fn row_value(row: &rusqlite::Row<'_>) -> EngineResult<Value> {
     let names = row.as_ref().column_names();
     let mut values = Vec::new();
@@ -138,6 +152,25 @@ pub(crate) fn row_value(row: &rusqlite::Row<'_>) -> EngineResult<Value> {
             ValueRef::Null => Value::Null,
             ValueRef::Integer(value) => value.into(),
             ValueRef::Real(value) => Value::Float(value),
+            ValueRef::Blob(bytes)
+                if bytes.len() == 16
+                    && matches!(
+                        *name,
+                        "device"
+                            | "inode"
+                            | "repository_device"
+                            | "repository_inode"
+                            | "database_device"
+                            | "database_inode"
+                    ) =>
+            {
+                let id = u128::from_be_bytes(bytes.try_into().unwrap());
+                if id > i64::MAX as u128 {
+                    Value::Integer(id.into())
+                } else {
+                    Value::Bytes(bytes.to_vec())
+                }
+            }
             ValueRef::Blob(bytes) => Value::Bytes(bytes.to_vec()),
             ValueRef::Text(bytes) => {
                 let text = std::str::from_utf8(bytes).map_err(|_| {
@@ -219,6 +252,27 @@ pub(crate) fn parameters(
 pub struct SqliteSession {
     connection: Connection,
 }
+#[test]
+fn wide_filesystem_ids_round_trip_without_relaxing_counter_limits() {
+    let db = SqliteSession::in_memory().unwrap();
+    let values = [
+        Value::Integer(u64::MAX.into()),
+        Value::Integer(u128::MAX.into()),
+        i64::MAX.into(),
+    ];
+    let params = identity_parameters(&values, 0);
+    let row = db
+        .query_values("SELECT ? AS device, ? AS inode, ? AS size_bytes", &params)
+        .unwrap()
+        .remove(0);
+    for (key, expected) in ["device", "inode", "size_bytes"].iter().zip(&values) {
+        assert!(row[*key].py_eq(expected));
+    }
+    assert!(db
+        .query_values("SELECT ? AS size_bytes", &values[..1])
+        .is_err());
+}
+
 impl SqliteSession {
     pub fn create(path: &Path) -> EngineResult<Self> {
         let connection = Connection::open(path).map_err(sqlite_failure)?;
