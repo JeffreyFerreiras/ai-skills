@@ -2,7 +2,7 @@
 
 ## Optional token telemetry
 
-`graph_engine/usage.py` owns the bounded `codex_jsonl_v1` source adapter, sanitized checkpoint
+`src/domain/usage.rs` owns the bounded `codex_jsonl_v1` source adapter, sanitized checkpoint
 contract, cumulative-delta reducer, and reports. `record usage` adds only one permission entry
 to the existing mutation-state matrix and persists optional `usage_schema_version: 1` observations
 in `events.detail_json`. There are no new tables, state schema version changes, artifact kinds,
@@ -38,32 +38,18 @@ This repository is authoritative for the workflow engine, command-line adapter, 
 fixtures, documentation, and nine supported reusable role definitions. The installed profile remains
 untouched unless a separately approved task explicitly authorizes profile work.
 
-The repository supports Python 3.9 or newer and the standard library only. It has no packaging,
-dependency, CI, deployment, release, installation, or synchronization responsibility. The selected
+The Rust crate builds both commands with Cargo. The selected
 runtime home owns graph policy and task artifacts; consumer repositories own source and deliverables.
 Repository work must not inspect or mutate a
 consumer repository unless that repository is separately in scope.
 
 ## Architecture
 
-The engine uses pragmatic inward-pointing boundaries:
-
-- `graph_engine/planner.py` contains deterministic route and fan-out policy. It receives primitives
-  and mappings, returns deterministic values, and has no CLI, filesystem, subprocess, or environment
-  dependency.
-- `graph_engine/validator.py` validates contracts and persisted semantic state. It receives the
-  platform case policy explicitly and does not detect runtime environment settings.
-- `graph_engine/state.py` owns SQLite transactions, durability, filesystem identity, and atomic
-  persistence. It resolves one runtime home by explicit absolute argument, `SOFTWARE_ENGINEERING_GRAPH_HOME`,
-  the legacy state variable, absolute XDG state, then the sibling `<profile>.local/software-engineering-graph/`
-  directory. Old roots open only when passed explicitly; resolution never moves or deletes them. Mutation semantic
-  validation is a required callable dependency, not mutable store configuration.
-- `graph_engine/helper_register.py` is a separate host-artifact adapter for helper allowance
-  validation and atomic reservation. It does not use the graph database, scheduler, agent executor,
-  graph API, or token reducer.
-- `graph_engine/cli.py` is the composition boundary. Once per invocation it detects whether resource
-  names are case-sensitive, builds the semantic-validator closure, and passes both dependencies to
-  live, read-only, mutation, and resume paths.
+- [Domain](../src/domain/) defines planner, catalog, validation and ledger contracts.
+- [Application](../src/application/) coordinates policy, state transactions, recovery
+  and separate helper reservations.
+- [Infrastructure](../src/infrastructure/) provides filesystem, SQLite and process adapters.
+- [Commands](../src/commands/) compose the graph and helper services.
 
 This separation keeps resource-conflict policy deterministic while leaving platform detection and
 side effects at the outer boundary.
@@ -80,9 +66,9 @@ fixed research, publication, and economy fanout. Revision 9 preserves those defa
 OpenCode Muse Spark 1.3 as a selectable Codex-catalog alternative with explicit CLI dispatch
 metadata. Cursor revision 4 removes its GPT-5.6 option;
 Claude revision 4 upgrades Sonnet and Opus recommendations to 5.5; Cursor revision 5 adds
-the same models as alternatives. `hosts.py` keeps the
+the same models as alternatives. `hosts.rs` keeps the
 original `HOST_MATRIX` unchanged for historical reconstruction, maintains supported model/effort options,
-and supplies helper/core/review recommendations. `execution.py` selects the correct revision and
+and supplies helper/core/review recommendations. `execution.rs` selects the correct revision and
 applies task-bound `model_overrides` before deriving dispatch IDs and the canonical plan digest.
 Its intelligence-class field describes the assigned workload, not an enforced vendor or price tier.
 
@@ -260,8 +246,8 @@ the branch is preserved and recursive deletion, force, prune, and branch deletio
 ## Fan-out validation
 
 The live assessment and persisted replay share the same filesystem case policy.
-See [the planner invariants](../tests/test_planner_unit.py) and
-[replay validation](../tests/test_validator.py).
+See [the planner invariants](../tests/planning.rs) and
+[replay validation](../tests/graph_validator_remaining.rs).
 
 ## Reviewer-initiated conditional fan-out
 
@@ -415,8 +401,8 @@ attempt fences remain invalid at every point.
 ## Mutation transaction contract
 
 Keep replay ahead of new mutation work and roll back semantic validation failure
-as one transaction. See [StateStore](../graph_engine/state.py) and its
-[replay and rollback tests](../tests/test_state.py).
+as one transaction. See [StateStore](../src/application/persistent_store.rs) and its
+[replay and rollback tests](../tests/state_cli_remaining.rs).
 
 ## Preserved compatibility
 

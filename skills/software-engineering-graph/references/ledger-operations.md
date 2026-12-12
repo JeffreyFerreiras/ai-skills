@@ -167,7 +167,7 @@ nested collection and never refund cost. Once every member settles, the parent b
 fresh claim fence and a redacted continuation that cumulatively binds every slot/collection digest,
 exact member tuple, terminal non-success, and finding source without ledger or operation metadata.
 
-On Windows, pass `--ack-degraded-permissions` because Python cannot prove profile DACL exclusivity.
+On Windows, pass `--ack-degraded-permissions` because the runtime cannot prove profile DACL exclusivity.
 Pass `--ack-degraded-durability` only when directory sync is genuinely unavailable and the reported
 degraded mode is acceptable. These flags acknowledge platform limitations; they grant no authority.
 

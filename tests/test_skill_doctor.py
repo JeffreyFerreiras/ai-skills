@@ -155,6 +155,10 @@ class SkillDoctorTests(unittest.TestCase):
             graph = root / "skills/software-engineering-graph"
             (graph / "policies").mkdir(parents=True)
             (graph / "state").mkdir()
+            (graph / "target").mkdir()
+            (graph / "target/graphctl.exe").write_bytes(b"build")
+            (graph / "src/commands").mkdir(parents=True)
+            (graph / "src/commands/graphctl.rs").write_text("fn main() {}", encoding="utf-8")
             (graph / "SKILL.md").write_text("graph", encoding="utf-8")
             (graph / "policies/repo.json").write_text("{}", encoding="utf-8")
             (graph / "state/ledger.json").write_text("{}", encoding="utf-8")
@@ -163,6 +167,8 @@ class SkillDoctorTests(unittest.TestCase):
             self.assertTrue((root / ".cursor/skills/software-engineering-graph/SKILL.md").is_file())
             self.assertFalse((root / ".cursor/skills/software-engineering-graph/policies").exists())
             self.assertFalse((root / ".cursor/skills/software-engineering-graph/state").exists())
+            self.assertFalse((root / ".cursor/skills/software-engineering-graph/target").exists())
+            self.assertTrue((root / ".cursor/skills/software-engineering-graph/src/commands/graphctl.rs").is_file())
             self.assertEqual([], sync_discovery.sync_discovery(root, check_only=True))
 
             (root / "skills/sample-skill/SKILL.md").write_text("changed", encoding="utf-8")

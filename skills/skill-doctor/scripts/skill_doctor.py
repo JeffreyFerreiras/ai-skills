@@ -317,7 +317,7 @@ def tree_digest(root: Path) -> str:
     digest = hashlib.sha256()
     for path in sorted(root.rglob("*")):
         relative = path.relative_to(root)
-        if root.name == "software-engineering-graph" and relative.parts[0] in {"policies", "state"}:
+        if root.name == "software-engineering-graph" and relative.parts[0] in {"policies", "state", "target"}:
             continue
         if not path.is_file() or path.suffix in IGNORED_SUFFIXES or any(part in IGNORED_TREE_PARTS for part in relative.parts):
             continue

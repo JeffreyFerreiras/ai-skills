@@ -4,8 +4,8 @@
 
 The graph recommends assignments; it does not require its preferred models. Select the actual
 harness catalog: `codex` (default Sol/Muse preference), `codex-astra` (explicit Astra preference),
-`claude`, or `cursor`. Both Python Codex catalogs use revision 13. For Rust, follow
-the [runtime limits](../SKILL.md#rust-setup). Claude uses revision 4 and
+`claude`, or `cursor`. Both Codex catalogs use revision 13.
+Claude uses revision 4 and
 Cursor uses revision 5. Verify the selected pair against the host's current exposed capabilities; catalog
 entries do not establish account access.
 

@@ -146,8 +146,7 @@ creates a pull request, or removes a worktree. The Senior Engineer remains the s
 writer and never publishes.
 
 The Supervisor presents an adjustable execution plan before starting branches.
-Python's Codex catalog revision 13 recommends the assignments below. For older
-installed catalogs, follow the [Rust override instructions](SKILL.md#rust-setup).
+Codex catalog revision 13 recommends the assignments below.
 
 | Assignments | Model | Effort |
 | --- | --- | --- |
@@ -372,22 +371,20 @@ or aborted runs, solely to settle late accounting metadata.
 - [`SKILL.md`](SKILL.md) defines the AI skill and its operating contract.
 - [`profile-agents/`](profile-agents/) contains the nine supported reusable Codex role profiles. Cursor runs
   keep those files unchanged and resolve models through the host catalog instead.
-- [`graph_engine/`](graph_engine/) implements deterministic planning, validation, and local state.
-  Host catalogs in `graph_engine/hosts.py` map role intelligence classes onto Codex or Cursor models;
-  `helper_register.py` owns the separate host-only helper reservation record.
+- [Rust sources](src/) implement planning, validation and local state.
+  [Host catalogs](src/domain/hosts.rs) resolve model options and
+  [helper reservations](src/application/helper_repository.rs) use a separate register.
 - [`scripts/graphctl.py`](scripts/graphctl.py) is the command-line adapter used by the Supervisor.
 - [`scripts/helper-register.py`](scripts/helper-register.py) initializes, preflights, reserves, settles,
   and reads the optional task/plan v3 helper register.
 - [`references/`](references/) contains schemas and workflow contracts.
 - [`docs/technical-design.md`](docs/technical-design.md) explains the internal architecture and
   compatibility guarantees.
-- [`tests/`](tests/) contains the standalone acceptance and behavior tests.
+- [`tests/`](tests/) contains the Rust integration tests and compatibility fixtures.
 
 ## Requirements and boundaries
 
-- Python 3.9 or newer
-- Python standard library only
-- Local operation only, with no CI or remote automation added by this repository
+- Follow [the Rust build and launcher instructions](references/rust-setup.md).
 - Pull-request publication is a required instruction-level delivery contract for repository
   implementation, not an engine-enforced topology or remote provider implementation
 - Engine 2.8.0 initializes semantic format 6. Explicit `evidence enable --contract-version 2`
@@ -430,72 +427,23 @@ safe checkout or execution context outside the exact clean, registered target; n
 created. It uses only non-forced `git worktree remove`, preserves the branch, and refuses dirty,
 untracked, ignored, locked, or ambiguous state, recursive deletion, force, prune, or branch deletion.
 
-On Windows, the ledger requires `--ack-degraded-permissions` because Python cannot prove exclusive
+On Windows, the ledger requires `--ack-degraded-permissions` because the runtime cannot prove exclusive
 profile permissions. `--ack-degraded-durability` is only for environments where directory syncing is
 unavailable and that limitation is acceptable. These flags acknowledge platform limitations; they
 do not grant extra authority.
 
 ## Contributor validation
 
-The [behavioral evaluation protocol](references/behavioral-evaluations.md) supplies reproducible
-host scenarios for approval, routing, artifacts, steering, and model selection. These are live-agent
-evaluations, separate from deterministic engine tests; no live Astra results are claimed here.
+Run from this skill directory. The test runner isolates model discovery and
+disposable repositories from the user's Codex profile and active ledgers.
 
-For documentation-only changes, check links, skill structure, and `git diff --check`; engine tests
-are unnecessary. For core engine changes, run the affected tests from the modules below with
-bytecode disabled. Run the full focused suite only when the change spans those modules or its impact
-cannot be isolated.
-
-- Model catalogs, size assignments, plan reconstruction, and fanout ordering:
-  select cases from `tests.test_planner_unit`. Its task fixture reads the source policy
-  but creates no temporary repository, runtime directories, or ledger.
-- Policy loading, envelope construction, and persisted planner workflows:
-  select cases from `tests.test_planner`. Catalog changes also need affected approval,
-  claim, and resume cases here when they change persisted plan interpretation.
-- Task contracts, schemas, and reference bounds: `tests.test_contracts`.
-- State validation, joins, and closure rules: `tests.test_validator`, plus affected
-  workflows in `tests.test_cli` and `tests.test_graph_hardening`.
-- Dispatch and state transitions: affected classes or methods in `tests.test_cli`.
-- Plan preflight and same-run interruption recovery: `tests.test_continuation`. Its disposable
-  format-6/7 delivery traces retain approval, design, failure evidence, and consumed budgets.
-- Persistence, recovery, and concurrency: affected cases in `tests.test_state` and
-  `tests.test_graph_hardening`. Keep their real filesystem and transaction checks.
-- Delegated review: `tests.test_reviewer_delegation`, plus affected planner or state
-  checks when the delegation contract changes.
-- Helper registers, check execution, and evidence handling: affected cases in
-  `tests.test_graph_hardening` and `tests.test_contracts`.
-- Daily repair rehearsal and merge evidence decisions: `python -m unittest -v
-  tests.test_daily_workflow`. This entry uses disposable repositories, real graph transitions,
-  local check receipts, and synthetic worker reports. It does not launch models, publish,
-  merge, deploy, or schedule anything. See [daily workflow](references/daily-workflow.md).
-
-Follow the changed code into its callers when selecting cases. The planner unit module
-alone does not verify ledger behavior. Reuse passing results while the relevant code,
-configuration, dependencies, and environment stay unchanged. Review, commit, and push
-do not require a rerun by themselves. An explicit user pause on testing takes precedence.
-
-For example, run one affected planner unit test rather than every planner workflow:
-
-```powershell
-$env:PYTHONDONTWRITEBYTECODE = '1'
-python -m unittest -v tests.test_planner_unit.PlannerUnitTests.test_bug_hunter_binds_host_skill_and_review_model
+```sh
+python -B tests/test_launchers.py -v
+python scripts/test.py --test catalog_revision13 --test planning
+python scripts/test.py --test graph_daily_workflow
+python scripts/test.py
 ```
 
-For broad changes or changes whose impact cannot be isolated, run the full focused suite:
-
-```powershell
-$env:PYTHONDONTWRITEBYTECODE = '1'
-python -m unittest -v tests.test_contracts tests.test_planner_unit tests.test_planner tests.test_validator tests.test_state tests.test_cli tests.test_graph_hardening tests.test_reviewer_delegation
-```
-
-For changes that affect the role inventory, ignored paths, packaging, or repository constraints,
-run the local read-only hygiene check separately and last after final review:
-
-```powershell
-$env:PYTHONDONTWRITEBYTECODE = '1'
-python -m unittest -v tests.test_standalone_acceptance.StandaloneAcceptanceTests.test_hygiene
-```
-
-The hygiene check verifies forbidden artifacts, required ignore patterns, the exact supported nine-profile inventory,
-repository authority wording, skill-discovery guardrails, and stale external requirements. It does
-not repair files or inspect an installed profile or consumer repository.
+The last command runs the full Cargo suite. Pass Cargo test filters after
+`--` when targeting a single case. The compatibility fixtures preserve previous
+plan digests, exact errors, and clock and Unicode behavior.

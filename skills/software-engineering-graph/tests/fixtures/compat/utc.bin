@@ -1,0 +1,34 @@
+{"case":"zero","value_type":"int","outcome":"ok","result":"2026-11-03T11:00:00Z"}
+{"case":"one","value_type":"int","outcome":"ok","result":"2026-11-03T11:00:01Z"}
+{"case":"negative_one","value_type":"int","outcome":"ok","result":"2026-11-03T10:59:59Z"}
+{"case":"policy_min","value_type":"int","outcome":"ok","result":"2026-11-03T11:00:30Z"}
+{"case":"policy_max","value_type":"int","outcome":"ok","result":"2026-11-03T12:00:00Z"}
+{"case":"false","value_type":"bool","outcome":"ok","result":"2026-11-03T11:00:00Z"}
+{"case":"true","value_type":"bool","outcome":"ok","result":"2026-11-03T11:00:01Z"}
+{"case":"float_fraction","value_type":"float","outcome":"ok","result":"2026-11-03T11:00:00Z"}
+{"case":"float_negative_fraction","value_type":"float","outcome":"ok","result":"2026-11-03T10:59:59Z"}
+{"case":"float_tiny_positive","value_type":"float","outcome":"ok","result":"2026-11-03T11:00:00Z"}
+{"case":"float_tiny_negative","value_type":"float","outcome":"ok","result":"2026-11-03T11:00:00Z"}
+{"case":"datetime_upper_last","value_type":"int","outcome":"ok","result":"9999-12-31T23:59:59Z"}
+{"case":"datetime_upper_over","value_type":"int","outcome":"error","exception":"OverflowError","message":"date value out of range"}
+{"case":"datetime_lower_over","value_type":"int","outcome":"error","exception":"OverflowError","message":"date value out of range"}
+{"case":"datetime_lower_first","value_type":"int","outcome":"ok","result":"0001-01-01T00:00:00Z"}
+{"case":"timedelta_max_days","value_type":"int","outcome":"error","exception":"OverflowError","message":"date value out of range"}
+{"case":"timedelta_days_over","value_type":"int","outcome":"error","exception":"OverflowError","message":"days=1000000000; must have magnitude <= 999999999"}
+{"case":"timedelta_min_days","value_type":"int","outcome":"error","exception":"OverflowError","message":"date value out of range"}
+{"case":"timedelta_days_under","value_type":"int","outcome":"error","exception":"OverflowError","message":"days=-1000000000; must have magnitude <= 999999999"}
+{"case":"int64_positive","value_type":"int","outcome":"error","exception":"OverflowError","message":"Python int too large to convert to C int"}
+{"case":"int64_negative","value_type":"int","outcome":"error","exception":"OverflowError","message":"Python int too large to convert to C int"}
+{"case":"huge_positive","value_type":"int","outcome":"error","exception":"OverflowError","message":"Python int too large to convert to C int"}
+{"case":"huge_negative","value_type":"int","outcome":"error","exception":"OverflowError","message":"Python int too large to convert to C int"}
+{"case":"float_huge_positive","value_type":"float","outcome":"error","exception":"OverflowError","message":"Python int too large to convert to C int"}
+{"case":"float_huge_negative","value_type":"float","outcome":"error","exception":"OverflowError","message":"Python int too large to convert to C int"}
+{"case":"float_infinity","value_type":"float","outcome":"error","exception":"OverflowError","message":"cannot convert float infinity to integer"}
+{"case":"float_negative_infinity","value_type":"float","outcome":"error","exception":"OverflowError","message":"cannot convert float infinity to integer"}
+{"case":"float_nan","value_type":"float","outcome":"error","exception":"ValueError","message":"cannot convert float NaN to integer"}
+{"case":"none","value_type":"NoneType","outcome":"error","exception":"TypeError","message":"unsupported type for timedelta seconds component: NoneType"}
+{"case":"string","value_type":"str","outcome":"error","exception":"TypeError","message":"unsupported type for timedelta seconds component: str"}
+{"case":"list","value_type":"list","outcome":"error","exception":"TypeError","message":"unsupported type for timedelta seconds component: list"}
+{"case":"mapping","value_type":"dict","outcome":"error","exception":"TypeError","message":"unsupported type for timedelta seconds component: dict"}
+{"case":"tuple","value_type":"tuple","outcome":"error","exception":"TypeError","message":"unsupported type for timedelta seconds component: tuple"}
+{"case":"complex","value_type":"complex","outcome":"error","exception":"TypeError","message":"unsupported type for timedelta seconds component: complex"}

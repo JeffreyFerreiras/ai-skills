@@ -26,6 +26,18 @@ jobs:
           python -B scripts/bundle-video-guidance.py --check
       - name: Test repository helpers
         run: python -B -m unittest discover -s tests -v
-      - name: Check graph package hygiene
+
+  graph:
+    runs-on: windows-latest
+    defaults:
+      run:
         working-directory: skills/software-engineering-graph
-        run: python -B -m unittest -v tests.test_standalone_acceptance.StandaloneAcceptanceTests.test_hygiene
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compare launcher arguments, output and exit codes with Rust
+        run: python -B tests/test_launchers.py -v
+      - name: Test the native graph
+        run: python -B scripts/test.py
