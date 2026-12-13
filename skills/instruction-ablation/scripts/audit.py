@@ -34,6 +34,26 @@ def dispatch(trial, body, name, args):
     return {"success": ok, "contentItems": [{"type": "inputText", "text": text}]}
 
 
+def matched_calls(events):
+    """Pair parallel completions by ID, preserving the adapter's request order."""
+    calls, results = {}, {}
+    for event in events:
+        if event.get("method") == "item/tool/call":
+            call = event["params"]
+            key = call.get("callId")
+            require(isinstance(key, str) and key.strip() and key not in calls, "Missing or duplicate tool call ID")
+            calls[key] = call
+        elif event.get("method") == "item/completed":
+            item = event["params"]["item"]
+            if item["type"] == "dynamicToolCall":
+                key = item.get("id")
+                require(isinstance(key, str) and key in calls and key not in results,
+                        "Unexpected or duplicate tool result ID")
+                results[key] = item
+    require(len(calls) == len(results), "Missing tool result")
+    return [(call, results[key]) for key, call in calls.items()]
+
+
 def audit(path, config, instructions, prompt, tools, callback=None, schema=None):
     with path.open(encoding="utf-8") as stream:
         events = [json.loads(line) for line in stream]
@@ -73,10 +93,9 @@ def audit(path, config, instructions, prompt, tools, callback=None, schema=None)
                 or empty_resource_lookup(i) for i in items), "Unexpected tool or input")
     messages = [i["content"] for i in items if i["type"] == "userMessage"]
     require(messages == [[{"type": "text", "text": prompt, "text_elements": []}]], "Mismatched input")
-    calls = params("item/tool/call")
-    results = [i for i in items if i["type"] == "dynamicToolCall"]
+    calls = matched_calls(events)
     allowed = {tool["name"] for tool in tools}
-    for call, result in zip(calls, results, strict=True):
+    for call, result in calls:
         name, args = call["tool"], call["arguments"]
         require(name in allowed and name == result["tool"] and args == result["arguments"], "Tool mismatch")
         replay = callback(name, args)
@@ -87,5 +106,6 @@ def audit(path, config, instructions, prompt, tools, callback=None, schema=None)
         "thread": thread["id"], "first_input_tokens": usage[0]["inputTokens"],
         "input_tokens": usage[-1]["inputTokens"], "output_tokens": usage[-1]["outputTokens"],
         "empty_resource_lookups": sum(empty_resource_lookup(i) for i in items),
-        "tool_calls": len(calls), "guidance_opens": sum(i["tool"] == "read_guidance" and i["success"] for i in results),
+        "tool_calls": len(calls),
+        "guidance_opens": sum(call["tool"] == "read_guidance" and result["success"] for call, result in calls),
     }

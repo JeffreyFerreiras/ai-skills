@@ -137,11 +137,11 @@ class InstructionAblationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "reused"):
             evaluate.scorecard(plan, rows)
 
-    def test_replay_binds_injection_prompt_and_returned_body(self):
+    def guidance_trace(self):
         model = {"model": "solver", "effort": "low"}
         tools = [evaluate.READ]
         instruction_hash = transport.startup_digest("solver", transport.BASE_INSTRUCTIONS, "catalog", tools)
-        call = {"tool": "read_guidance", "arguments": {}}
+        call = {"callId": "first", "tool": "read_guidance", "arguments": {}}
         reply = evaluate.dispatch(None, "original", "read_guidance", {})
         events = [
             {"outbound_start": {"request_id": 2, "guidance_and_tools_sha256": instruction_hash}},
@@ -151,7 +151,8 @@ class InstructionAblationTests(unittest.TestCase):
             {"method": "item/completed", "params": {"item": {"type": "userMessage", "content": [
                 {"type": "text", "text": "request", "text_elements": []}]}}},
             {"method": "item/tool/call", "params": call},
-            {"method": "item/completed", "params": {"item": {"type": "dynamicToolCall", **call, **reply}}},
+            {"method": "item/completed", "params": {"item": {
+                "type": "dynamicToolCall", "id": "first", "tool": "read_guidance", "arguments": {}, **reply}}},
             {"method": "item/completed", "params": {"item": {"type": "agentMessage", "text": "answer"}}},
             {"method": "thread/tokenUsage/updated", "params": {"tokenUsage": {"total": {
                 "inputTokens": 55, "outputTokens": 8}}}},
@@ -169,6 +170,44 @@ class InstructionAblationTests(unittest.TestCase):
         for event in events:
             if "params" in event:
                 event["params"].update(threadId="session", turnId="turn")
+        return events, model, tools
+
+    def test_replay_matches_parallel_replies_by_id_in_request_order(self):
+        events, model, tools = self.guidance_trace()
+        index = next(i for i, e in enumerate(events) if e.get("method") == "item/tool/call")
+        first, done = events[index:index + 2]
+        second = {**first, "params": {**first["params"], "callId": "second"}}
+        item = {**done["params"]["item"], "id": "second", **evaluate.dispatch(None, "next", "read_guidance", {})}
+        early = {**done, "params": {**done["params"], "item": item}}
+
+        with TemporaryDirectory() as directory:
+            log = Path(directory) / "solver.jsonl"
+
+            def replay(*messages):
+                trace = events[:index] + list(messages) + events[index + 2:]
+                log.write_text("\n".join(map(json.dumps, trace)), encoding="utf-8")
+                replies = iter(["original", "next"])
+                return evaluate.audit(log, model, "catalog", "request", tools,
+                                      lambda name, args: evaluate.dispatch(None, next(replies), name, args))
+
+            # Same name and arguments, different replies. Arrival order cannot identify the call.
+            _, usage = replay(first, second, early, done)
+            self.assertEqual((2, 2), (usage["tool_calls"], usage["guidance_opens"]))
+            for messages in [(first, first, done, early), (first, second, done, done),
+                             (first, second, done), (first, early), (done, first)]:
+                with self.subTest(messages=messages), self.assertRaisesRegex(ValueError, "tool"):
+                    replay(*messages)
+            for key in (None, "", " ", 1):
+                invalid = {**first, "params": {**first["params"], "callId": key}}
+                with self.subTest(key=key), self.assertRaisesRegex(ValueError, "call ID"):
+                    replay(invalid, done)
+            item["contentItems"] = []
+            with self.assertRaisesRegex(ValueError, "replay differs"):
+                replay(first, second, early, done)
+
+    def test_replay_binds_injection_prompt_and_returned_body(self):
+        events, model, tools = self.guidance_trace()
+        expected = transport.turn_params("session", model, "request", None)
         with TemporaryDirectory() as directory:
             log = Path(directory) / "solver.jsonl"
             log.write_text("\n".join(map(json.dumps, events)), encoding="utf-8")
