@@ -26,6 +26,21 @@ leaves exposed, what spreading them changes, and which dependencies still need
 protection. The same constraint connects the views and motivates the decision.
 The lesson can compare designs without depicting an outage.
 
+## Test a decision with one changed condition
+
+Show a crawler fetching a page to refresh a search index. On its next request,
+`news.test` returns HTTP 429 with `Retry-After: 30`. In this simulation the
+crawler pauses that host for 30 seconds. The header gives the delay. Applying
+it to every path on the host is the scheduler's policy. A 429 alone specifies
+neither the delay nor the scope.
+
+While a headline on `news.test` waits, fetch a score from `sports.test` and a
+recipe from `food.test`. Replay the same interval with the score moved to
+`news.test/score`. Which page can the crawler still fetch? Keep the hosts
+visible long enough to choose. Fetch the recipe and show why both news paths
+wait. When the timer expires, pick the most urgent eligible page. This shows
+why the crawler checks eligibility before priority.
+
 ## Cache-aside worked comparison
 
 **Component tour.** “The app checks the cache. The cache stores copies. The
@@ -58,6 +73,17 @@ plan stage, and media timestamps and actual inspection coverage at the media sta
 Use the intended audience's language and record the reconstruction before
 checking it against the production outline. For silent videos use the visible
 sequence and text.
+
+Before consulting the brief, the narrative reviewer should be able to identify
+who does the work, its purpose and the takeaway. Could a newcomer solve the
+changed case before the reveal?
+
+In the existing technical review, have the Senior Engineer trace the same
+cases against the sources and stated simulation rules. Check which objects
+share a restriction, when timers start and expire, and when work is complete.
+Compare equal intervals. Label compressed time and replays. Check the visible
+state on both sides of each boundary against any narration. Cite the final
+result as well as the setup.
 
 Request a focused repair when the reconstruction is a list of parts or adjacent
 events, when the next step needs knowledge the viewer was never given, or when

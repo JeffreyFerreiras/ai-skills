@@ -59,6 +59,13 @@ or motion-review gates.
 
 ## Establish the brief
 
+When choosing the next Jeffrit TikTok topic, start with the Video Production
+backlog in Google Drive. Cross-check the episode tracker and live TikTok posts
+for the same mechanism and angle under different titles. Prefer a fresh lesson
+over repeating a weak result unless a revisit was requested. Record the evidence
+and any access gaps. Treat missing performance as unknown. Describe what a
+reference clip does and what to try, without claiming why it performed well.
+
 Read the user's sources, existing project, and applicable instructions. Resolve
 the teaching question, audience, requested deliverable, length, aspect ratio,
 language, voice, and output location from the request and project conventions.
@@ -221,6 +228,12 @@ For a machine-checkable plan, use
 as a source of measured audio timings or a claim about a real deployment.
 
 ## Write the lesson and timeline
+
+State what viewers should be able to predict, choose or explain. Before a
+failure, show who does the work, what normally happens and why. For a decision
+lesson, [change one condition](references/episode-story.md#test-a-decision-with-one-changed-condition)
+and let viewers predict the result before explaining it. Trim secondary
+material first to fit the payoff within the approved runtime.
 
 Before drafting a new episode, use an independent example-fit advisor to compare
 3-4 scenarios for realism, clear causal visualization, audience fit, low concept
@@ -434,6 +447,11 @@ quality, reference comparison, and safe captions, use the visual guidance in
    is selected, use the bridge-aware media check at release as well.
    Probe
    success alone does not establish readable visuals or intelligible narration.
+   For mobile delivery, inspect the encode at phone size with the intended subtitle settings.
+   Look for a second copy of speech in titles, burned captions or enabled
+   tracks. Keep labels that help viewers follow the action. Check that the
+   result stays readable through its explanation and verify the transition
+   into the complete ending, including its sound when applicable.
 
 Run the [cut check](references/cut-review.md) on the lesson sample, rough cut,
 and final encode as applicable, with or without a selected story bridge. Before
@@ -458,8 +476,9 @@ implies unavailable playback.
 ## Deliver and hand off
 
 For a finished Jeffrit episode, honor the user's requested ending or keep an
-approved ending already in the cut. Otherwise, add the branded outro once
-after the last teaching beat and narration. The chalk series uses its
+approved ending already in the cut. Otherwise, add the full Jeffrit signature
+animation once after the last teaching beat and any narration. Include its
+sound cues unless the brief calls for silence. The chalk series uses its
 [2.9-second end card and crossfade](references/chalk-tiktok-series.md#end-card).
 For other Jeffrit episodes, use the approved project ending or adapt the
 [bundled brand assets](assets/brand/jeffrit/README.md). Include the outro in the
@@ -479,8 +498,11 @@ requires separate authorization.
 
 Provide the requested video or preview, subtitles when narrated, editable scene
 source, script, `video-spec.json`, and a short QA report. For the Jeffrit chalk
-series, deliver the clean master and any posting assets together. Give the
-caption in a caption-only message when it is included.
+series, deliver the clean master and any posting assets together. Send any
+posting caption as copyable plain text in its own chat message. For requested
+Google Drive delivery, verify the revision at the destination and return its
+link separately without widening sharing permissions.
+
 Keep output in the chosen
 project, outside the installed skill. Record exact runtime versions, commands,
 source locators, clip durations, and any remaining defects in the report. Preserve
