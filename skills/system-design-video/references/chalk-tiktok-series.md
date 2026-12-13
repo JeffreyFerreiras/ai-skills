@@ -132,6 +132,10 @@ Chalk people are detailed and front-on. The on-screen developer follows the epis
 
 The Jeffrit end card stays the gigachad and does not change with this rotation.
 
+Reserve the Jeffrit signature for the ending. Avoid mid-lesson wordmarks,
+chapter titles and extra text that repeats the narration. Let motion show
+the change. Keep labels that distinguish choices, such as two host names.
+
 Give one layer ownership of the burned-in spoken captions. In a repair, account
 for any captions already burned into the source before adding an overlay.
 Keep only numbers, code, identities and states the viewer needs. Remove
@@ -223,6 +227,11 @@ Run these on the encoded master before delivery. Write `QA-REPORT.md` and `SHA25
 
 - Automatic frame checks from the renderer: no scene or track labels, no limbs, captions and content inside the TikTok safe zone (final profile, the documented default), and the causal state checks for that episode. Keep a known-bad fixture that the check must reject. [Diagram QA](diagram-qa.md) is the geometry and code-card procedure.
 - Contact sheet of the encode.
+- Inspect captioned playback or decoded frames with the intended subtitle
+  settings for repeated speech, including across transitions. Check the
+  result holds through the explanation. Verify the approved ending on the
+  delivered file. For the default ending, check the full signature and fade,
+  and listen for the sting unless the brief calls for silence.
 - Phone-size frames at 360x640 across the episode, including code, the laptop, a failure, the fix, and the actual ending.
 - A strip of every transition, including the laptop close and end-card crossfade when used.
 - Integrated LUFS, true peak, and the high-pass confirmation for music and SFX.
