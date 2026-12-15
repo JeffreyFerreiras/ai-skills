@@ -20,7 +20,8 @@ BUNDLES = {
     "skills/video-production-brief": ("Production.md",),
     "skills/notebooklm-video": ("Production.md",),
     TOOLKIT: VIDEO_RESOURCES,
-    VIDEO_SKILL: VIDEO_RESOURCES,
+    VIDEO_SKILL: ("scene_bridge.py", "neon-chalk-systems.md",
+                  "cloudflare-cinematic-decomposition.md", "teaching-opening.md"),
 }
 
 

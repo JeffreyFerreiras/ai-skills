@@ -96,6 +96,10 @@ class VideoGuidanceBundleTests(unittest.TestCase):
                 checker = standalone / "scripts/scene_bridge.py"
                 result = subprocess.run([sys.executable, "-B", str(checker), "--help"], capture_output=True, text=True)
                 self.assertEqual(0, result.returncode, result.stderr)
+                if package == bundler.VIDEO_SKILL:
+                    self.assertFalse((standalone / "scripts/production_context.py").exists())
+                    self.assertFalse((standalone / "references/video-review-loop.md").exists())
+                    continue
                 result = subprocess.run([sys.executable, "-B", str(standalone / "scripts/cover_style.py"), "--help"], capture_output=True, text=True)
                 self.assertEqual(0, result.returncode, result.stderr)
                 project = standalone.parent / "video-project"

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="960" height="1104" viewBox="0 0 160 184" shape-rendering="crispEdges">
+  <title>16-bit depot study — a queue builds while the gate is closed, then drains</title>
+  <defs>
+    <g id="crate">
+      <path fill="#211939" d="M0 0h15v14H0z"/>
+      <path fill="#cb5b43" d="M1 1h13v12H1z"/>
+      <path fill="#ffac53" d="M1 1h10v10H1z"/>
+      <path fill="#ffe696" d="M1 1h13v2H1zM5 3h3v4H5z"/>
+      <path fill="#964055" d="M2 9h2v1H2zM5 9h4v1H5zM12 4h1v6h-1z"/>
+    </g>
+    <pattern id="belt" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path fill="#493c69" d="M0 0h8v8H0z"/>
+      <path fill="#8673a2" d="M1 2h5v4H1z"/>
+      <path fill="#c3a9bc" d="M1 2h4v1H1z"/>
+      <path fill="#292344" d="M3 4h2v2H3z"/>
+    </pattern>
+    <g id="depot">
+      <path fill="#805488" d="M0 0h160v56H0z"/>
+      <path fill="#e17b86" d="M0 10h160v46H0z"/>
+      <path fill="#ffb876" d="M0 18h160v38H0z"/>
+      <path fill="#fff0af" d="M109 7h8v2h3v3h2v8h-2v3h-3v2h-8v-2h-3v-3h-2v-8h2V9h3zM66 13h18v1H66zM75 11h13v2H75z"/>
+      <path fill="#955074" d="M0 23h26v-8h10v6h6v-3h7v8h6v-5h16v-5h4v9h9v-4h9v6h13v-4h13v-6h11v39H0z"/>
+      <path fill="#453663" d="M0 0h160v4H0zM0 4h9v29h6V12h5v21h42V7h5v26h14V22h17v11h23V4h6v29h33v23H0z"/>
+      <path fill="#251e40" d="M0 0h160v2H0zM4 2h2v31H4zM63 2h2v31h-2zM0 35h160v21H0zM130 3h30v34h-30z"/>
+      <path fill="#65edcd" d="M83 24h3v2h-3zM88 24h3v2h-3zM94 24h2v2h-2zM136 9h17v2h-17z"/>
+      <path fill="#ab769d" d="M22 4h1v5h-1zM50 4h1v5h-1zM19 9h35v2H19z"/>
+      <path fill="#fff0af" d="M20 11h33v2H20z"/>
+      <path fill="url(#belt)" d="M0 40h160v8H0z"/>
+      <path fill="#a282aa" d="M0 39h160v2H0zM0 48h160v1H0z"/>
+      <path fill="#ffbe62" d="M118 4h12v15h-12z"/>
+      <path fill="#352348" d="M119 5h10v12h-10z"/>
+    </g>
+    <g id="closed">
+      <path fill="#ff5164" d="M121 8h6v6h-6zM122 19h5v20h-5z"/>
+      <path fill="#fff0af" d="M122 21h5v3h-5zM122 29h5v3h-5z"/>
+    </g>
+  </defs>
+  <path fill="#17152e" d="M0 0h160v184H0z"/>
+  <use xlink:href="#depot"/><use xlink:href="#closed"/>
+  <use xlink:href="#crate" x="105" y="25"/>
+  <g transform="translate(0 64)">
+    <use xlink:href="#depot"/><use xlink:href="#closed"/>
+    <use xlink:href="#crate" x="105" y="25"/><use xlink:href="#crate" x="88" y="25"/>
+    <use xlink:href="#crate" x="71" y="25"/><use xlink:href="#crate" x="54" y="25"/>
+  </g>
+  <g transform="translate(0 128)">
+    <use xlink:href="#depot"/>
+    <path fill="#65edcd" d="M121 8h6v6h-6zM122 19h5v2h-5z"/>
+    <use xlink:href="#crate" x="137" y="25"/><use xlink:href="#crate" x="115" y="25"/>
+    <use xlink:href="#crate" x="93" y="25"/><use xlink:href="#crate" x="71" y="25"/>
+  </g>
+</svg>
