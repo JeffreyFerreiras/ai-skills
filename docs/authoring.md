@@ -33,7 +33,7 @@ Edit shared design resources in their canonical directory and regenerate with
 [Design resources](../shared/design-graph/README.md)
 
 Use the video workshop for local production or invoke `$system-design-video`
-for the crew-reviewed workflow. To compare them, use the same brief in separate
+for a checked cut with one reviewer. To compare them, use the same brief in separate
 episode folders. Keep private records outside this repository.
 [Video workshop](../shared/video-production/workshop/00_START_HERE.md) · [System Design Video](../skills/system-design-video/SKILL.md) · [Archived workflow](../tools/system-design-video/legacy-workflow.md)
 

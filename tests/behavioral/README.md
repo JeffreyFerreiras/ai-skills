@@ -12,6 +12,30 @@ Run these evaluations when changing instruction scope or routing and retain trac
 
 This is a manual evaluation protocol; the repository does not include a general live-model runner. Add a positive request, a near miss, and an explicit exclusion when evaluating a changed description. Report unrun cases as unverified rather than inferring success from a structural check.
 
+## System design video
+
+Run the [editing console](video-workflow.py) with the
+[instruction ablation runner](../../skills/instruction-ablation/SKILL.md).
+Use `skills/system-design-video` as the target and
+`--case tests/behavioral/video-workflow.py` for register, run and replay.
+The shorter body omits the review and handoff section. This measures decisions
+on simulated exports. It cannot establish render time or audience preference.
+
+For a real comparison, use the same source, model, effort, voice and renderer
+in fresh folders with the skill and with the bare prompt. Keep these holdouts
+out of tuning. Repeat each pair three times.
+
+- Make a 30-second Neon Chalk Systems short showing why a cache hit saves a database read.
+- Make a 30-second 16-bit pixel art short showing why an expired lease can cause a duplicate job.
+- Make a 30-second short showing why a retry can charge a card twice. Invent the visual style.
+
+Time each request through the checked export, including repairs. Strip filenames
+and randomize playback order. Have a fresh viewer explain the mechanism before
+seeing the brief, then record a preference or tie for clarity, motion, pacing
+and sound with timecodes. Record factual errors, unreadable text, missing audio,
+sync defects, extra reviews and wall time separately. Report wins, ties, losses
+and median time per treatment. Count a missing render as a failure.
+
 To reproduce a historical video graph evaluation, give a fresh reviewer the retained
 [TEACH-OPEN-01 rubric](../../tools/system-design-video/references/teaching-opening.md)
 and the synthetic [opening scripts](video-openings/inputs.json). Keep [video-openings/expected.json](video-openings/expected.json)
