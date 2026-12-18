@@ -4,15 +4,18 @@ Start from the user's topic or the next unstarted episode on the roadmap. Check 
 
 ## System design explainers
 
-For a new local explainer, give GPT-6.3 the user's brief, sources, requested
-assets and delivery constraints in one request. Let it make the complete cut
-and editable project without loading the video skill, preset gallery or review
-rubric. Skip the general production steps below.
+Use [`$system-design-video`](../../../skills/system-design-video/SKILL.md)
+for this workflow. Give GPT-6.3 the brief, sources, requested assets and
+delivery constraints. Have the same creator save the complete illustrated
+storyboard in the episode folder before rendering. For a storyboard request
+alone, stop there. Otherwise continue to the cut without an approval pause
+unless requested.
 
-Once the export exists, give one fresh reviewer the file, brief and sources
-with [`$system-design-video`](../../../skills/system-design-video/SKILL.md).
-Return the original cut, project and QA verdict. Record the handoff in
-`Production.md`. Leave revisions to a separate editing request.
+After export, have one fresh reviewer check the file against the brief and
+sources unless the user skipped QA. For review alone, start with the existing
+export. Return the requested artifacts and findings. Link the storyboard,
+editable project and master in `Production.md` as applicable. Skip the general
+production steps below.
 
 ## Make the local cut
 

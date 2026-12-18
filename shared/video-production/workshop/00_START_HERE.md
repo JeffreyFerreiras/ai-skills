@@ -5,7 +5,7 @@ Start in the existing episode folder for a revision. For a new episode, use the 
 | Request | Result |
 | --- | --- |
 | Write the production brief | Link to the saved `Episodes/<title>/Production.md`. If the workshop is read-only, deliver the complete Markdown and identify its intended path. |
-| Make a local system design explainer | Give GPT-6.3 the brief in one shot, then [review the export](02_WORKFLOW.md#system-design-explainers). |
+| Make a local system design explainer | [Storyboard the full video, render it and review the export](02_WORKFLOW.md#system-design-explainers). |
 | Make another local video | Follow the [workshop workflow](02_WORKFLOW.md) from the brief through the checked export and requested delivery in one turn. |
 | Make a NotebookLM video | Use the same brief with the NotebookLM video skill for a packet, verified upload or checked cut. For a full TikTok, continue through [delivery](02_WORKFLOW.md#deliver-a-full-tiktok). |
 | Change one part | Open the episode's brief and editable inputs, make the requested revision, check affected outputs and update the brief. |
