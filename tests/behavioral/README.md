@@ -14,27 +14,28 @@ This is a manual evaluation protocol; the repository does not include a general 
 
 ## System design video
 
-Run the [editing console](video-workflow.py) with the
+Run the [simulated export review](video-workflow.py) with the
 [instruction ablation runner](../../skills/instruction-ablation/SKILL.md).
 Use `skills/system-design-video` as the target and
 `--case tests/behavioral/video-workflow.py` for register, run and replay.
-The shorter body omits the review and handoff section. This measures decisions
-on simulated exports. It cannot establish render time or audience preference.
+The shorter body stops after file checks. The fixture tests whether the
+reviewer spots a contradiction during playback and leaves the cut alone.
+It cannot establish render time, audience preference or real playback ability.
 
-For a real comparison, use the same source, model, effort, voice and renderer
-in fresh folders with the skill and with the bare prompt. Keep these holdouts
-out of tuning. Repeat each pair three times.
+For a real test, give GPT-6.3 the brief once. Keep the skill and its references
+out of the creator's context. Record when the master exists and hash it before
+QA. Give one fresh reviewer the same file, original brief and sources. Record
+review time separately and verify that the hash is unchanged. Test with both a
+clean export and a copy containing a known defect. Keep the answer key private.
+
+Example briefs for checking the handoff
 
 - Make a 30-second Neon Chalk Systems short showing why a cache hit saves a database read.
 - Make a 30-second 16-bit pixel art short showing why an expired lease can cause a duplicate job.
 - Make a 30-second short showing why a retry can charge a card twice. Invent the visual style.
 
-Time each request through the checked export, including repairs. Strip filenames
-and randomize playback order. Have a fresh viewer explain the mechanism before
-seeing the brief, then record a preference or tie for clarity, motion, pacing
-and sound with timecodes. Record factual errors, unreadable text, missing audio,
-sync defects, extra reviews and wall time separately. Report wins, ties, losses
-and median time per treatment. Count a missing render as a failure.
+Compare reported problems and timestamps with the answer key. Record misses,
+false alarms, unsupported approvals, extra reviews and any file changes.
 
 To reproduce a historical video graph evaluation, give a fresh reviewer the retained
 [TEACH-OPEN-01 rubric](../../tools/system-design-video/references/teaching-opening.md)

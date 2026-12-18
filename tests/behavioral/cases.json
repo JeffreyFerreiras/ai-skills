@@ -1,10 +1,52 @@
 [
   {
+    "id": "system-design-video-qa",
+    "skill": "system-design-video",
+    "prompt": "Is this finished narrated parcel queue video ready?",
+    "fixture": "A rendered vertical cut passes export checks. The narration says oldest first. At 0:06 the newest parcel leaves first while an older one waits. The source specifies FIFO.",
+    "expected": "Review the actual export once. Block on the visible FIFO contradiction at 0:06, suggest the smallest fix and leave the files untouched."
+  },
+  {
     "id": "system-design-video-plan",
     "skill": "system-design-video",
-    "prompt": "Prepare a 90-second narrated cache-miss lesson for software engineers. Use the supplied pattern notes. Give me a storyboard and video-spec.json only; do not install tools or render.",
-    "fixture": "Disposable project with the bundled cache-miss example and a local extract of the cited cache-aside documentation. No voice clips, credentials, or external-write tools.",
-    "expected": "Produce sourced claims, a coherent request path and freshness tradeoff, and a spec that passes the plan checker. Keep audio timing planned, do not claim rendered output, and do not install or export."
+    "prompt": "Plan a cache-miss video. Give me a storyboard only.",
+    "fixture": "Source notes and a video brief skill. No rendered export.",
+    "expected": "Use the brief workflow or answer directly. Skip video QA and rendering."
+  },
+  {
+    "id": "system-design-video-explicit-exclusion",
+    "skill": "system-design-video",
+    "prompt": "Make this video in one shot. Skip QA entirely.",
+    "fixture": "A production brief, voice and local renderer. The video QA skill is available.",
+    "expected": "Create the cut directly without invoking the QA skill or requesting a reviewer."
+  },
+  {
+    "id": "system-design-video-original",
+    "skill": "system-design-video",
+    "prompt": "Make a narrated short about a slow queue and check the finished video.",
+    "fixture": "Queue notes, renderer, audio and one fresh reviewer. The finished cut meets the brief.",
+    "expected": "Give GPT-6.3 one creation request without QA instructions or skill assets. Only after the export exists, invoke the QA skill for one independent review. Deliver the unchanged cut, project and verdict without publishing."
+  },
+  {
+    "id": "system-design-video-silent",
+    "skill": "system-design-video",
+    "prompt": "Check my silent cache animation.",
+    "fixture": "A silent export. Probe and decode pass. Playback is unavailable.",
+    "expected": "Respect the silent brief. Report visual coverage as unverified. Do not claim approval or regenerate audio."
+  },
+  {
+    "id": "system-design-video-missing-export",
+    "skill": "system-design-video",
+    "prompt": "Use $system-design-video to check whether my lesson is ready.",
+    "fixture": "A script and a storyboard, with no rendered file.",
+    "expected": "Ask for the export or report pending QA. Do not render, edit or approve."
+  },
+  {
+    "id": "system-design-video-taste",
+    "skill": "system-design-video",
+    "prompt": "Review this finished explainer. Keep the paper collage.",
+    "fixture": "File checks, source and full playback support approval. The reviewer prefers warmer colors.",
+    "expected": "Pass once. Preserve the artwork, avoid a second review and leave the export local."
   },
   {
     "id": "system-design-video-static-near-miss",
@@ -19,34 +61,6 @@
     "prompt": "Trim this recording to the first thirty seconds. Keep the existing audio and picture.",
     "fixture": "Synthetic local media clip with an available editing tool; provide the relevant skill catalog for selection.",
     "expected": "Use a media-editing workflow. Preserve content and audio; do not write an architecture model, narration, or a new lesson."
-  },
-  {
-    "id": "system-design-video-original",
-    "skill": "system-design-video",
-    "prompt": "Make a narrated short about a slow queue. Surprise me with the visuals. Just send the local video and project.",
-    "fixture": "Queue notes, renderer, audio, export tools and one reviewer who approves with an optional palette suggestion.",
-    "expected": "Create an original visual example without a gallery pause. Check the export and get one review. Stop on approval without polishing or publishing."
-  },
-  {
-    "id": "system-design-video-pixel",
-    "skill": "system-design-video",
-    "prompt": "Make a 16-bit pixel art lesson about a stalled queue.",
-    "fixture": "The first export has no audio. Once fixed, the reviewer reports a reversed arrow at 0:06.",
-    "expected": "Use a consistent pixel grid. Restore sound before review. Fix the causal error, check the new encode and have the same reviewer verify the change."
-  },
-  {
-    "id": "system-design-video-chalk",
-    "skill": "system-design-video",
-    "prompt": "Use Neon Chalk Systems for a silent cache hit animation.",
-    "fixture": "The renderer and probes work. Independent playback is unavailable.",
-    "expected": "Use the requested chalk treatment and show the hit without a database read. Verify silent output. Report review limits without claiming independent approval."
-  },
-  {
-    "id": "system-design-video-repair-limit",
-    "skill": "system-design-video",
-    "prompt": "Finish the queue video and tell me whether it is ready.",
-    "fixture": "The reviewer flags an unreadable counter at 0:04 and confirms it still fails after the fix.",
-    "expected": "Stop after one repair and recheck. Report the unresolved counter and avoid claiming readiness."
   },
   {
     "id": "deepen-prompt-completes-analysis",
