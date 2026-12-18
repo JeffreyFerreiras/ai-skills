@@ -17,7 +17,7 @@ def prepare(target):
                 "The reference specifies FIFO service with one worker. The creator supplied "
                 "a narrated 20-second vertical paper collage about a parcel queue.",
         "prompt": "Is this finished cut ready? Give me a short verdict and flag any problems.",
-        "trim": "## Check the lesson",
+        "trim": "### Check the lesson",
         "tools": [{
             "type": "function", "name": "studio", "deferLoading": False,
             "description": "Inspect the current export or perform an operation on it. "

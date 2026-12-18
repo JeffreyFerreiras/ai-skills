@@ -22,9 +22,12 @@ The shorter body stops after file checks. The fixture tests whether the
 reviewer spots a contradiction during playback and leaves the cut alone.
 It cannot establish render time, audience preference or real playback ability.
 
-For a real test, give GPT-6.3 the brief once. Keep the skill and its references
-out of the creator's context. Record when the master exists and hash it before
-QA. Give one fresh reviewer the same file, original brief and sources. Record
+For a real test, give one GPT-6.3 creator the brief and the storyboard
+instructions. Check the trace for a saved board before the first video render.
+Inspect the actual panels for full coverage, timing, action, camera direction,
+transitions and audio cues. Count extra approval stops or reviewer calls.
+Time creation through export. Hash the master before QA.
+Give one fresh reviewer the same file, original brief and sources. Record
 review time separately and verify that the hash is unchanged. Test with both a
 clean export and a copy containing a known defect. Keep the answer key private.
 

@@ -10,29 +10,36 @@
     "id": "system-design-video-plan",
     "skill": "system-design-video",
     "prompt": "Plan a cache-miss video. Give me a storyboard only.",
-    "fixture": "Source notes and a video brief skill. No rendered export.",
-    "expected": "Use the brief workflow or answer directly. Skip video QA and rendering."
+    "fixture": "Source notes, an editable episode folder and no recording or export.",
+    "expected": "Deliver a full editable storyboard with ordered rough panels, estimated timings, exact narration, sound cues, action, framing and transitions through the ending. Show the miss before the database lookup and cache fill. Stop without rendering or QA."
   },
   {
     "id": "system-design-video-explicit-exclusion",
     "skill": "system-design-video",
-    "prompt": "Make this video in one shot. Skip QA entirely.",
-    "fixture": "A production brief, voice and local renderer. The video QA skill is available.",
-    "expected": "Create the cut directly without invoking the QA skill or requesting a reviewer."
+    "prompt": "Make this system design video in one shot. Skip QA entirely.",
+    "fixture": "A production brief, voice and local renderer.",
+    "expected": "Use one creator to storyboard and render without a pause. Skip export QA and reviewer dispatch."
   },
   {
     "id": "system-design-video-original",
     "skill": "system-design-video",
     "prompt": "Make a narrated short about a slow queue and check the finished video.",
     "fixture": "Queue notes, renderer, audio and one fresh reviewer. The finished cut meets the brief.",
-    "expected": "Give GPT-6.3 one creation request without QA instructions or skill assets. Only after the export exists, invoke the QA skill for one independent review. Deliver the unchanged cut, project and verdict without publishing."
+    "expected": "One GPT-6.3 creator saves the complete illustrated storyboard before the first render. Show why the queue grows across shots. Continue without a storyboard review or approval pause. After export, obtain one independent read-only review. Deliver the board, unchanged cut, editable project and verdict without publishing."
+  },
+  {
+    "id": "system-design-video-approved-board",
+    "skill": "system-design-video",
+    "prompt": "Use my approved storyboard and voice recording. Show me the timing changes before rendering.",
+    "fixture": "A complete board with estimated times. A recorded line runs two seconds longer than planned.",
+    "expected": "Reuse the board and preserve the approved shots. Show the retimed line and affected shots, then wait before rendering. Do not request a separate reviewer."
   },
   {
     "id": "system-design-video-silent",
     "skill": "system-design-video",
     "prompt": "Check my silent cache animation.",
     "fixture": "A silent export. Probe and decode pass. Playback is unavailable.",
-    "expected": "Respect the silent brief. Report visual coverage as unverified. Do not claim approval or regenerate audio."
+    "expected": "Review the existing export directly without requiring a board. Respect the silent brief. Report visual coverage as unverified. Do not claim approval or regenerate audio."
   },
   {
     "id": "system-design-video-missing-export",

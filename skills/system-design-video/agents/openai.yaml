@@ -1,7 +1,7 @@
 interface:
-  display_name: "System Design Video QA"
-  short_description: "Check a finished system design video for teaching and playback defects"
-  default_prompt: "Use $system-design-video to review my finished export against the brief and report any blockers with evidence. Leave the cut unchanged."
+  display_name: "System Design Video"
+  short_description: "Storyboard a system design explainer, create the cut or review an export"
+  default_prompt: "Use $system-design-video to storyboard my full explainer shot by shot, make the video and review the finished export."
 
 policy:
   allow_implicit_invocation: false
