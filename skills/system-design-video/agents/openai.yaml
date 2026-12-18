@@ -1,7 +1,7 @@
 interface:
-  display_name: "System Design Video"
-  short_description: "Create narrated vertical system design videos, including Jeffrit chalk TikToks"
-  default_prompt: "Use $system-design-video to create a sourced 9:16 vertical explainer with a consistent architecture, narration-driven events, and checked visuals and media."
+  display_name: "System Design Video QA"
+  short_description: "Check a finished system design video for teaching and playback defects"
+  default_prompt: "Use $system-design-video to review my finished export against the brief and report any blockers with evidence. Leave the cut unchanged."
 
 policy:
   allow_implicit_invocation: false

@@ -1,53 +1,45 @@
 ---
 name: system-design-video
-description: Create local code-rendered vertical system design explainer videos, including Jeffrit chalk TikTok lessons, with sourced architecture, narrated timelines and media checks. Use for animated technical lessons, not NotebookLM production packets, static diagrams or footage editing alone.
+description: Review a finished system design video for accuracy, readability, audio sync and export defects. Use only for post-render QA. Excludes planning, generation, editing and publishing.
 ---
 
-# System design video
+# System design video QA
 
-One creator owns the whole cut. Honor the requested scope, style, voice and
-any reserved decision. For a plan or preview stop at the requested boundary.
-For a finished video go straight from the brief to a complete editable cut.
+Review the finished export against the user's brief. If no export exists,
+ask for it or report that QA is pending. Leave the video and project unchanged.
 
-## Make it
+Use one fresh reviewer. If you made the cut, hand off the export, brief and
+sources once. If you are the reviewer, do the checks yourself. If independent
+review is unavailable, label any self-check and report the gap.
 
-Check the central claim against a source. Open with a visible problem. Follow
-one concrete example through the change that explains the answer. Time motion
-and captions to the actual recording. Preserve accepted work on revisions.
+## Check the file
 
-Invent a visual treatment suited to the story. No gallery or preset required.
-Load only relevant references. For Neon Chalk Systems use the
-[visual language](references/neon-chalk-systems.md) and [card tap](assets/style-references/extra/neon-chalk-systems/card-tap.jpg).
-For 16-bit pixel art see the [depot sequence](assets/depot.svg). Use original
-sprites on a consistent grid, integer scaling and expressive motion. Keep
-text readable on a phone. Use series branding only where it belongs.
-
-## Check the export
-
-Run these on the actual export, substituting its path. For silent cuts omit
-the audio measurement and confirm the intended absence of sound.
+Use the actual export path. Measure audio only when present. Compare streams,
+dimensions, duration, loudness and peaks with the brief. Flag missing narration
+or unexpected sound in a silent cut.
 
 ```sh
 ffprobe -v error -show_streams -show_format -of json master.mp4
-ffmpeg -v error -xerror -i master.mp4 -map 0:v:0 -map "0:a:0?" -f null -
+ffmpeg -v error -xerror -i master.mp4 -map 0:v:0 -map "0:a?" -f null -
 ffmpeg -hide_banner -i master.mp4 -vn -af ebur128=peak=true -f null -
 ```
 
-Compare dimensions, duration, streams, loudness and peaks with the brief.
-Fix failed checks before review. Watch the opening, key action and ending at
-phone size. Check safe areas, caption timing, clipping and speech sync by ear
-where applicable. A successful decode alone cannot establish these.
+## Check the lesson
 
-## One review
+Watch at phone size and listen at normal speed when sound is expected.
+Explain what changed and why from the video alone. Check that explanation
+against the source. Look for misleading arrows or state changes, rushed
+transitions, obscured text, caption drift, clipping and speech sync problems.
+Judge the opening and ending against the brief. Respect the creator's style.
 
-Have one fresh reviewer watch the checked export with the brief. Before
-explaining intent, ask what changed and why. Check the hook, factual accuracy,
-visual logic, pacing, legibility and sound. Require timestamps for defects.
-Separate blockers from taste. Stop on approval, even with optional suggestions.
+## Report once
 
-For blockers make one targeted repair, rerun export checks and have the same
-reviewer recheck affected moments. Report remaining issues instead of looping.
-If review or playback is unavailable, self-check what you can and disclose gaps.
+Give a short verdict. **Pass** when all applicable checks are complete and
+no blocker remains. **Blocked** for a demonstrated defect. **Unverified**
+when missing evidence prevents a decision. State what you watched, heard
+and measured. Label sampled inspection and any gaps. A probe or stills
+alone cannot establish motion or audio sync.
 
-Deliver the requested cut, editable source and a short account of what passed
-and what remains unverified. Keep it local unless sharing was authorized.
+For each blocker give a timestamp or file measurement, the impact and the
+smallest correction. Keep taste separate. Stop after reporting. If given
+a revised export, check that file and revisit the affected moments.

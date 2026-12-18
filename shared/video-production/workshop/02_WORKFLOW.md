@@ -2,6 +2,18 @@
 
 Start from the user's topic or the next unstarted episode on the roadmap. Check the tracker and episode folder for work already underway. Reuse the current brief and project if they exist.
 
+## System design explainers
+
+For a new local explainer, give GPT-6.3 the user's brief, sources, requested
+assets and delivery constraints in one request. Let it make the complete cut
+and editable project without loading the video skill, preset gallery or review
+rubric. Skip the general production steps below.
+
+Once the export exists, give one fresh reviewer the file, brief and sources
+with [`$system-design-video`](../../../skills/system-design-video/SKILL.md).
+Return the original cut, project and QA verdict. Record the handoff in
+`Production.md`. Leave revisions to a separate editing request.
+
 ## Make the local cut
 
 1. Save a compact `Episodes/<title>/Production.md` with the viewer's question, the answer, the sources that establish it, and narration paired with essential on-screen changes. Record selected assets and episode-specific choices. A brief-only request ends here. For a full-video request, continue in the same turn.
