@@ -5,8 +5,9 @@ Start from the user's topic or the next unstarted episode on the roadmap. Check 
 ## System design explainers
 
 Use [`$system-design-video`](../../../skills/system-design-video/SKILL.md)
-for this workflow. Give GPT-6.3 the brief, sources, requested assets and
-delivery constraints. Have the same creator save the complete illustrated
+for this workflow. Select the newest compatible GPT model from the live host
+catalog unless the user pinned a model. Give it the brief, sources, requested
+assets and delivery constraints. Have the same creator save the complete illustrated
 storyboard in the episode folder before rendering. For a storyboard request
 alone, stop there. Otherwise continue to the cut without an approval pause
 unless requested.

@@ -11,14 +11,14 @@ The reviewer gives a read-only assessment; this skill does not authorize repairs
 1. Resolve the review target from the user's request. If none is named, use the changes from the
    active task. Check repository instructions and status, identify the exact diff, commit range, or
    artifact, and exclude unrelated changes. Wait until the author has stopped editing before review.
-2. Spawn one new reviewer with fresh context. By default, inherit the calling agent's model and
-   reasoning effort, independently of the author worker's settings. When `collaboration.spawn_agent`
-   is available, use `fork_turns: "none"`; omit `model` and
-   `reasoning_effort` so both inherit. Apply any explicit user reviewer model or effort override
-   independently, leaving an unspecified setting inherited. Do not use a role with fixed model or
-   effort that would override these settings. If the backend cannot honor the requested settings,
-   report the limitation before launch; never silently substitute. If no subagent can run, say that
-   an independent review did not occur.
+2. Check the live host catalog (`list_agent_models` on Codex). Use the newest model that supports
+   the review tools and effort. Honor user model and effort pins independently.
+   For a requested family, compare compatible versions numerically. Default to
+   the caller's effort. Spawn one fresh reviewer with `fork_turns: "none"`,
+   the selected `model` and `reasoning_effort` on a configurable agent.
+   Avoid fixed roles or inheritance that would change either setting.
+   If selection cannot be verified or honored, report the limitation and
+   state that independent review did not occur.
 3. Give the reviewer the target location and scope, intended behavior or acceptance criteria,
    relevant repository constraints, and available validation results. Do not supply the author's
    reasoning, a preferred verdict, or a prior review conclusion. Instruct the reviewer to inspect

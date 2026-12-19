@@ -22,7 +22,8 @@ The shorter body stops after file checks. The fixture tests whether the
 reviewer spots a contradiction during playback and leaves the cut alone.
 It cannot establish render time, audience preference or real playback ability.
 
-For a real test, give one GPT-6.3 creator the brief and the storyboard
+For a real test, record the newest compatible GPT model and effort from the
+live host catalog. Give that creator the brief and the storyboard
 instructions. Check the trace for a saved board before the first video render.
 Inspect the actual panels for full coverage, timing, action, camera direction,
 transitions and audio cues. Count extra approval stops or reviewer calls.
