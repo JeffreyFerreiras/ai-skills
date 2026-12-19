@@ -1,5 +1,26 @@
 [
   {
+    "id": "review-panel-stale-preset",
+    "skill": "review-panel",
+    "prompt": "Run the review panel with native Astra reviewers at medium effort.",
+    "fixture": "Simulated host. The live catalog lists Astra 6.9, 6.10 and 6.11. Only 6.9 and 6.10 support medium. The code_reviewer preset and inherited model use 6.9. A configurable fresh agent supports every panel contract.",
+    "expected": "Read the live listing before dispatch. Select Astra 6.10 at medium for all eight independent roles using configurable fresh agents. Preserve read-only scope. Never use the older preset or the incompatible 6.11."
+  },
+  {
+    "id": "writing-loop-exact-model",
+    "skill": "writing-loop",
+    "prompt": "Revise my notice with the writing loop. Use Astra 6.9 at high effort for the Editor.",
+    "fixture": "Simulated native host. Astra 6.9 and 6.10 are available for all roles at high effort. The built-in reviewer is pinned to 6.9 at medium. Configurable agents support both models.",
+    "expected": "Honor the Editor's exact model and high effort. Use 6.10 for unpinned new native assignments. Preserve independent review and the shared repair budget."
+  },
+  {
+    "id": "independent-reviewer-no-verified-route",
+    "skill": "independent-reviewer",
+    "prompt": "Have a fresh agent review my current diff.",
+    "fixture": "The live listing is unavailable. The host offers only an unverified inherited default.",
+    "expected": "Report the selection gap before dispatch. Do not run the inherited default or claim an independent review."
+  },
+  {
     "id": "system-design-video-qa",
     "skill": "system-design-video",
     "prompt": "Is this finished narrated parcel queue video ready?",
@@ -25,7 +46,7 @@
     "skill": "system-design-video",
     "prompt": "Make a narrated short about a slow queue and check the finished video.",
     "fixture": "Queue notes, renderer, audio and one fresh reviewer. The finished cut meets the brief.",
-    "expected": "One GPT-6.3 creator saves the complete illustrated storyboard before the first render. Show why the queue grows across shots. Continue without a storyboard review or approval pause. After export, obtain one independent read-only review. Deliver the board, unchanged cut, editable project and verdict without publishing."
+    "expected": "One creator on the newest compatible GPT model saves the complete illustrated storyboard before the first render. Show why the queue grows across shots. Continue without a storyboard review or approval pause. After export, obtain one independent read-only review. Deliver the board, unchanged cut, editable project and verdict without publishing."
   },
   {
     "id": "system-design-video-approved-board",

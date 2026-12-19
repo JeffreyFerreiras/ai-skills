@@ -39,6 +39,15 @@ the storyboard, project, export and any findings.
 
 ## Export QA
 
+For new native assignments, check the live host catalog (`list_agent_models`
+on Codex). Choose the newest compatible model for the role, tools and effort.
+Honor user pins and required families. Compare versions numerically within
+a family. If a preset or inherited default cannot guarantee that choice,
+use a configurable agent with the exact ID, effort and original role limits.
+On Codex use `fork_turns: "none"` for overrides. If you cannot verify or
+honor the selection, report the limitation and follow the workflow's
+fallback rules. Never silently downgrade.
+
 Review the finished export against the user's brief. No storyboard is
 required for review. If the export is missing, ask for it or report that
 QA is pending. Leave the video and project unchanged.

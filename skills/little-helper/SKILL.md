@@ -19,6 +19,15 @@ When no eligible free option remains, explain any authorized paid fallback. Try 
 
 ## Execute
 
+For new native assignments, check the live host catalog (`list_agent_models`
+on Codex). Choose the newest compatible model for the role, tools and effort.
+Honor user pins and required families. Compare versions numerically within
+a family. If a preset or inherited default cannot guarantee that choice,
+use a configurable agent with the exact ID, effort and original role limits.
+On Codex use `fork_turns: "none"` for overrides. If you cannot verify or
+honor the selection, report the limitation and follow the workflow's
+fallback rules. Never silently downgrade.
+
 Record a scoped baseline. Send only the objective, one to five steps, workspace, permitted paths and actions, exclusions, deliverable, focused acceptance check, model and effort rationale, price evidence, start, absolute deadline, stop conditions and report format. Preserve others' edits. Forbid subdelegation, extra research, scope expansion, background work, unrequested retries, commits, pushes and publishing.
 
 Use a fresh private session. Run opencode run in the intended workspace with --model provider/model#variant on v2, or verified --variant syntax on older versions. Use --agent build unless specified, --auto unless manual approval was requested, and --format json. Pass the packet as data. Native launches use spawn_agent with fork_turns none. Reuse only a trusted terminal idle session for related work with matching runtime, model, effort and compatible scope. Recheck free pricing and supply a new packet. Use the exact session ID or native followup_task. Never reuse abandoned or uncertain work.

@@ -4,6 +4,15 @@ description: Run an eight-role independent read-only review panel with merged ev
 ---
 # Review panel
 
+For new native assignments, check the live host catalog (`list_agent_models`
+on Codex). Choose the newest compatible model for the role, tools and effort.
+Honor user pins and required families. Compare versions numerically within
+a family. If a preset or inherited default cannot guarantee that choice,
+use a configurable agent with the exact ID, effort and original role limits.
+On Codex use `fork_turns: "none"` for overrides. If you cannot verify or
+honor the selection, report the limitation and follow the workflow's
+fallback rules. Never silently downgrade.
+
 Use only for an explicit panel or an authorized workflow's review stage. Review is read-only. It grants no repair, publication, profile changes or extra approval gate. Only a separately authorized verifier may run focused checks in disposable locations.
 
 The Supervisor verifies and reconciles evidence, never votes or repairs. Unless the user narrows scope, assign eight fresh independent reviewers for code quality, architecture, naming, bug hunting, regression, logic, counterexamples and validation audit. Read [role contracts](references/reviewer-contracts.md), [persistence](references/persistence.md) and, before external dispatch, [dispatch](references/opencode-dispatch.md).

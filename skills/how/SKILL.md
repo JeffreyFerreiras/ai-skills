@@ -11,6 +11,15 @@ If the scope is ambiguous, state your interpretation and explore. The user can r
 
 ## 1. Explain
 
+For new native assignments, check the live host catalog (`list_agent_models`
+on Codex). Choose the newest compatible model for the role, tools and effort.
+Honor user pins and required families. Compare versions numerically within
+a family. If a preset or inherited default cannot guarantee that choice,
+use a configurable agent with the exact ID, effort and original role limits.
+On Codex use `fork_turns: "none"` for overrides. If you cannot verify or
+honor the selection, report the limitation and follow the workflow's
+fallback rules. Never silently downgrade.
+
 Use one host-native subagent for a read-only exploration when delegation is available and permitted. Give it the user's question and the brief below. If delegation is unavailable or disallowed, do the same read-only exploration yourself:
 
 > You are writing an architectural explanation for a senior engineer. Explore the codebase and write an explanation that a senior engineer unfamiliar with this area could read and walk away with a solid mental model. They should understand the architecture well enough to start working in it confidently. You have read-only access to the codebase.

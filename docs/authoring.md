@@ -33,7 +33,7 @@ Edit shared design resources in their canonical directory and regenerate with
 [Design resources](../shared/design-graph/README.md)
 
 For new system design videos, use `$system-design-video` to storyboard every
-shot and render the cut in one GPT-6.3 assignment. For an existing export,
+shot and render the cut in one assignment. For an existing export,
 skip straight to read-only QA. Keep private records outside this repository.
 [Video workshop](../shared/video-production/workshop/00_START_HERE.md) · [System Design Video](../skills/system-design-video/SKILL.md) · [Archived workflow](../tools/system-design-video/legacy-workflow.md)
 
