@@ -9,8 +9,9 @@ on Codex). Choose the newest compatible model for the role, tools and effort.
 Honor user pins and required families. Compare versions numerically within
 a family. If a preset or inherited default cannot guarantee that choice,
 use a configurable agent with the exact ID, effort and original role limits.
-On Codex use `fork_turns: "none"` for overrides. If unavailable, report the
-gap and follow the workflow's fallback rules without silently downgrading.
+On Codex use `fork_turns: "none"` for overrides. If you cannot verify or
+honor the selection, report the limitation and follow the workflow's
+fallback rules. Never silently downgrade.
 
 Use only for an explicit panel or an authorized workflow's review stage. Review is read-only. It grants no repair, publication, profile changes or extra approval gate. Only a separately authorized verifier may run focused checks in disposable locations.
 

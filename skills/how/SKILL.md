@@ -16,8 +16,9 @@ on Codex). Choose the newest compatible model for the role, tools and effort.
 Honor user pins and required families. Compare versions numerically within
 a family. If a preset or inherited default cannot guarantee that choice,
 use a configurable agent with the exact ID, effort and original role limits.
-On Codex use `fork_turns: "none"` for overrides. If unavailable, report the
-gap and follow the workflow's fallback rules without silently downgrading.
+On Codex use `fork_turns: "none"` for overrides. If you cannot verify or
+honor the selection, report the limitation and follow the workflow's
+fallback rules. Never silently downgrade.
 
 Use one host-native subagent for a read-only exploration when delegation is available and permitted. Give it the user's question and the brief below. If delegation is unavailable or disallowed, do the same read-only exploration yourself:
 

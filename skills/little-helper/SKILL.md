@@ -24,8 +24,9 @@ on Codex). Choose the newest compatible model for the role, tools and effort.
 Honor user pins and required families. Compare versions numerically within
 a family. If a preset or inherited default cannot guarantee that choice,
 use a configurable agent with the exact ID, effort and original role limits.
-On Codex use `fork_turns: "none"` for overrides. If unavailable, report the
-gap and follow the workflow's fallback rules without silently downgrading.
+On Codex use `fork_turns: "none"` for overrides. If you cannot verify or
+honor the selection, report the limitation and follow the workflow's
+fallback rules. Never silently downgrade.
 
 Record a scoped baseline. Send only the objective, one to five steps, workspace, permitted paths and actions, exclusions, deliverable, focused acceptance check, model and effort rationale, price evidence, start, absolute deadline, stop conditions and report format. Preserve others' edits. Forbid subdelegation, extra research, scope expansion, background work, unrequested retries, commits, pushes and publishing.
 

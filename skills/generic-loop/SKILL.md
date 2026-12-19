@@ -11,8 +11,9 @@ on Codex). Choose the newest compatible model for the role, tools and effort.
 Honor user pins and required families. Compare versions numerically within
 a family. If a preset or inherited default cannot guarantee that choice,
 use a configurable agent with the exact ID, effort and original role limits.
-On Codex use `fork_turns: "none"` for overrides. If unavailable, report the
-gap and follow the workflow's fallback rules without silently downgrading.
+On Codex use `fork_turns: "none"` for overrides. If you cannot verify or
+honor the selection, report the limitation and follow the workflow's
+fallback rules. Never silently downgrade.
 
 Coordinate Plan → Write → Validate → Review for a bounded change. Keep one Writer for the entire task, a non-Writer verifier and a fresh independent Reviewer each pass. The Supervisor alone coordinates and updates state. Workers cannot delegate. Use the strongest available confinement, verify scope and disclose residual risk. Prompt instructions alone cannot enforce isolation.
 
