@@ -589,6 +589,7 @@ class BaselineWorktreeTests(unittest.TestCase):
             self.assertTrue(self.inspect(topic, "--worktree", f.paths[topic], "--remove-worktree")["local_cleanup_ready"])
             self.assertTrue(self.inspect(topic, "--worktree", f.paths[topic], "--require-removed")["local_cleanup_ready"])
             f.mutate("delete_local", topic, head, True)
+            self.assertTrue(self.inspect(topic, "--worktree", f.paths[topic], "--require-removed")["local_cleanup_ready"])
             if topic == RACING:
                 with self.assertRaises(subprocess.CalledProcessError):
                     f.mutate("delete_remote", topic, head, False)

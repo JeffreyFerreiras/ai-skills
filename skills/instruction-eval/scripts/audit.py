@@ -34,6 +34,26 @@ def dispatch(trial, body, name, args):
     return {"success": ok, "contentItems": [{"type": "inputText", "text": text}]}
 
 
+def matched_calls(events):
+    """Pair parallel completions by ID, preserving the adapter's request order."""
+    calls, results = {}, {}
+    for event in events:
+        if event.get("method") == "item/tool/call":
+            call = event["params"]
+            key = call.get("callId")
+            require(isinstance(key, str) and key and key not in calls, "Missing or duplicate tool call ID")
+            calls[key] = call
+        elif event.get("method") == "item/completed":
+            item = event["params"]["item"]
+            if item["type"] == "dynamicToolCall":
+                key = item.get("id")
+                require(isinstance(key, str) and key in calls and key not in results,
+                        "Unexpected or duplicate tool result ID")
+                results[key] = item
+    require(len(calls) == len(results), "Missing tool result")
+    return [(call, results[key]) for key, call in calls.items()]
+
+
 def audit(path, config, instructions, prompt, tools, callback=None, schema=None):
     with path.open(encoding="utf-8") as stream:
         events = [json.loads(line) for line in stream]
@@ -73,10 +93,10 @@ def audit(path, config, instructions, prompt, tools, callback=None, schema=None)
                 or empty_resource_lookup(i) for i in items), "Unexpected tool or input")
     messages = [i["content"] for i in items if i["type"] == "userMessage"]
     require(messages == [[{"type": "text", "text": prompt, "text_elements": []}]], "Mismatched input")
-    calls = params("item/tool/call")
+    calls = matched_calls(events)
     results = [i for i in items if i["type"] == "dynamicToolCall"]
     allowed = {tool["name"] for tool in tools}
-    for call, result in zip(calls, results, strict=True):
+    for call, result in calls:
         name, args = call["tool"], call["arguments"]
         require(name in allowed and name == result["tool"] and args == result["arguments"], "Tool mismatch")
         replay = callback(name, args)
