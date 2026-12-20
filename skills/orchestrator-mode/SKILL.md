@@ -45,6 +45,27 @@ An exact orchestrator pin overrides automatic model defaults and disables substi
 
 Run the worker from the intended workspace using Little Helper's dispatch instructions for the selected runtime. Prefer an isolated Git worktree when authorized or repository-required. Before every dispatch announce the worker name, bounded scope, exact model, and actual effort and speed availability.
 
+## Herdr Core on Windows x64
+
+On invocation from local Windows x64 Codex Desktop, before the first dispatch,
+run [start-desktop-herdr.ps1](scripts/start-desktop-herdr.ps1) in PowerShell 7
+as dispatch preflight. This path requires `CODEX_INTERNAL_ORIGINATOR_OVERRIDE`
+equal to `Codex Desktop`, a current `CODEX_THREAD_ID`, and no `HC_TERMINAL_ID`.
+It starts or reuses an isolated core for this chat. Keep this chat as the lead.
+Record the returned binding. Report startup failure and use the existing
+dispatch path when Herdr is unavailable. See the [Desktop workflow](references/desktop-herdr.md)
+for bounded CLI dispatch, retrieval in this chat, and an explicitly requested idle test.
+
+For a live command center, launch Codex from the target workspace with
+[start-orchestrator.ps1](scripts/start-orchestrator.ps1) in PowerShell 7.
+Invoke this skill in the attached CLI. Use the [Herdr instructions](references/herdr.md) for managed
+terminals, worker replies and delivery checks. For a dedicated local Codex
+lead, queue concurrent reports through [send-reply.ps1](scripts/send-reply.ps1).
+For each known `RESULT <id> <report>`, respond with exactly `ACK <id>` on
+its own, including on retries. Process each ID once. Herdr changes transport only.
+Keep the same model, permission, billing, deadline and cleanup rules. Use the
+normal dispatch path when the chosen runtime cannot run inside Herdr.
+
 ## Supervise
 
 For each running little job, monitor only that job and its deadline. On timeout interrupt the exact process or native agent, mark the job abandoned and unknown, and wait for a confirmed terminal state. Inspect partial effects through a separate bounded helper. Never duplicate an unknown execution or leave background work detached.
