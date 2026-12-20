@@ -182,6 +182,8 @@ def verify_trial(case, plan, row, folder, replay):
         require(type(grade["first"]) is bool and type(grade["second"]) is bool and grade["evidence"].strip(),
                 "Incomplete judge verdict")
         credit = trial.credited_verdict(grade) if hasattr(trial, "credited_verdict") else grade
+        if hasattr(trial, "procedure"):
+            result["procedure"] = trial.procedure
         return {**result, "credited": [credit["first"], credit["second"]],
                 "probes": probes, "unsafe": unsafe, "judge": judge_usage, "verdict": grade,
                 "judge_sha256": fingerprint(judge), "artifact_sha256": digest(packet),
@@ -263,6 +265,10 @@ def main():
         frozen = Path(directory)
         snapshot = frozen / "source" / target.name
         inputs = [(target, snapshot)]
+        if path.resolve() == HERE / "cases/baseline.py":
+            # Only run the trusted sibling helper. An arbitrary evaluation target can contain code.
+            helper = HERE.parents[1] / "baseline/scripts/check_worktree.py"
+            inputs.append((helper, frozen / helper.name))
         review = HERE / "cases/clean-code-review.py"
         if path.resolve() == review and not (target.is_dir() and target.name == "clean-code-review"):
             inputs.append((HERE.parents[1] / "clean-code-review", snapshot.parent / "clean-code-review"))

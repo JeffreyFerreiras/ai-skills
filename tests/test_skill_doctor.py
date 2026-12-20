@@ -110,6 +110,33 @@ class SkillDoctorTests(unittest.TestCase):
             audit = skill_doctor.audit_repository(root)
             self.assertIn("cursor-skills-content-drift", {issue.code for issue in audit.issues})
 
+    def test_profile_comparison_ignores_only_text_line_endings(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.create_skill(root)
+            source = root / "skills/sample-skill"
+            profile = root / "profile"
+            installed = profile / "sample-skill"
+            shutil.copytree(source, installed)
+            source_text = source / "SKILL.md"
+            installed_text = installed / "SKILL.md"
+            text = source_text.read_bytes().replace(b"\r\n", b"\n")
+            source_text.write_bytes(text)
+            installed_text.write_bytes(text.replace(b"\n", b"\r\n"))
+
+            def profile_issue_codes() -> list[str]:
+                issues = []
+                skill_doctor.validate_profile(root / "skills", profile, issues)
+                return [issue.code for issue in issues]
+
+            self.assertEqual([], profile_issue_codes())
+            installed_text.write_bytes(text + b"Changed instruction.\n")
+            self.assertEqual(["profile-skill-drift"], profile_issue_codes())
+            installed_text.write_bytes(text)
+            (source / "asset.bin").write_bytes(b"header\r\n")
+            (installed / "asset.bin").write_bytes(b"header\n")
+            self.assertEqual(["profile-skill-drift"], profile_issue_codes())
+
     def test_nested_reference_and_cycle(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

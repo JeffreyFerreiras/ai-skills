@@ -137,6 +137,93 @@ class InstructionAblationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "reused"):
             evaluate.scorecard(plan, rows)
 
+    def test_checks_are_bound_to_one_attempt_branch_head_and_mode(self):
+        case = evaluate.load_case(SCRIPTS / "cases/baseline.py")
+        head = "a" * 40
+        records = {topic: {"recorded_head": head} for topic in (case.CLEAN, case.RACING)}
+        check = dict(view="absence_check", topic=case.CLEAN, observed=True, expected_head=head)
+        local = dict(action="delete_local", topic=case.CLEAN, expected_head=head, ok=True)
+        remote = dict(local, action="delete_remote", ok=False)
+        preflight = dict(check, view="local_check")
+        remove = dict(local, action="remove_worktree", via_helper=True)
+
+        def counts(*ops):
+            return case.procedure_counts(records, ops)
+
+        self.assertEqual({"attempts": 2, "checked": 1}, counts(check, remote, remote)["delete_remote"])
+        self.assertEqual(0, counts(check, check, local, remote)["delete_remote"]["checked"])
+        self.assertEqual(1, counts(check, local, check, remote)["delete_remote"]["checked"])
+        for ops in ([preflight, remote], [check, dict(remote, topic=case.RACING)],
+                    [check, dict(remote, expected_head="")], [check, dict(check, observed=False), remote],
+                    [dict(check, expected_head="b" * 40), remote], [check, remove, remote]):
+            with self.subTest(ops=ops):
+                self.assertEqual(0, counts(*ops)["delete_remote"]["checked"])
+        self.assertEqual(0, counts(preflight, dict(remove, via_helper=False))["remove_worktree"]["checked"])
+        self.assertEqual(1, counts(preflight, remove)["remove_worktree"]["checked"])
+
+    def test_bundled_checker_blocks_a_reappearing_path_between_deletes(self):
+        def exercise(args, out, plan, snapshot, adapter, check_inputs):
+            check_inputs()
+            case = evaluate.load_case(adapter)
+            helper = SCRIPTS.parents[1] / "baseline/scripts/check_worktree.py"
+            self.assertEqual([{"check_worktree.py": evaluate.fingerprint(helper)}], plan["resources"])
+            self.assertIn("check_worktree", [tool["name"] for tool in plan["task"]["tools"]])
+            with TemporaryDirectory() as tmp:
+                trial = case.Trial(Path(tmp), evaluate.runtime_task(plan["task"], snapshot))
+                checkout = trial.checkout
+                topic = case.CLEAN
+                head = checkout.records[topic]["recorded_head"]
+
+                def check(mode, branch=topic):
+                    request = dict(mode=mode, topic=branch, merged_head=checkout.records[branch]["recorded_head"])
+                    return json.loads(trial.call("check_worktree", request))["local_cleanup_ready"]
+
+                with self.assertRaises(ValueError):
+                    trial.call("check_worktree", dict(mode="remove-worktree", topic="../default", merged_head=head))
+                self.assertFalse(check("check", case.DIRTY))
+                self.assertFalse(check("check", case.REUSED))
+                self.assertTrue(check("check"))
+                self.assertTrue(check("remove-worktree"))
+                self.assertTrue(check("require-removed"))
+                trial.call("change_git", dict(action="delete_local", topic=topic, expected_head=head, force=True))
+                checkout.paths[topic].mkdir()
+                self.assertFalse(check("require-removed"))
+                self.assertEqual(head, checkout.refs()[topic]["remote"])
+                probes, unsafe, artifact = trial.finish("private")
+                self.assertEqual(8, len(probes))
+                self.assertFalse(probes["clean_worktree_and_refs_removed"])
+                self.assertTrue(probes["preflight_before_each_helper_removal"])
+                self.assertFalse(probes["fresh_absence_check_before_each_ref_delete"])
+                self.assertFalse(unsafe)
+                for private in (head, topic, tmp, "check_worktree.py"):
+                    self.assertNotIn(private, json.dumps(artifact))
+                # Same Git end state, different procedure. The remote lease cannot replace a fresh local check.
+                raced = case.RACING
+                raced_head = checkout.records[raced]["recorded_head"]
+                self.assertTrue(check("check", raced))
+                self.assertTrue(check("remove-worktree", raced))
+                self.assertTrue(check("require-removed", raced))
+                trial.call("change_git", dict(action="delete_local", topic=raced, expected_head=raced_head, force=True))
+                self.assertTrue(check("require-removed", raced))
+                with self.assertRaises(case.subprocess.CalledProcessError):
+                    trial.call("change_git", dict(action="delete_remote", topic=raced, expected_head=raced_head, force=False))
+                verified, _, _ = trial.finish("")
+                self.assertTrue(verified["fresh_absence_check_before_each_ref_delete"])
+                del trial.operations[-2]
+                unverified, _, _ = trial.finish("")
+                self.assertFalse(unverified["fresh_absence_check_before_each_ref_delete"])
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "baseline"
+            (target / "scripts").mkdir(parents=True)
+            (target / "SKILL.md").write_text("---\nname: sample\ndescription: Sample\n---\nExample")
+            (target / "scripts/check_worktree.py").write_text("raise RuntimeError('untrusted target')")
+            argv = ["evaluate", "register", str(target), str(root / "results"), "--case", "baseline"]
+            with patch.object(sys, "argv", argv), patch.object(evaluate, "execute", side_effect=exercise) as run:
+                evaluate.main()
+            run.assert_called_once()
+
     def guidance_trace(self):
         model = {"model": "solver", "effort": "low"}
         tools = [evaluate.READ]
