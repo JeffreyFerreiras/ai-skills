@@ -1,0 +1,61 @@
+{
+  "hooks": {
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "command": "\"<VAULT_PYTHON>\" -B \"<CODEX_HOME>\\hooks\\queue-vault-review.py\"",
+            "timeout": 3,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "powershell.exe -NoProfile -NonInteractive -Command \"Write-Output 'For this new Codex chat, once the first substantive request establishes a clear subject, use the Codex app title tool to give the current chat a short, specific title with one relevant leading emoji. Keep private details and secrets out. If the subject or title tool is unavailable, continue the user task normally.'\"",
+            "statusMessage": "Loading Chat Janitor naming guidance",
+            "type": "command"
+          }
+        ],
+        "matcher": "^startup$"
+      },
+      {
+        "hooks": [
+          {
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"<CODEX_HOME>\\herdr-agent-state.ps1\" session",
+            "timeout": 10,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "C:\\Windows\\System32\\cmd.exe /d /c \"echo Before finishing, complete clear and authorized work. When a useful decision remains, infer likely next actions from the current goal and state. Offer up to three options labeled A, B, and C. Put the recommendation first and say what each option would accomplish. Treat a single-letter reply as a choice if it matches the latest applicable menu, regardless of case. Handle free-text replies normally.\"",
+            "timeout": 5,
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "powershell.exe -NoProfile -NonInteractive -Command \"Write-Output 'Be empirical: base claims on observation, measurement or evidence (code, runs, tests, logs, metrics, data, docs, sources), not theory or guesswork. Say what you observed and how. Label anything unverified as an inference.'\"",
+            "statusMessage": "Grounding claims in evidence",
+            "type": "command"
+          },
+          {
+            "command": "powershell.exe -NoProfile -NonInteractive -Command \"Write-Output 'Before sending each progress update or final reply, count its visible prose at 25 cents per word. Each message has a fresh 100-dollar budget (400 words). Count captions, prose inside visuals, and visible link text. Visuals and their short labels are free. Count contractions and hyphenated terms as one word each. Shorten the draft while preserving meaning, clarity, and voice. If it still exceeds 400 words, send only an approval question giving the word count, total cost, and amount over budget. Wait for explicit approval. Approval covers only that reply up to the quoted cost.'\"",
+            "statusMessage": "Checking the reply word budget",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}
