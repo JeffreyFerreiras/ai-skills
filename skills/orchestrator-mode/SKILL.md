@@ -52,9 +52,13 @@ run [start-desktop-herdr.ps1](scripts/start-desktop-herdr.ps1) in PowerShell 7
 as dispatch preflight. This path requires `CODEX_INTERNAL_ORIGINATOR_OVERRIDE`
 equal to `Codex Desktop`, a current `CODEX_THREAD_ID`, and no `HC_TERMINAL_ID`.
 It starts or reuses an isolated core for this chat. Keep this chat as the lead.
-Record the returned binding. Report startup failure and use the existing
-dispatch path when Herdr is unavailable. See the [Desktop workflow](references/desktop-herdr.md)
-for bounded CLI dispatch, retrieval in this chat, and an explicitly requested idle test.
+Record the returned binding. For eligible local CLI workers, follow the
+[Desktop workflow](references/desktop-herdr.md) and launch each job with
+[desktop-job.ps1](scripts/desktop-job.ps1). Its bounded supervisor automatically
+queues completion and blocker notices to this chat, including while idle.
+On a matching notice, use `-Receive` to verify and relay the result or question
+here. Never redispatch a notice. Keep native subagents on native delivery.
+If preflight fails, report it and use normal foreground dispatch.
 
 For a live command center, launch Codex from the target workspace with
 [start-orchestrator.ps1](scripts/start-orchestrator.ps1) in PowerShell 7.
