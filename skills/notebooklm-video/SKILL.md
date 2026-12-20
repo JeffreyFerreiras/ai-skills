@@ -5,7 +5,7 @@ description: Prepare an activation prompt, verify notebook source ingestion, or 
 
 # NotebookLM video
 
-Identify the episode, notebook, format and requested endpoint. Reuse the episode's `Production.md` as its editable brief. When resuming an older job, match its original submitted source and prompt before adapting the brief.
+Identify the episode, notebook, format and requested endpoint. Reuse the episode's `Production.md` as its editable brief. Use the [production document](assets/Production.md), inspected sources and the user's creative choices for a new brief. When resuming an older job, match its original submitted source and prompt before adapting the brief.
 
 ## Check prior cinematic productions before drafting
 
@@ -37,7 +37,7 @@ Before Generate, including retries and account changes, compare the intended inp
 ## Generate or resume
 
 1. Match live jobs and the saved handoff by notebook, teaching content, selected source revisions, effective prompt and generation settings. Changes confined to Handoff leave those inputs intact. Preserve the exact submitted source and prompt for earlier jobs. Follow a matching running job and reconcile any ambiguous submission before starting another.
-2. For authorized generation, run [source verification](#verify-before-every-submission) immediately before submission. Submit once per intended job and add the job ID and exact submitted prompt or digest to the verified Handoff record.
+2. For authorized generation, follow "Verify before every submission" immediately before generating. Submit once per intended job and add the job ID and exact submitted prompt or digest to the verified Handoff record.
 3. Check a completed match against the brief before reusing it. Use a recorded playback check for the same cut or inspect it now. Verify the visible payoff, required narration, actual duration and requested format against the user's limits and the selected format guide. Record the observed evidence, playback coverage, output location and whether the cut meets the brief. If playback is unavailable, give the job ID, last observed status and outstanding check.
 4. Reuse a cut that meets the brief. For an incomplete or rejected cut, preserve the original output and inputs. If generation is authorized and a specific change can address the defect, record the change, make the corrected attempt and check it against the same brief. Skip corrections already tried for the same defect. If no viable correction is available or it fails, report the incomplete result, evidence and remaining limitation. When the user asks to see the original, return it with its recorded status.
 5. Deliver the checked video or accessible link with the requested packet. For a full TikTok, include the checked MP4, a verified phone-accessible link to that MP4 in the owner's authorized private location, a 1080x1920 cover and a paste-ready caption. Record their current locations under `## Handoff`. If download or transfer is unavailable, give the accessible result and identify the pending delivery. Posting or expanding access requires separate authorization.
