@@ -15,7 +15,7 @@ Honor explicit model, runtime, provider and effort choices independently, includ
 
 Prefer opencode/deepseek-v4.1-flash-free, then another suitable verified free model. Verify zero input, output and applicable cache token prices. Consider GLM Flash for bounded coding and MiniMax Flash for larger context. Inkling retains requests and may train on them. Default free effort floor is high. Use max for difficult reasoning, ambiguity or subtle errors when supported.
 
-When no eligible free option remains, explain any authorized paid fallback. Try opencode-go/minimax-m4 at xhigh or above, using max when reasoning or benchmark requirements demand it. Next try opencode-go/glm-5.4 at the requested effort or max by default. Skip both on shared Go limits. Other paid routes require user selection. Muse Spark and Ember default to at least xhigh. Native Codex defaults to at least high. Never infer capability or speed from labels alone.
+When no eligible free option remains, explain the authorized Go fallback. For everyday implementation, scoped research and validation, prefer `opencode-go/muse-ember-1.1`. For complex implementation steps, start with `opencode-go/deepseek-v4.1-flash`. Reserve `opencode-go/minimax-m4` for difficult reasoning and escalation. Start at the job's tier and consider later tiers only if eligible and time permits. Default these three routes to `max` unless the user specifies another supported effort. Skip the entire Go pool on shared limits. Other paid routes require user selection. Muse Spark defaults to at least xhigh. Native Codex defaults to at least high. Never infer capability or speed from labels alone.
 
 ## Execute
 

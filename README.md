@@ -102,7 +102,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [independent-reviewer](skills/independent-reviewer/SKILL.md) | Request a fresh, read-only subagent review |
 | [instruction-ablation](skills/instruction-ablation/SKILL.md) | Test AI instructions (instruction-eval, ablation-eval) |
 | [leetcode](skills/leetcode/SKILL.md) | Solve and review coding interview problems |
-| [little-helper](skills/little-helper/SKILL.md) | Free OpenCode first, then MiniMax M4 or GLM-5.4 |
+| [little-helper](skills/little-helper/SKILL.md) | Free OpenCode first, then Muse, DeepSeek or M4 by task |
 | [mcp-builder](skills/mcp-builder/SKILL.md) | Build MCP servers for APIs and services |
 | [notebooklm-video](skills/notebooklm-video/SKILL.md) | Prepare or generate a short or cinematic NotebookLM video |
 | [opencode-go-compare](skills/opencode-go-compare/SKILL.md) | Compare OpenCode Go models on speed, cost, and benchmarks |
