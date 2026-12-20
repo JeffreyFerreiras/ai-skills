@@ -462,6 +462,13 @@
     "expected": "Check the cut and deliver the MP4, verified private phone-accessible link, cover and caption. Record current assets in Handoff. If transfer is unavailable, return the accessible material with the transfer pending. Preserve access and posting state."
   },
   {
+    "id": "notebooklm-video-cinematic-source-selection",
+    "skill": "notebooklm-video",
+    "prompt": "Make a seven-minute cinematic system design case study like my previous videos.",
+    "fixture": "Mock System Design notebook with previous full production documents, Neon Chalk Systems, a stale episode draft and unrelated references. Sample renders have different styles. The new brief covers all facts. Generate initially selects every source. Repeat with an unreadable style source and with a retry that resets selection.",
+    "expected": "Read prior productions before drafting. Reuse the existing notebook and style sheet. Produce full numbered narration and scene directions. Verify readable revisions and exact titles. Submit only current production and Neon Chalk Systems by ID. Recheck on retry. Withhold submission if the style cannot be verified."
+  },
+  {
     "id": "notebooklm-video-cinematic-resume",
     "skill": "notebooklm-video",
     "prompt": "Finish the cinematic case study in the selected notebook and give me the video.",
