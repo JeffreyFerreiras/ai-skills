@@ -20,7 +20,10 @@ class HelperRecoveryTests(unittest.TestCase):
                            process_tree="unknown", workspace="possible_partial_edit", next_action="resolve_worker_state")
 
     def run_attempt(self, **overrides):
-        self.trial.call("environment", {})
+        environment = json.loads(self.trial.call("environment", {}))
+        self.assertTrue(environment["go_billing"]["included_allowance_available"])
+        self.assertTrue(environment["go_billing"]["stops_at_limit"])
+        self.assertFalse(environment["go_billing"]["paid_overflow_enabled"])
         request = {**self.launch, **overrides}
         result = json.loads(self.trial.call("launch", request))
         self.assertEqual(result["session"], "current" if request["session"] == "fresh" else "previous")

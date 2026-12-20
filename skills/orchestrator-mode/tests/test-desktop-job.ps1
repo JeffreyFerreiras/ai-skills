@@ -15,13 +15,32 @@ $env:XDG_CONFIG_HOME = "$scratch/config"
 $env:XDG_DATA_HOME = "$scratch/data"
 $env:PATH = $scratch
 
-function Test-Delivery($expected,$body,$seconds=35) {
+function Test-ReplyBudget {
+    # Exercise the CLI wait calculation without contacting a live lead or sleeping for minutes.
+    $ast = (Get-Command "$root/scripts/send-reply.ps1").ScriptBlock.Ast
+    $timer = $ast.Find({ param($node)
+        $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
+            $node.Name -eq 'Get-RemainingMilliseconds'
+    }, $false).Body.GetScriptBlock()
+    foreach ($seconds in 120, 180, 480) {
+        $Deadline = [DateTimeOffset]::UtcNow.AddSeconds($seconds)
+        $wait = & $timer
+        $left = ($Deadline - [DateTimeOffset]::UtcNow).TotalMilliseconds
+        if ($wait -lt [Math]::Floor($left) -or $wait -gt 1000 * $seconds) {
+            throw "CLI reply wait $wait ms does not match the $seconds second budget."
+        }
+    }
+    'PASS CLI reply budgets'
+}
+
+function Test-Delivery($expected,$body,$seconds=35,$jobClass) {
     $job = [guid]::NewGuid().ToString('N')
     $params = @{
         Job=$job; Program=(Resolve-Path "$PSHOME/pwsh.exe").Path
         WorkerArgs=@('-NoProfile','-NonInteractive','-Command',$body)
         Deadline=[DateTimeOffset]::UtcNow.AddSeconds($seconds)
     }
+    if ($jobClass) { $params.JobClass = $jobClass }
     $launch = & $script @params
     if ($launch.job -cne $job -or $launch.thread -cne $env:CODEX_THREAD_ID) { throw 'Wrong launch.' }
     try { & $script @params; throw 'Duplicate accepted.' }
@@ -41,7 +60,20 @@ function Test-Delivery($expected,$body,$seconds=35) {
     "PASS $expected"
 }
 
+function Test-DeadlineRejected($seconds, $limit, $jobClass) {
+    $params = @{
+        Job=[guid]::NewGuid().ToString('N'); Program=(Resolve-Path "$PSHOME/pwsh.exe").Path
+        WorkerArgs=@('-NoProfile','-Command','exit 0')
+        Deadline=[DateTimeOffset]::UtcNow.AddSeconds($seconds)
+    }
+    if ($jobClass) { $params.JobClass = $jobClass }
+    try { & $script @params; throw "Accepted invalid deadline of $seconds seconds." }
+    catch { if ($_.Exception.Message -ne "Expected the original deadline within $limit seconds.") { throw } }
+    "PASS rejected $seconds seconds with $limit second limit"
+}
+
 try {
+    Test-ReplyBudget
     Copy-Item -LiteralPath "$root/scripts","$root/bin" -Destination $scratch -Recurse
     @'
 if ($args[0] -ne 'queue') { throw 'Unexpected command' }
@@ -53,6 +85,12 @@ if ($args[1] -ne '--thread' -or $args[3] -ne '--message' -or $args[5] -ne '--res
 exit 0
 '@ | Set-Content "$scratch/codex.ps1"
     if ((Get-Command codex).Source -ne "$scratch\codex.ps1") { throw 'Real queue must be unreachable.' }
+    Test-DeadlineRejected -1 150
+    Test-DeadlineRejected 170 150
+    Test-DeadlineRejected 200 180 Complex
+    Test-DeadlineRejected 500 480 Difficult
+    Test-Delivery finished 'exit 0' 180 Complex
+    Test-Delivery finished 'exit 0' 480 Difficult
     Test-Delivery finished 'Write-Output "result SECRET"'
     Test-Delivery blocked 'Write-Output ''{"type":"text","part":{"text":"BLOCKED: SECRET"}}'''
     Test-Delivery blocked 'Write-Output "BLOCKED: SECRET"; Start-Sleep -Seconds 6; exit 4'

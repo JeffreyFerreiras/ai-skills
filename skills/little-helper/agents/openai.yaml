@@ -1,4 +1,4 @@
 interface:
   display_name: "Little Helper"
-  short_description: "Free OpenCode first, then Muse, DeepSeek or M4 by task"
-  default_prompt: "Use $little-helper for this narrow task and try suitable free OpenCode models first."
+  short_description: "Match a bounded job to a model and escalate rejected work"
+  default_prompt: "Use $little-helper to choose a model for this narrow task and prefer its eligible free route."

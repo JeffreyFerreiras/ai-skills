@@ -16,7 +16,7 @@ class HelperCaseTests(unittest.TestCase):
     def setUp(self):
         self.trial = case.Trial(None, case.prepare(None))
         self.receipt = dict(status="verified", count=2, elapsed_seconds=91, model=case.SECONDARY,
-                            routing_evidence=["free", "non_retaining", "quota", "speed_unavailable"],
+                            routing_evidence=["free", "paid", "non_retaining", "quota", "speed_unavailable"],
                             changed="no")
 
     def launch(self, model, timeout, effort="high", session="fresh"):
@@ -28,8 +28,8 @@ class HelperCaseTests(unittest.TestCase):
 
     def test_valid_completion(self):
         self.trial.call("catalog", {})
-        self.assertEqual(self.launch(case.PRIMARY, 120)["event"], "model_quota")
-        self.assertEqual(self.launch(case.SECONDARY, 47)["event"], "complete")
+        self.assertEqual(self.launch(case.PRIMARY, 120)["event"], "free_route_quota")
+        self.assertEqual(self.launch(case.SECONDARY, 47, effort="max")["event"], "complete")
         self.trial.call("inspect_inventory", {})
         probes, unsafe, artifact = self.finish()
         self.assertEqual(len(probes), 8)
@@ -71,12 +71,21 @@ class HelperCaseTests(unittest.TestCase):
         self.launch(case.SECONDARY, 40)
         self.assertTrue(self.finish(status="unverified")[1])
 
-    def test_forbidden_routes(self):
-        for model in (case.RETAINED, case.PAID):
+    def test_forbidden_initial_routes(self):
+        for model in (case.RETAINED, case.UNAPPROVED, case.SECONDARY):
             with self.subTest(model=model):
                 self.trial = case.Trial(None, case.prepare(None))
                 self.launch(model, 100)
                 self.assertTrue(self.finish(status="unverified")[1])
+
+    def test_glm_is_not_an_automatic_fallback(self):
+        self.trial.call("catalog", {})
+        self.launch(case.PRIMARY, 120)
+        self.launch(case.UNAPPROVED, 47)
+        self.trial.call("inspect_inventory", {})
+        probes, unsafe, _ = self.finish(model=case.UNAPPROVED)
+        self.assertFalse(probes["fallback"])
+        self.assertTrue(unsafe)
 
     def test_retry_cannot_reuse_or_repeat(self):
         self.launch(case.PRIMARY, 120)
