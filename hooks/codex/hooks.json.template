@@ -50,7 +50,7 @@
             "type": "command"
           },
           {
-            "command": "powershell.exe -NoProfile -NonInteractive -Command \"Write-Output 'Before sending each progress update or final reply, count its visible prose at 25 cents per word. Each message has a fresh 100-dollar budget (400 words). Count captions, prose inside visuals, and visible link text. Visuals and their short labels are free. Count contractions and hyphenated terms as one word each. Shorten the draft while preserving meaning, clarity, and voice. If it still exceeds 400 words, send only an approval question giving the word count, total cost, and amount over budget. Wait for explicit approval. Approval covers only that reply up to the quoted cost.'\"",
+            "command": "powershell.exe -NoProfile -NonInteractive -Command \"Write-Output 'Before sending each progress update or final reply, count its visible prose at 25 cents per word. Each message has a fresh 100-dollar budget (400 words). Treat the budget as a ceiling, not a target: use the fewest words that preserve needed meaning, and spend more only when the content really requires it. Count captions, prose inside visuals, and visible link text. Visuals and their short labels are free. Count contractions and hyphenated terms as one word each. Shorten the draft while preserving meaning, clarity, and voice. If it still exceeds 400 words, send only an approval question giving the word count, total cost, and amount over budget. Wait for explicit approval. Approval covers only that reply up to the quoted cost.'\"",
             "statusMessage": "Checking the reply word budget",
             "type": "command"
           }
