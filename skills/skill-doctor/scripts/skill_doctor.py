@@ -25,6 +25,7 @@ MACHINE_PATH_PATTERN = re.compile(r"[A-Za-z]:\\(?:Users|dev)\\", re.IGNORECASE)
 TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
 IGNORED_TREE_PARTS = {"__pycache__", ".pytest_cache", ".mypy_cache", "obj", "bin"}
 IGNORED_SUFFIXES = {".pyc", ".pyo"}
+PROFILE_TEXT_SUFFIXES = {".json", ".md", ".py", ".toml", ".txt", ".xml", ".yaml", ".yml"}
 TRIGGER_STOP_WORDS = {
     "a",
     "an",
@@ -313,7 +314,7 @@ def validate_cursor_cloud_discovery(repository_root: Path, skills_root: Path, sk
                       "Discovery copy differs from the canonical skill content.")
 
 
-def tree_digest(root: Path) -> str:
+def tree_digest(root: Path, *, normalize_text_line_endings: bool = False) -> str:
     digest = hashlib.sha256()
     for path in sorted(root.rglob("*")):
         relative = path.relative_to(root)
@@ -322,7 +323,10 @@ def tree_digest(root: Path) -> str:
         if not path.is_file() or path.suffix in IGNORED_SUFFIXES or any(part in IGNORED_TREE_PARTS for part in relative.parts):
             continue
         digest.update(path.relative_to(root).as_posix().encode("utf-8"))
-        digest.update(path.read_bytes())
+        content = path.read_bytes()
+        if normalize_text_line_endings and path.suffix.lower() in PROFILE_TEXT_SUFFIXES and b"\0" not in content:
+            content = content.replace(b"\r\n", b"\n")
+        digest.update(content)
     return digest.hexdigest()
 
 
@@ -341,7 +345,9 @@ def validate_profile(skills_root: Path, profile_root: Path, issues: list[Issue])
     for name in sorted(profile_skills.keys() - repository_skills.keys()):
         add_issue(issues, "warning", "profile-extra-skill", profile_skills[name], f"Profile contains a skill absent from the repository: {name}")
     for name in sorted(repository_skills.keys() & profile_skills.keys()):
-        if tree_digest(repository_skills[name]) != tree_digest(profile_skills[name]):
+        repository_digest = tree_digest(repository_skills[name], normalize_text_line_endings=True)
+        profile_digest = tree_digest(profile_skills[name], normalize_text_line_endings=True)
+        if repository_digest != profile_digest:
             add_issue(issues, "warning", "profile-skill-drift", profile_skills[name], f"Profile skill differs from repository: {name}")
 
 
