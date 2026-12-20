@@ -27,6 +27,19 @@ jobs:
       - name: Test repository helpers
         run: python -B -m unittest discover -s tests -v
 
+  orchestration:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build pinned Windows clients and test the Rust engine
+        working-directory: core/orchestration
+        run: |
+          cargo build --release --locked --bin orchestrator --examples
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --release --locked
+      - name: Verify and relocate the shipped skill with synthetic workers
+        run: pwsh -NoProfile -NonInteractive -File skills/orchestrator-mode/tests/test-rust-job.ps1
+
   graph:
     runs-on: windows-latest
     defaults:

@@ -1,0 +1,54 @@
+    Finished `release` profile [optimized] target(s) in 4.84s
+     Running unittests src\main.rs (target\release\deps\orchestrator-bdcb47f7ab1f90f8.exe)
+
+running 17 tests
+test harness::claude::tests::announces_blocker_before_completion_and_uses_final_text_once ... ok
+test harness::claude::tests::rejects_errors_refusals_incomplete_or_conflicting_results ... ok
+test harness::claude::tests::rejects_unapproved_model_or_tool_even_before_a_success ... ok
+test harness::claude::tests::requires_matching_initialization_without_tools ... ok
+test harness::opencode::tests::session_and_assistant_message_must_stay_bound ... ok
+test harness::claude::tests::pins_supported_pairs_and_keeps_prompt_on_stdin ... ok
+test harness::cursor::tests::requires_one_successful_result ... ok
+test supervisor::tests::read_failure_is_not_output_truncation ... ok
+test harness::cursor::tests::bundled_node_requires_the_cursor_package ... ok
+test store::tests::legacy_jobs_survive_upgrade_without_inventing_ownership ... ok
+test store::tests::injected_trigger_cannot_redirect_a_verified_update ... ok
+test store::tests::copied_database_is_bound_to_its_original_location ... ok
+test store::tests::changed_notice_cannot_authorize_cleanup_or_be_resealed ... ok
+test store::tests::reused_pid_is_not_a_live_supervisor ... ok
+test store::tests::unknown_keeps_the_reservation_even_after_ack ... ok
+test store::tests::expired_claim_can_be_replaced_without_losing_blocker_evidence ... ok
+test store::tests::committed_cancel_and_ack_win_races ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests\admission.rs (target\release\deps\admission-8043a3df4f7e63a2.exe)
+A02 10 invalid inputs, 0 starts; exact OpenCode argv/cwd, Claude empty tools argument and literal stdin preserved
+A02 missing authorization and changed executable rejected before launch
+A12 live, foreign and unacknowledged removal rejected, acknowledged removal idempotent
+A03 16 receipts, 1 worker, changed and post-removal replays rejected
+A04 four workers overlapped, both caps enforced, cancellation freed one slot
+A04 write paths and Go serialized across threads, conflicts released after settlement
+A08 one approved retry consumed the original budget, generic errors and forks denied
+     Running tests\boundaries.rs (target\release\deps\boundaries-ad36cb594de0922d.exe)
+A05 post-stop complete=false blocked=false error=Some("event after completion")
+A05 wrong-role complete=false blocked=false error=Some("unexpected response role")
+create-error -> unknown in 7 ms, worker entered=false
+resume-error -> unknown in 19 ms, worker entered=false
+after-resume -> unknown in 19 ms, worker entered=false
+unconfirmed -> unknown in 42 ms, worker entered=true
+cancel-before-resume -> cancelled in 26 ms, worker entered=false
+while-suspended -> timed-out in 472 ms, worker entered=false
+forward -> timed-out in 25 ms, worker entered=false
+backward -> timed-out in 309 ms, worker entered=true
+late -> timed-out in 675 ms, worker entered=true
+     Running tests\crash.rs (target\release\deps\crash-f2124d2ebc6ee816.exe)
+attempt conflict or unavailable
+PASS supervisor crash, tree containment, thread isolation, recovery and cleanup refusal for live, unknown and uncertain jobs
+     Running tests\faults.rs (target\release\deps\faults-04f002f8e3c41254.exe)
+Tree exit observed 5 ms after deadline while queue still hung
+PASS image, launch and commit faults, journal tampering, exclusive claims, guarded cleanup, provider failure and deadline under load
+     Running tests\flows.rs (target\release\deps\flows-5f70a4323296dc4f.exe)
+PASS relocated binary, JSON, argv, stdin, callback isolation, dedup, ack, bad evidence, timeout, submit/cancel and tree cleanup
+     Running tests\signals.rs (target\release\deps\signals-760a6815a09a1ea1.exe)
+PASS 24 synthetic stream, blocker, output cap and queue scenarios

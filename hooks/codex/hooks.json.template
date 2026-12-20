@@ -21,15 +21,6 @@
           }
         ],
         "matcher": "^startup$"
-      },
-      {
-        "hooks": [
-          {
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"<CODEX_HOME>\\herdr-agent-state.ps1\" session",
-            "timeout": 10,
-            "type": "command"
-          }
-        ]
       }
     ],
     "UserPromptSubmit": [

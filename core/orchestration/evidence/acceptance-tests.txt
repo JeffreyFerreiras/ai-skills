@@ -1,0 +1,64 @@
+    Finished `release` profile [optimized] target(s) in 2.88s
+     Running unittests src\main.rs (target\release\deps\orchestrator-f8bb0445194badda.exe)
+
+running 11 tests
+test harness::claude::tests::announces_blocker_before_completion_and_uses_final_text_once ... ok
+test harness::cursor::tests::requires_one_successful_result ... ok
+test harness::claude::tests::pins_supported_pairs_and_keeps_prompt_on_stdin ... ok
+test harness::claude::tests::rejects_errors_refusals_incomplete_or_conflicting_results ... ok
+test harness::claude::tests::rejects_unapproved_model_or_tool_even_before_a_success ... ok
+test harness::claude::tests::requires_matching_initialization_without_tools ... ok
+test harness::cursor::tests::bundled_node_requires_the_cursor_package ... ok
+test store::tests::unknown_keeps_the_reservation_even_after_ack ... ok
+test store::tests::reused_pid_is_not_a_live_supervisor ... ok
+test store::tests::legacy_jobs_survive_upgrade_without_inventing_ownership ... ok
+test store::tests::committed_cancel_and_ack_win_races ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests\admission.rs (target\release\deps\admission-0f4ded69dbe4d013.exe)
+A02 effort rejected: invalid request
+A02 program rejected: invalid request
+A02 deadline_ms rejected: expired or invalid deadline
+A02 workspace rejected: unknown field `workspace`, expected one of `job`, `harness`, `program`, `model`, `effort`, `deadline_ms`, `prompt`, `notify` at line 1 column 272
+A02 protocol rejected: unknown field `protocol`, expected one of `job`, `harness`, `program`, `model`, `effort`, `deadline_ms`, `prompt`, `notify` at line 1 column 271
+A02 permissions rejected: unknown field `permissions`, expected one of `job`, `harness`, `program`, `model`, `effort`, `deadline_ms`, `prompt`, `notify` at line 1 column 143
+A02 billing rejected: unknown field `billing`, expected one of `job`, `harness`, `program`, `model`, `effort`, `deadline_ms`, `prompt`, `notify` at line 1 column 10
+A02 thread rejected: unknown field `thread`, expected one of `job`, `harness`, `program`, `model`, `effort`, `deadline_ms`, `prompt`, `notify` at line 1 column 269
+A02 9 invalid inputs, 0 starts; exact OpenCode argv/cwd, Claude empty tools argument and literal stdin preserved
+A02 FAIL no typed admission contract; altered fixture, different valid host thread, no billing/permissions/workspace proof: starts=1
+A03 16 submissions, 1 successful, 1 worker; recovered via receive; identical replay success=false, changed rejected, same stderr=true
+A03 FAIL identical callers did not all recover a receipt or reservation
+A12 FAIL acknowledged remove 1: unsupported operation
+A12 FAIL acknowledged remove 2: unsupported operation
+A03/A12 PENDING post-purge replay, tamper, redirect and residual process checks
+A04 4 independent workers overlapped, 1 cancelled, 7 finished; foreign pending/receive/cancel/ack denied or empty
+A04 FAIL no cap or write-claim contract; shared writers overlapped=true, mock included Go overlapped=true
+     Running tests\boundaries.rs (target\release\deps\boundaries-c0f893dc9ccff8a9.exe)
+A05 post-stop complete=true blocked=false error=None
+A05 wrong-role complete=true blocked=true error=None
+supervision: create
+create-error -> unknown in 7 ms, worker entered=false
+supervision: resume
+resume-error -> unknown in 25 ms, worker entered=false
+supervision: after resume
+after-resume -> unknown in 25 ms, worker entered=false
+supervision: lost proof
+unconfirmed -> unknown in 63 ms, worker entered=true
+post-settlement cancel accepted=false
+cancel-before-resume -> cancelled in 32 ms, worker entered=false
+while-suspended -> timed-out in 475 ms, worker entered=false
+forward -> timed-out in 21 ms, worker entered=false
+backward -> timed-out in 319 ms, worker entered=true
+late -> timed-out in 673 ms, worker entered=true
+     Running tests\crash.rs (target\release\deps\crash-cbe0e720bebfb059.exe)
+reservation failed or duplicate job; inspect the original job
+PASS supervisor crash, tree containment, thread isolation and uncertain send recovery
+     Running tests\faults.rs (target\release\deps\faults-ebb0139f6cf6dd61.exe)
+Tampered state exposed as success: true, also after owner substitution: true
+Tree exit observed 16 ms after deadline while queue still hung
+PASS launch and commit failures, corrupt journal, concurrent reads, provider failure and deadline under load
+     Running tests\flows.rs (target\release\deps\flows-c8d137c84b3232fd.exe)
+PASS relocated binary, JSON, argv, stdin, callback isolation, dedup, ack, bad evidence, timeout, submit/cancel and tree cleanup
+     Running tests\signals.rs (target\release\deps\signals-bb58005eef20ef17.exe)
+PASS 16 synthetic stream, blocker, output cap and queue scenarios

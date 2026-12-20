@@ -1,0 +1,6 @@
+{"backend":"rust","before_exit":false,"case":"done","decision_ms":8,"launch_ms":47,"live":true,"receipt_ms":35,"reply":"BOXES-12","trial":1,"work_ms":6169}
+{"backend":"herdr","before_exit":false,"case":"blocked","decision_ms":57,"launch_ms":1206,"live":true,"receipt_ms":358,"reply":"BLOCKED: Box capacity is missing — what is the maximum number of items per box?","trial":2,"work_ms":3506}
+{"backend":"rust","before_exit":true,"case":"hold","decision_ms":1,"launch_ms":45,"live":true,"receipt_ms":28,"reply":"BLOCKED: What is the box capacity (items per box) needed to pack 146 items into whole boxes?","trial":3,"work_ms":3959}
+{"backend":"herdr","before_exit":false,"case":"done","decision_ms":57,"launch_ms":1178,"live":true,"receipt_ms":365,"reply":"BOXES-12","trial":4,"work_ms":5205}
+{"backend":"rust","before_exit":false,"case":"blocked","decision_ms":0,"launch_ms":45,"live":true,"receipt_ms":29,"reply":"BLOCKED: Box capacity is missing — how many items fit per box?","trial":5,"work_ms":5131}
+{"backend":"herdr","before_exit":true,"case":"hold","decision_ms":457,"launch_ms":1153,"live":true,"receipt_ms":757,"reply":"BLOCKED: What is the box capacity (items per box) needed to pack 149 items?","trial":6,"work_ms":3737}

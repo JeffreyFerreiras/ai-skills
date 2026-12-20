@@ -1,0 +1,80 @@
+    Finished `release` profile [optimized] target(s) in 6.34s
+     Running unittests src\main.rs (target\release\deps\orchestrator-9215d43cfa76fd1b.exe)
+
+running 36 tests
+test dialog::claude::tests::interrupt_receipt_alone_cannot_release_the_correction ... ok
+test harness::claude::tests::pins_supported_pairs_and_keeps_prompt_on_stdin ... ok
+test dialog::claude::tests::reject_mismatched_results_and_tool_requests ... ok
+test harness::claude::tests::announces_blocker_before_completion_and_uses_final_text_once ... ok
+test dialog::transport::tests::reject_redirects_truncation_and_ambiguous_framing ... ok
+test dialog::cursor::tests::require_replay_and_explicit_model ... ok
+test dialog::codex::tests::resume_disables_configured_servers_without_echoing_credentials ... ok
+test dialog::codex::tests::steer_needs_turn_ack_and_exact_user_echo_before_replacing_old_stream ... ok
+test dialog::codex::tests::stale_steering_ack_after_completion_preserves_original_answer ... ok
+test dialog::claude::tests::completed_turn_wins_either_order_of_interrupt_race ... ok
+test dialog::claude::tests::no_preview_from_private_or_mislabelled_blocks ... ok
+test dialog::transport::tests::only_accept_the_announced_loopback_port ... ok
+test dialog::cursor::tests::completion_wins_cancel_race ... ok
+test dialog::cursor::tests::cancel_then_replace_only_on_correlated_confirmation ... ok
+test harness::opencode::tests::session_and_assistant_message_must_stay_bound ... ok
+test harness::claude::tests::rejects_unapproved_model_or_tool_even_before_a_success ... ok
+test harness::claude::tests::requires_matching_initialization_without_tools ... ok
+test dialog::cursor::tests::fail_closed_on_invalid_or_dangerous_messages ... ok
+test harness::cursor::tests::requires_one_successful_result ... ok
+test harness::claude::tests::rejects_errors_refusals_incomplete_or_conflicting_results ... ok
+test supervisor::tests::read_failure_is_not_output_truncation ... ok
+test harness::cursor::tests::bundled_node_requires_the_cursor_package ... ok
+test store::tests::legacy_jobs_survive_upgrade_without_inventing_ownership ... ok
+test store::tests::injected_trigger_cannot_redirect_a_verified_update ... ok
+test store::tests::copied_database_is_bound_to_its_original_location ... ok
+test store::tests::changed_notice_cannot_authorize_cleanup_or_be_resealed ... ok
+test store::tests::unknown_keeps_the_reservation_even_after_ack ... ok
+test store::tests::reused_pid_is_not_a_live_supervisor ... ok
+test store::dialog_store::tests::signed_v2_jobs_survive_migration_without_authorizing_commands ... ok
+test store::tests::expired_claim_can_be_replaced_without_losing_blocker_evidence ... ok
+test store::tests::committed_cancel_and_ack_win_races ... ok
+test store::dialog_store::tests::recovery_preserves_uncertain_delivery_and_rejects_unsent_commands ... ok
+test store::dialog_store::tests::restore_requires_the_exact_protected_image ... ok
+test store::dialog_store::tests::live_blocker_accepts_follow_up_and_rejected_steer_does_not_spend_session ... ok
+test store::dialog_store::tests::continuation_claim_is_scoped_and_cannot_fork ... ok
+test store::dialog_store::tests::fifo_replay_and_ack_do_not_replace_reply_snapshots ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests\admission.rs (target\release\deps\admission-0a8e3a9660b0c3d5.exe)
+A02 10 invalid inputs, 0 starts; exact OpenCode argv/cwd, Claude empty tools argument and literal stdin preserved
+A02 missing authorization and changed executable rejected before launch
+A12 live, foreign and unacknowledged removal rejected, acknowledged removal idempotent
+A03 16 receipts, 1 worker, changed and post-removal replays rejected
+A04 four workers overlapped, both caps enforced, cancellation freed one slot
+A04 write paths and Go serialized across threads, conflicts released after settlement
+A08 one approved retry consumed the original budget, generic errors and forks denied
+PASS authorized class limits and mismatched grants
+     Running tests\boundaries.rs (target\release\deps\boundaries-1edbcbde9f962029.exe)
+A05 post-stop complete=false blocked=false error=Some("event after completion")
+A05 wrong-role complete=false blocked=false error=Some("unexpected response role")
+create-error -> unknown in 7 ms, worker entered=false
+resume-error -> unknown in 20 ms, worker entered=false
+after-resume -> unknown in 18 ms, worker entered=false
+unconfirmed -> unknown in 41 ms, worker entered=true
+cancel-before-resume -> cancelled in 27 ms, worker entered=false
+while-suspended -> timed-out in 467 ms, worker entered=false
+forward -> timed-out in 19 ms, worker entered=false
+backward -> timed-out in 306 ms, worker entered=true
+late -> timed-out in 672 ms, worker entered=true
+     Running tests\crash.rs (target\release\deps\crash-6dee27f3004b3846.exe)
+attempt conflict or unavailable
+PASS supervisor crash, tree containment, thread isolation, recovery and cleanup refusal for live, unknown and uncertain jobs
+     Running tests\dialog.rs (target\release\deps\dialog-edeee9dc87b791cc.exe)
+PASS synthetic OpenCode dialog, steer, queue, continuation, approval, ack, cancellation and stalled deadline
+     Running tests\faults.rs (target\release\deps\faults-b6484324a604e33e.exe)
+Tree exit observed 5 ms after deadline while queue still hung
+PASS image, launch and commit faults, journal tampering, exclusive claims, guarded cleanup, provider failure and deadline under load
+     Running tests\flows.rs (target\release\deps\flows-548c0fc5c8e72920.exe)
+PASS relocated binary, JSON, argv, stdin, callback isolation, dedup, ack, bad evidence, timeout, submit/cancel and tree cleanup
+     Running tests\signals.rs (target\release\deps\signals-da54eb381cd8fcba.exe)
+PASS 24 synthetic stream, blocker, output cap and queue scenarios
+     Running tests\wires.rs (target\release\deps\wires-4ffaf70b166753a3.exe)
+PASS synthetic codex streaming, steering, queued follow-up, continuation and acknowledgment
+PASS synthetic claude streaming, steering, queued follow-up, continuation and acknowledgment
+PASS synthetic cursor streaming, steering, queued follow-up, continuation and acknowledgment

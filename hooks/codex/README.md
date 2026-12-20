@@ -8,9 +8,8 @@ under the profile's `vault-review-queue` directory.
 
 In a copy of `hooks.json.template`, replace `<CODEX_HOME>` with the absolute
 profile directory and `<VAULT_PYTHON>` with the vault virtual environment's
-Python executable. Escape backslashes as `\\` in JSON. Herdr's Codex
-integration supplies `herdr-agent-state.ps1` in the profile root. Omit
-that SessionStart entry if Herdr is absent.
+Python executable. Escape backslashes as `\\` in JSON. Agent orchestration
+requires no additional startup hook.
 
 Merge the event arrays into the profile's `hooks.json`, keeping existing
 entries and avoiding duplicates. Enable hooks in Codex and review the

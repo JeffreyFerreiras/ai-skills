@@ -1,0 +1,65 @@
+[package]
+name = "orchestrator"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+default-run = "orchestrator"
+
+[dependencies]
+sha2 = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.34", features = ["bundled", "hooks"] }
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Cryptography",
+    "Win32_System_Memory",
+    "Win32_Storage_FileSystem",
+    "Win32_System_JobObjects",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Performance",
+    "Win32_System_Threading"
+] }
+
+tempfile = "3"
+
+[[test]]
+name = "flows"
+harness = false
+
+[[test]]
+name = "crash"
+harness = false
+
+[[test]]
+name = "admission"
+harness = false
+
+[[test]]
+name = "signals"
+harness = false
+
+[[test]]
+name = "faults"
+harness = false
+
+[[test]]
+name = "boundaries"
+harness = false
+
+[[test]]
+name = "dialog"
+harness = false
+
+[[test]]
+name = "wires"
+harness = false
+
+[profile.release]
+strip = true
+
+[[example]]
+name = "benchmark"
+path = "examples/benchmark.rs"

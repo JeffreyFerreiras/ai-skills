@@ -1,0 +1,6 @@
+{"backend":"rust","before_exit":false,"case":"done","decision_ms":8,"launch_ms":53,"live":true,"receipt_ms":36,"trial":1,"work_ms":4835}
+{"backend":"herdr","before_exit":false,"case":"blocked","decision_ms":59,"launch_ms":1297,"live":true,"receipt_ms":402,"trial":2,"work_ms":3847}
+{"backend":"rust","before_exit":true,"case":"hold","decision_ms":0,"launch_ms":48,"live":true,"receipt_ms":30,"trial":3,"work_ms":4379}
+{"backend":"herdr","before_exit":false,"case":"done","decision_ms":45,"launch_ms":1307,"live":true,"receipt_ms":377,"trial":4,"work_ms":4166}
+{"backend":"rust","before_exit":false,"case":"blocked","decision_ms":0,"launch_ms":48,"live":true,"receipt_ms":30,"trial":5,"work_ms":4093}
+{"backend":"herdr","before_exit":true,"case":"hold","decision_ms":1488,"launch_ms":1239,"live":true,"receipt_ms":1845,"trial":6,"work_ms":6837}
