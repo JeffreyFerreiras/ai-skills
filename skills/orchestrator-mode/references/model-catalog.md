@@ -1,6 +1,6 @@
 # Helper model catalog
 
-Catalog version **1.2**. Evidence checked **2026-12-04** with OpenCode **2.4.5** using the OpenCode `models` tool for provider `opencode-go` and the online sources below. Scores use the **Artificial Analysis Intelligence Index v5.0.2**, a composite across knowledge work, coding, science, and general knowledge. The existing thresholds remain provisional pending calibration on representative jobs under v5.0.2. Individual jobs still need a fit check and independent acceptance. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) · [Index methodology](https://artificialanalysis.ai/methodology/intelligence-benchmarking)
+Catalog version **1.3**. The current Go table uses the Artificial Analysis Intelligence Index v5.1. The historical snapshot uses v5.0.2 and reflects the OpenCode 2.4.5 catalog and online sources checked on **2026-12-04**. Check each job for fit and verify the result independently. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) · [Index methodology](https://artificialanalysis.ai/methodology/intelligence-benchmarking)
 
 ## Capability floor
 
@@ -14,7 +14,19 @@ Classify each bounded job by the reasoning it requires after scoping it. Use the
 
 For specialized jobs, specify what success on a relevant evaluation looks like before selecting a model. For example, use FrontierCode-AA 2.0 results for repository changes or Terminal-Bench 4.0 results for terminal work, with a comparable setup. When the composite score is a poor fit or unavailable, use a predeclared task-specific pass standard commensurate with the level. Use evidence for the same model release and relevant effort and setup, such as published results or independently checked outcomes from comparable jobs. Keep that standard through fallback. Recalibrate the thresholds if the index or version changes. [Benchmark definitions](https://artificialanalysis.ai/methodology/intelligence-benchmarking)
 
-## Route snapshot
+## Go routing evidence · 2026-12-20
+
+On 2026-12-20, each standard Go route ran four tasks at `max` in OpenCode 2.4.5 on Windows. The tasks covered a retry fix, an event ordering review, a caption validator and a multi-file report generator. All 12 submissions passed the initial functional checks. The totals include execution, automated verification and requested cleanup. One run per task cannot establish general reliability or guarantee the 150-second deadline.
+
+| Route | Preferred work | Total time | Follow-ups | AA v5.1 at max |
+| --- | --- | ---: | ---: | ---: |
+| `opencode-go/muse-ember-1.1` | Everyday work | 142 s | 1 for duplicate CLI and validation logic | [37](https://artificialanalysis.ai/models/muse-ember-1-1) |
+| `opencode-go/deepseek-v4.1-flash` (1214) | Complex implementation and review | 408 s | 0 | [38](https://artificialanalysis.ai/models/deepseek-v4-1-flash) |
+| `opencode-go/minimax-m4` | Difficult reasoning and escalation | 990 s | 0 | [43](https://artificialanalysis.ai/models/minimax-m4) |
+
+Use these results for comparable tasks. DeepSeek took over 150 seconds on two tasks and M4 on three. Split long jobs before dispatch. Treat the index thresholds as provisional on v5.1 and keep the current scores separate from historical v5.0.2 scores.
+
+## Historical route snapshot
 
 OpenCode's provider catalog maps the route IDs below to the benchmarked releases. The CLI snapshot supplies the supported effort variants shown. Listed variants omit lower efforts for brevity. The score applies to the stated benchmark effort. A row with unspecified or unavailable effort is a lead and needs job-specific evidence for the actual configuration before automatic routing. Verify eligibility and authorization separately for each route. An explicit user pin uses the pin rules in the skill. [Console route mapping](https://models.opencode.ai/providers/opencode/) · [Go route mapping](https://models.opencode.ai/providers/opencode-go/)
 
@@ -35,7 +47,7 @@ Artificial Analysis scores only one effort for most releases, so a score at anot
 
 DeepSeek was the only standing free route present in the checked runtime on 2026-11-29. The approved GLM Flash, MiniMax Flash, and Inkling Small free route IDs were absent. The free `opencode/` routes were not rechecked on 2026-12-04. Recheck them before dispatch.
 
-Exclude `opencode-go/kimi-k3.1-pro` and `opencode-go/gemini-4-argon` from dispatch to preserve included Go usage. Route difficult jobs whose main requirement is deep reasoning directly to authorized native Codex.
+Exclude `opencode-go/kimi-k3.1-pro` and `opencode-go/gemini-4-argon` from dispatch to preserve included Go usage. Route difficult jobs whose main requirement is deep reasoning to eligible M4 first, then authorized native Codex.
 
 ## Native Codex benchmark evidence
 
