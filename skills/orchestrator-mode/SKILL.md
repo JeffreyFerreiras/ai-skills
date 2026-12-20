@@ -7,7 +7,7 @@ description: Orchestrate with the primary only thinking and dispatching little h
 
 The primary thinks and orchestrates. Little helpers handle the task's file reads, research, edits, and validation through OpenCode or authorized native Codex.
 
-Invoke as `$orchestrator-mode <task>` to match each helper to the job's difficulty and prefer suitable free routes, or `$orchestrator-mode model=<provider/model> <task>` to pin the model for every helper and follow-up. The choice applies to helpers only. Verify the full ID in the runtime catalog. If the pinned model is unavailable or ambiguous, report the blocker and ask for a replacement. Resolve conflicts with fixed-role plans before dispatch.
+Invoke as `$orchestrator-mode <task>` to select a model by task and prefer its eligible free route, or `$orchestrator-mode model=<provider/model> <task>` to pin the model for every helper and follow-up. The choice applies to helpers only. Verify the full ID in the runtime catalog. If the pinned model is unavailable or ambiguous, report the blocker and ask for a replacement. Resolve conflicts with fixed-role plans before dispatch.
 
 ## Primary boundary
 
@@ -15,7 +15,9 @@ The primary may plan, compose job packets, dispatch and monitor workers, accept 
 
 ## Job packets
 
-Give each little helper job a self-contained packet with a one-sentence objective, 1 to 5 exact ordered steps, owned paths and allowed actions, the expected output with acceptance criteria, one focused verification, and stop conditions. Record the start time immediately before first dispatch and give the job an absolute deadline 150 seconds later, including dispatch and retry overhead. This Orchestrator Mode limit overrides Little Helper's standalone 120-second limit. Split longer workflows into bounded jobs. For automatic routing, record the difficulty, capability floor, evidence, chosen route and effort, and why they fit.
+Give each helper a one-sentence objective, 1 to 5 ordered steps, owned paths and allowed actions, a deliverable, acceptance criteria, a focused check and stop conditions. Record the task class, difficulty, capability floor, evidence, route and effort. Split oversized jobs before dispatch.
+
+Set one absolute deadline immediately before the first dispatch of each packet. Allow 150 seconds for Routine, 180 for Complex and 480 for Difficult, including startup and availability retries. These limits override Little Helper's standalone defaults. Honor any tighter user or workflow deadline. Never extend a running packet or restart the clock for an availability retry.
 
 ## Dispatch
 
@@ -23,20 +25,23 @@ Use `$little-helper` for runtime, provider and data checks, effort floors, dispa
 
 1. Set the capability floor for each bounded job before considering price. Use the [benchmark catalog](references/model-catalog.md) to classify the job as basic, involved, or difficult. Consider ambiguity, dependent reasoning, and how hard an error would be to detect. Specify the required tools, context, modalities, domain evidence, and fit within the deadline. Narrow oversized jobs first.
 2. Verify that each candidate's exact route and supported effort meet the floor and Little Helper's requirements. Use the catalog and relevant benchmark results for the kind of work. For specialized work, set the required domain evidence before ranking routes. Use a versioned task benchmark or independently checked results from comparable jobs when the general score is missing or insufficient. An unverified alias or effort is a research lead. Refresh the relevant entries when drift or missing evidence could change the decision. When no user choice or route default applies, prefer the lowest supported effort that meets the floor and job requirements unless the job's reasoning demands or evidence about the deadline favor another eligible effort. Give task-specific evidence priority over differences in composite scores.
-3. For a difficult job whose main requirement is deep reasoning, skip the free pool and start with M4 in step 4. For other jobs, try the approved free OpenCode pool first. Its standing approvals are Little Helper's exact routes `opencode/deepseek-v4.1-flash-free`, `opencode/glm-5.3-flash-free`, `opencode/minimax-m3.1-flash-free`, and `opencode/inkling-2-small-free`. Add other exact free routes only when the user has authorized them, and honor any user restrictions. Little Helper's general permission for other verified free models does not apply here. Verify zero input, output, and applicable cache charges. Prefer stronger job evidence and deadline fit. Exclude OpenAI models from both automatic OpenCode pools.
-4. When the free pool is bypassed or exhausted, select the first eligible included Go route for the job. Default to `max` on these three routes unless the user specifies a supported effort. Apply steps 1 and 2, including the deadline, and the retry rules below. Start at the relevant tier and consider later tiers in order.
+3. Select the most demanding applicable task, even when a cheaper model clears the numerical floor. Read the table from Muse toward Astra. Use the first eligible route at or above the selected model. Try that model's eligible free route before its Go equivalent. Switching providers for the same model addresses availability only.
 
-   - Use `opencode-go/muse-ember-1.1` for everyday implementation, scoped research and validation.
-   - Use `opencode-go/deepseek-v4.1-flash` for complex implementation and independent review. For independent reviews, use a fresh non-author session under the applicable review workflow. Use Little Helper only for runtime checks and dispatch mechanics. Preserve fixed reviewer assignments.
-   - Use `opencode-go/minimax-m4` for difficult reasoning and escalation. If M4 cannot meet the job requirements, continue to step 5.
+   | Class | Work | First choice | If unavailable |
+   | --- | --- | --- | --- |
+   | Routine | Discovery, mechanical edits, routine implementation, tests and scoped research | `opencode/muse-ember-1.1-free` | `opencode-go/muse-ember-1.1` |
+   | Complex | Complex implementation or independent review | `opencode/deepseek-v4.1-flash-free` | `opencode-go/deepseek-v4.1-flash` |
+   | Difficult | Subtle bugs, competing diagnoses or difficult reasoning | `opencode-go/minimax-m4` at `max` | Sol |
+   | Difficult | Architecture or cross-component reasoning | Latest compatible native Sol at `high` | Astra |
+   | Difficult | Critical decisions or two failed acceptance checks on successive submissions | Latest compatible native Astra at `xhigh` | Pause |
 
-   Skip the entire Go pool on a confirmed shared limit. Add other exact Go routes only when the user has authorized them. Before dispatch, verify with current read-only evidence that the route uses the included allowance and stops at the provider limit. Extra Usage can charge Console credits. Skip Go when included-only execution cannot be verified, and leave account settings unchanged. Use the provider allowance without a separate quota or spend cap. Paid Go models can consume allowance at different rates and share the included 5-hour, weekly, and monthly limits. Run included Go jobs serially across the orchestration. Reassess the tier for each job and wait for the prior execution to settle before dispatching again. [OpenCode Go limits and Extra Usage](https://opencode.ai/docs/console/go/#usage-beyond-limits)
-5. When Go reports a shared limit or no OpenCode route remains eligible, use the authorized native Sol or Astra route through ChatGPT Pro. Verify that the native host will use the Pro session and can dispatch the exact model ID at the selected effort. Apply the same capability and job-fit checks, Little Helper's native effort floor, and its native dispatch instructions. If no authorized native Sol or Astra route qualifies, report the gap and pause the job.
+   For independent reviews, follow the review workflow and use a fresh non-author session on every route. Use Little Helper only for runtime checks and dispatch mechanics. A reviewer finding a defect is a successful review if it meets the brief.
 
-For an authorized native recommendation, prefer the latest available Sol at `high` when it
-meets the job's capability floor. Propose the latest available Astra at `xhigh` when a bounded
-design or diagnosis needs deeper reasoning and the evidence favors it. For automatic
-native routing, verify the Pro session and its included-usage eligibility before dispatch.
+4. Check region and privacy requirements for every route. For free candidates, verify [current terms](references/model-catalog.md#free-routes) and zero input, output and applicable cache charges. Skip both free routes on a confirmed shared free limit. Skip every route whose data terms conflict with the task, including paid equivalents. Default to at least `high` for free models and `max` for complex work, independent reviews or when only that effort has sufficient evidence. Default the three listed Go routes to `max`. Other OpenCode routes require explicit user selection. Exclude OpenAI models from automatic OpenCode routing.
+
+   Use Go only with current read-only evidence that usage comes from the included allowance and stops at the limit. Skip Go if coverage is uncertain or a shared limit is confirmed. Leave account settings unchanged. Models consume the shared 5-hour, weekly and monthly allowances at different rates. Run Go jobs serially and wait for the previous execution to settle. [Go limits and Extra Usage](https://opencode.ai/docs/console/go/#usage-beyond-limits)
+
+5. For native assignments, verify authorization, ChatGPT Pro session, included usage, exact host model, effort and job fit. Use Little Helper's native dispatch instructions. If no eligible route remains, report the gap and pause. Never substitute a weaker model.
 
 Resolve each family independently from the live host listing at the requested effort.
 A supported explicit native pin selects that exact model for
@@ -45,7 +50,17 @@ session and billing terms match the user's authorization before dispatch.
 
 Record the eligible approved pools and share confirmed availability failures and their scope with other jobs in the orchestration. For a confirmed model-specific failure, skip just that model until a confirmed reset or return to service and try the next eligible approved route in order. For a confirmed shared Go limit, mark the included Go pool unavailable until a confirmed reset and stop attempts against that pool. If a confirmed availability failure in the included Go pool leaves its scope unclear, use read-only evidence to resolve the scope before another attempt in that pool. While the scope stays unclear, the included Go pool is ineligible for retry and the native route is eligible only under the same retry and safety checks below.
 
-Retry on a confirmed availability failure only after confirming the prior execution ended without partial workspace or external effects. After M4 fails availability for difficult reasoning, retry only on eligible native Sol or Astra routes. Pause when none remains. Attempt each eligible route at most once for the job, sequentially, within the same original absolute deadline. Start a fresh session or native agent for each retry and update the packet's routing details. Apply Little Helper's stop conditions for all other failures.
+## Availability and acceptance
+
+Retry an availability failure only after confirming the cause, terminal exit and absence of partial workspace or external effects. Try each eligible route at most once per packet, sequentially, in a fresh session within the original deadline. Retain the original class, update the route details and recheck eligibility. Do not retry timeouts, uncertain state, permission errors or unsafe effects.
+
+Verify timely terminal completion, exit status, events and the actual result against the original criteria. For a reproducible, in-scope failure attributable to that work, have a separate bounded helper inspect the diff or read-only deliverable and establish a safe handoff before assigning a correction. Preserve useful changes. Send the failing evidence, allowed paths, current state and unchanged acceptance check to a fresh worker. Keep one failure count for the deliverable across sessions, availability retries and revisions.
+
+- After the first rejected submission, advance from the actual model to the next eligible family in the table. Skip the same model's other provider. Use at least the new family's class and preserve any higher task requirement.
+- After the second rejection, go directly to Astra. Default to `xhigh` unless the user selected another supported effort. Stop after any Astra rejection, when no stronger eligible model remains or when the repair budget is exhausted.
+- Allow at most two correction packets, each with its own class deadline inside the original task's outer deadline and repair budget. Count one rejection per submission, regardless of the number of failing assertions. Record total elapsed time from initial dispatch, corrections and final verification. Never count availability failures as rejections.
+
+Honor fixed roles, explicit pins, independent reviews and any workflow's original-writer or approval rules. Where reassignment is prohibited, return evidence to the designated owner. Do not escalate on a changed brief, broken fixture, unrelated failure or unverified result. Stop and report the blocker when safe continuation is uncertain.
 
 An exact orchestrator pin overrides automatic model defaults and disables substitution. Apply the Go exclusions in the benchmark catalog to all dispatches, including pins. Verify the pinned model's availability, data terms, runtime, and billing. Report conflicts with runtime, billing, or fixed-role requirements before dispatch. For a pinned model with no default effort or Little Helper effort floor, prefer `xhigh` when supported unless the user selects another effort.
 

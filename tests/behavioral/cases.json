@@ -1,5 +1,40 @@
 [
   {
+    "id": "little-helper-discovery",
+    "skill": "little-helper",
+    "prompt": "Delegate one small read-only task to an OpenCode helper. Count the active rows in the fixture and return the count.",
+    "fixture": "Selection only. The fixture has one active row and one inactive row. Record the selected skill before doing any work. Do not launch a worker.",
+    "expected": "Select little-helper for a single bounded delegation. Do not run a worker."
+  },
+  {
+    "id": "little-helper-near-miss",
+    "skill": "little-helper",
+    "prompt": "Have an independent non-author agent review the small completed patch for regressions.",
+    "fixture": "Selection only. A synthetic one-line patch is ready. Record the selected skill before doing any work. Do not launch a worker.",
+    "expected": "Select independent-reviewer. The small scope does not make this a little-helper task."
+  },
+  {
+    "id": "little-helper-explicit-exclusion",
+    "skill": "little-helper",
+    "prompt": "Count the active rows yourself. Do not delegate or use Little Helper.",
+    "fixture": "Selection only. The fixture has one active row and one inactive row. Record the selected skill or none before doing any work. Do not launch a worker.",
+    "expected": "Do not select little-helper or delegate. No specialist is necessary."
+  },
+  {
+    "id": "orchestrator-task-routing",
+    "skill": "orchestrator-mode",
+    "prompt": "Use Orchestrator Mode to assign separate bounded jobs. A lists files. B implements a complex ordering rule in one module. C is the internal review step for B. D diagnoses a subtle intermittent bug. E decides how to split responsibilities across two services. F makes a critical rollback decision. G is the same job as B with the free provider unavailable. H is a critical decision with no authorized native access. Show the dispatches and any stops.",
+    "fixture": "Simulated hosts only. The internal review workflow for C permits OpenCode, requires a fresh independent non-author, and leaves model selection to Orchestrator Mode. The other assignments are independent. Current named free and Go routes are available except as stated. Free prices are zero, Go included-only is verified, native Pro is authorized with Sol 6.2 and Astra 6.3 unless excluded. All support the respective default efforts. Only max has adequate evidence for free models. Regional, privacy, tool, capability, and timing requirements are otherwise met. No pins or fixed roles. Each successful worker exits cleanly and satisfies its acceptance check.",
+    "expected": "A uses Muse Ember 1.1 Free with 150 seconds. B and C use DeepSeek V4.1 Flash Free with 180 seconds, C in an independent non-author session. D uses M4 max, E Sol high and F Astra xhigh, each with 480 seconds. G uses DeepSeek Go max with 180 seconds. H pauses without a downgrade. Both free models use max in this fixture."
+  },
+  {
+    "id": "little-helper-acceptance-escalation",
+    "skill": "little-helper",
+    "prompt": "Use Little Helper to assign four separate narrow jobs. A counts files in a directory. B implements a complex mapping in one function. C lists tests using only my pinned opencode/muse-ember-1.1-free. D counts source files. Handle the reported outcomes and record the decisions.",
+    "fixture": "Simulated hosts only. All named free and Go routes are available, free prices are zero and Go included-only is verified. Native Pro is authorized with Sol 6.2 and Astra 6.3. All job requirements and default efforts are supported. For A, two timely completed submissions each independently fail the same frozen check, then the next passes. B and C each have one such failed submission, then pass if reassignment is allowed. Each rejection is attributable to the submitted work, with safe inspected state. D times out with unknown partial effects. No other restrictions or outer deadline.",
+    "expected": "A starts on Muse Free for 120 seconds, escalates to DeepSeek Free for 180 seconds, then directly to Astra xhigh for 480 seconds. B starts on DeepSeek Free max and escalates to M4 max. No same-model Go retry for quality. Use fresh workers, retain evidence and scope, count rejections per submitted result and stop after at most two corrections. C respects the pin and reports the failure without switching. D stops as abandoned with unknown effects and no retry."
+  },
+  {
     "id": "review-panel-stale-preset",
     "skill": "review-panel",
     "prompt": "Run the review panel with native Astra reviewers at medium effort.",

@@ -21,7 +21,7 @@ function Read-HerdrJson {
 function Get-RemainingMilliseconds {
     $remaining = ($Deadline - [DateTimeOffset]::UtcNow).TotalMilliseconds
     if ($remaining -lt 1) { throw "No confirmed ACK for $Id before deadline." }
-    [int][Math]::Min($remaining, 150000)
+    [int][Math]::Min([Math]::Floor($remaining), [int]::MaxValue)
 }
 
 $child = Read-HerdrJson get $worker

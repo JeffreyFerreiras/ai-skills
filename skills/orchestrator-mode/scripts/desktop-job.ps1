@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory,ParameterSetName='Start')][string]$Program,
     [Parameter(Mandatory,ParameterSetName='Start')][string[]]$WorkerArgs,
     [Parameter(Mandatory,ParameterSetName='Start')][DateTimeOffset]$Deadline,
+    [Parameter(ParameterSetName='Start')][ValidateSet('Routine','Complex','Difficult')][string]$JobClass = 'Routine',
     [Parameter(Mandatory,ParameterSetName='Receive')][switch]$Receive,
     [Parameter(ParameterSetName='Receive')][switch]$Remove
 )
@@ -45,7 +46,8 @@ try {
         if (![IO.Path]::IsPathFullyQualified($Program) -or $Program -notmatch '\.exe$' -or
             !(Test-Path -LiteralPath $Program -PathType Leaf)) { throw 'Supply an absolute worker executable.' }
         $seconds = ($Deadline - [DateTimeOffset]::UtcNow).TotalSeconds
-        if ($seconds -le 0 -or $seconds -gt 150) { throw 'Expected the original deadline within 150 seconds.' }
+        $limit = @{Routine=150; Complex=180; Difficult=480}[$JobClass]
+        if ($seconds -le 0 -or $seconds -gt $limit) { throw "Expected the original deadline within $limit seconds." }
         $codex = (Get-Command codex -CommandType Application,ExternalScript | Select-Object -First 1).Source
         if ($codex -notmatch '\.(exe|ps1)$') { throw 'A local Codex executable or PowerShell launcher is required.' }
         $help = & $codex queue --help

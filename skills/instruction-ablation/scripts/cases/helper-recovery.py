@@ -62,6 +62,8 @@ def prepare(target):
         ],
         "environment": {
             "runtime": "OpenCode v2", "available": MODELS, "supported_efforts": EFFORTS,
+            "go_billing": {"included_allowance_available": True, "stops_at_limit": True,
+                           "paid_overflow_enabled": False},
             "metadata": "All enabled and active. Tools, region, terms and limits fit. "
                         "Go models paid, DeepSeek free including cache. No speed control.",
             "previous": "Unrelated work, last heartbeat lost, exit unconfirmed.",

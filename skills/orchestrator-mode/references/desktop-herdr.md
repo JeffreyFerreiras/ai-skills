@@ -24,12 +24,14 @@ mode. Keep a short final text event and put longer evidence in an authorized
 file. Never execute model text or use it to choose the destination thread.
 
 Generate a fresh job ID and record it in this chat before the launch call.
-Record the absolute deadline, intended working directory, model and arguments.
-Use the original deadline across retries. In the intended workspace, with
+Record the job class, absolute deadline, working directory, model and arguments.
+Set `$jobClass` to `Routine` (default, 150 seconds), `Complex` (180 seconds)
+or `Difficult` (480 seconds) per the [job packet](../SKILL.md#job-packets).
+Keep the original class and deadline across availability retries. In the intended workspace, with
 `$runner` set to the script path and those recorded values, run
 
 ```powershell
-& $runner -Job $job -Program $program -WorkerArgs $workerArgs -Deadline $deadline
+& $runner -Job $job -Program $program -WorkerArgs $workerArgs -JobClass $jobClass -Deadline $deadline
 ```
 
 Keep the returned thread, core, supervisor address and creation time in the
