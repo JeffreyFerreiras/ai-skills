@@ -44,7 +44,7 @@ function Invoke-Fixture($packet, $operation) {
         model=$packet.model; effort=$packet.effort; harness=$packet.harness
         permissions='restricted'; billing='included'; concurrency=4; writes=@(); retry_of=$null; no_effects=$false
         job=$packet.job; deadline_ms=$packet.deadline_ms; prompt_sha256=[Convert]::ToHexString($promptHash).ToLowerInvariant()
-        codex_sha256=if ($packet.notify) { '0'*64 } else { $null }
+        codex_sha256=if ($packet.notify) { $fixtureHash } else { $null }
     } | ConvertTo-Json -Compress
     try { $packet | ConvertTo-Json -Compress | & $engine $operation 2>&1 }
     finally { Remove-Item Env:ORCHESTRATOR_AUTH }
@@ -122,8 +122,13 @@ exit 0
     Assert-True ((Test-Path old-start) -and (& $runner -Receive -Job $old.job).workerState -eq 'live') 'Old job not running'
     'hold' | Set-Content case -NoNewline
     $p=New-Packet
+    $p.notify=$true
+    $env:CODEX_THREAD_ID | Set-Content owner -NoNewline
+    $p.job | Set-Content job -NoNewline
+    $env:ORCHESTRATOR_CODEX=$fixture
     $receipt=Invoke-Fixture $p submit
     Assert-True ($LASTEXITCODE -eq 0) 'Submit failed'
+    Remove-Item Env:ORCHESTRATOR_CODEX
     "submit=$receipt"
     $until=(Get-Now)+6500
     do { $running=Invoke-Rust receive $p.job; if ($running.events.Count -gt 0) { break }; Start-Sleep -Milliseconds 75 } while ((Get-Now) -lt $until)
@@ -140,10 +145,11 @@ exit 0
     $until=(Get-Now)+8000
     do {
         $final=Invoke-Rust receive $p.job
-        if ($final.settled) {break}
+        if ($final.settled -and $final.events.Count -eq 1 -and $final.events[0].delivery -eq 'accepted') {break}
         Start-Sleep -Milliseconds 75
     } while ((Get-Now) -lt $until)
     Assert-True ($final.settled -and $final.code -eq 0) 'Unsettled Rust worker'
+    Assert-True ($final.events.Count -eq 1 -and $final.events[0].delivery -eq 'accepted') 'Notice not accepted'
     Test-Receipt $p.job 'blocked'
     $calls=@(Get-Content calls.jsonl | ConvertFrom-Json)
     $calls | ConvertTo-Json -Compress

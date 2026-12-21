@@ -1,9 +1,6 @@
-//! Claude Code print mode. Protocol: https://code.claude.com/docs/en/agent-sdk/typescript
 use super::*;
 
 pub fn launch(req: &Request) -> Result<Launch> {
-    // Unsupported levels silently downgrade. Use full IDs from the effort table:
-    // https://code.claude.com/docs/en/model-config#adjust-effort-level
     let xhigh = match req.model.as_str() {
         "claude-opus-4-6" | "claude-sonnet-4-6" => false,
         "claude-opus-4-7" | "claude-opus-4-8" | "claude-opus-5" | "claude-opus-5-5"
@@ -43,7 +40,6 @@ pub fn launch(req: &Request) -> Result<Launch> {
         .collect(),
         input: req.prompt.as_bytes().to_vec(),
         env: vec![
-            // This variable outranks --effort. Managed limits can still apply.
             ("CLAUDE_CODE_EFFORT_LEVEL".into(), req.effort.clone()),
             (
                 "CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK".into(),
@@ -67,7 +63,6 @@ pub fn event(e: &mut Evidence, v: &Value) {
             return;
         }
         e.session(&v["session_id"]);
-        // CLI init normally omits effort. Check any explicit override it reports.
         if let Some((model, effort)) = &e.expected
             && (v["model"] != model.as_str()
                 || v.get("effort").is_some_and(|x| x != effort.as_str()))
@@ -135,7 +130,6 @@ fn assistant(e: &mut Evidence, v: &Value) {
         e.error = Some("missing Claude content");
         return;
     };
-    // Surface blockers before the result, but never count assistant text as completion.
     for block in blocks {
         match (block["type"].as_str(), block["text"].as_str()) {
             (Some("text"), Some(text))
@@ -181,7 +175,6 @@ mod tests {
         assert!(launch(&req).is_err());
     }
 
-    // Synthetic stream-json fixtures, derived from SDKSystemMessage and SDKResultMessage.
     fn expected() -> Evidence {
         Evidence {
             expected: Some((MODEL.into(), "high".into())),

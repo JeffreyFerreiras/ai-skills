@@ -75,7 +75,7 @@ describe the intended boundaries. See the prototype guide for the current files.
 | Job rules | Identity, valid transitions, deadline and concurrency decisions, evidence completeness and notice eligibility. Pure Rust data and functions. |
 | Use cases | Submit, supervise, receive, acknowledge, cancel, reconcile and remove. Own the contracts for the clock, worker process, job store and notifier. |
 | Adapters | Windows process containment, OpenCode event decoding, local SQLite transactions and Codex queue invocation. Translate external formats before applying job rules. |
-| CLI | Validate versioned input, capture the Desktop context, resolve trusted executables, assemble adapters and return machine-readable receipts. |
+| CLI | Validate versioned input, capture the originating Codex context, resolve trusted executables, assemble adapters and return machine-readable receipts. |
 
 Dependencies point inward. A provider parser produces facts such as
 `NeedsInput` or `ProviderFailed`. Job rules never parse a terminal, query
@@ -87,7 +87,7 @@ network listener, Python wrapper or mandatory async runtime is proposed.
 ## Execution and ownership
 
 ```text
-Codex Desktop lead
+Codex lead in Desktop or Herdr
     │  approved job on stdin
     ▼
 orchestrator submit ── launch receipt ──────────────────────────► lead
@@ -103,11 +103,12 @@ local journal ◄──────── receive, verify, acknowledge, remove �
 
 1. **Reserve before launch.** The lead generates and records a job ID,
    attempt ID and absolute deadline before calling the engine. The CLI
-   requires a local Desktop origin and valid host thread ID. It derives
-   the destination from that context, never from the packet. Validate
-   protocol, executable identity, queue availability, workspace and skill
-   decisions. Atomically reserve the attempt and concurrency slots. Return
-   the existing receipt for an identical request. Reject changed inputs.
+   requires a valid host thread ID. Notifications also require a local
+   Desktop or Herdr origin. The CLI takes the destination from the host
+   environment. Validate protocol, executable identity, queue availability,
+   workspace and skill decisions. Atomically reserve the attempt and
+   concurrency slots. Return the existing receipt for an identical request.
+   Reject changed inputs.
 2. **Hand off once.** Start the same binary in a private supervisor mode.
    Transfer the validated packet over a one-use inherited pipe. The
    supervisor must verify the reservation and claim it exactly once.
@@ -172,7 +173,7 @@ and prohibit sensitive content on that route.
 |---|---|
 | Execution | `reserved → starting → running → settled`. A live job may move between running and blocked. Settled outcomes are completed, blocked-on-exit, failed, cancelled or timed out. Lost ownership or an ambiguous side effect produces unknown pending reconciliation. |
 | Evidence | Keep process exit, provider outcome and report completeness separate. Completion requires a timely exit 0, a matching successful final provider event and a complete final report. The lead still checks the scoped work. |
-| Deadline | Preserve the original UTC deadline, capped from first dispatch at 150, 180 or 480 seconds by the approved class, including contention and retries. Derive a monotonic remaining budget and enforce the earlier expiry. A clock rollback cannot extend it. Use a separate bounded cleanup and notification allowance, never extra model time. |
+| Deadline | Preserve the original UTC deadline, capped from first dispatch at 600 seconds (10 minutes) for every class, including contention and retries. Derive a monotonic remaining budget and enforce the earlier expiry. A clock rollback cannot extend it. Use a separate bounded cleanup and notification allowance, never extra model time. |
 | Admission | One transactional reservation per attempt. Serialize included Go work across the orchestration. Honor the lead's cap. Allow readers to overlap. Serialize overlapping writes and ambiguous ownership, including aliases of the same workspace. Unknown settlement retains the conflicting claim. |
 | Notification | A unique event key combines attempt, sequence and kind. Persist `pending → sending → accepted → acknowledged` independently of execution. Allow a verified acknowledgment to arrive before the queue process exits. Never downgrade it. A missing acknowledgment is not a failed job. |
 | Recovery | A known failure before submission stays pending for explicit recovery. A possible submission with no definitive receipt becomes uncertain. Never blindly resend or rerun. A stale supervisor claim triggers identity and liveness checks, not automatic takeover. |
@@ -194,13 +195,16 @@ can authorize a new, linked job. Never treat an acknowledgment as the
 answer, silently restart the first attempt or charge for a second call
 because delivery was slow.
 
-**Desktop delivery.** Resolve a trusted, compatible local Codex CLI during
+**Codex delivery.** Resolve a trusted, compatible local Codex CLI during
 preflight. Prefer a directly verified executable. A wrapper is eligible
 only if it preserves the same account, configuration and argument semantics
 and meets deployment policy. Run `codex queue --thread … --message … --resume`
 once per pending event with a fixed template, validated IDs and an enumerated
-outcome. Capture return status, warning and queue ID when available. Never
-include the result, worker-supplied destination, secrets or shell text.
+outcome. Herdr leads provide `HC_TERMINAL_ID`, `HC_TERMINAL_SOCKET` and
+`HC_SCOPE`. Rust still queues to `CODEX_THREAD_ID` so the notice follows the
+conversation when the terminal switches chats. Capture return status, warning
+and queue ID when available. Never include the result, worker-supplied
+destination, secrets or shell text.
 A queue write can succeed while resume fails. Only a verified matching
 receipt proves retrieval. Exactly-once chat delivery cannot be guaranteed
 across the external queue and local store. Expose pending work on the next

@@ -348,12 +348,14 @@ impl Lead {
             + 20_000;
         let mut body = json!({"job":job,"harness":self.harness,"model":model,"effort":effort,
             "program":self.workspace.path().join(self.worker),"deadline_ms":deadline,
-            "interactive":true,"prompt":START.0});
+            "interactive":true,"notify":true,"prompt":START.0});
         if job == NEXT {
             body["continue_from"] = json!(JOB);
             body["prompt"] = json!(RESUME.0);
         }
         let mut cmd = self.command(&["submit"]);
+        cmd.env("ORCHESTRATOR_CODEX", env::current_exe().unwrap())
+            .env("CODEX_INTERNAL_ORIGINATOR_OVERRIDE", "Codex Desktop");
         auth::authorize(&mut cmd, &body);
         assert_eq!(self.send(cmd, &body.to_string())["job"], job);
     }
@@ -385,7 +387,12 @@ impl Lead {
     }
 
     fn finished(&self, job: &str, session: &Value, reply: &str) {
-        let report = self.wait("receive", job, |v| v["settled"].is_number());
+        let report = self.wait("receive", job, |v| {
+            v["settled"].is_number()
+                && v["events"]
+                    .as_array()
+                    .is_some_and(|events| events.iter().all(|e| e["delivery"] == "accepted"))
+        });
         assert_eq!(report["state"], "finished", "{report}");
         assert_eq!(&report["session"], session);
         assert_eq!(report["report"], reply);
@@ -480,6 +487,13 @@ impl Drop for Lead {
 }
 
 fn main() {
+    let args: Vec<_> = env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("queue") {
+        assert_eq!(args.len(), 6);
+        assert_eq!(args[2], OWNER);
+        assert_eq!(args[5], "--resume");
+        return;
+    }
     let exe = env::current_exe().unwrap();
     let name = exe.file_name().unwrap().to_str().unwrap();
     let peers = [

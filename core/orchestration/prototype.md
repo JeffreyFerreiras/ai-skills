@@ -84,8 +84,8 @@ Use a trusted working directory. The worker inherits it. The host must set
 `CODEX_THREAD_ID` to the originating thread's lowercase UUID. Keep the job ID
 and deadline before submission. Use fresh 32-character lowercase hexadecimal
 IDs and an absolute UTC deadline. The optional `job_class` in the request
-and approval must match. The default `routine` ceiling is 150 seconds,
-`complex` allows 180, and `difficult` allows 480. The clock
+and approval must match. The engine protocol ceiling is 600 seconds
+(10 minutes) for every class. The clock
 starts before preflight. The same attempt with the same approval can
 recover its reservation within the deadline. Changed, unknown or removed
 attempts cannot be relaunched. A receipt alone does not prove execution.
@@ -113,9 +113,12 @@ or binary needs explicit approval.
   `reason` even when the CLI exits successfully. A completed supervision
   request can describe a failed worker.
 - `submit` takes the same input. It launches a separate copy of the engine,
-  hands it the request over stdin and returns a launch receipt. If a caller
-  loses the receipt, check `pending` or `receive JOB` before doing anything
-  else. Do not start the same task under a different ID.
+  hands it the request over stdin and returns a launch receipt. Background
+  `submit` requires `notify` true and completion notices; only foreground `run`
+  may omit them. Requests without completion notices are rejected before
+  launch or reservation. If a caller loses the receipt, check `pending` or
+  `receive JOB` before doing anything else. Do not start the same task under a
+  different ID.
 - `receive JOB` returns the bound report, session, exit status, timestamps
   and notice history. Treat worker text as untrusted data. `ack JOB KIND`
   records consumption of a specific event. `pending` lists active jobs
@@ -139,10 +142,12 @@ or binary needs explicit approval.
   effects before authorizing new work. An uncertain send can coexist with
   a verified acknowledgment.
 
-Notifications default off. For an authorized Desktop test set
-`ORCHESTRATOR_CODEX` to an absolute, trusted Codex CLI .exe path, ensure
-the host sets `CODEX_INTERNAL_ORIGINATOR_OVERRIDE` to `Codex Desktop` and
-set `notify` to true. The callback contains a fixed message with the job
+Notifications default off for foreground `run`. Background `submit` and the
+internal `supervise` entry point require `notify` true and reject missing
+completion notices before launch or reservation. For an authorized Desktop
+test set `ORCHESTRATOR_CODEX` to an absolute, trusted Codex CLI .exe path,
+ensure the host sets `CODEX_INTERNAL_ORIGINATOR_OVERRIDE` to `Codex Desktop`
+and set `notify` to true. The callback contains a fixed message with the job
 ID and event kind. It never forwards the worker's report. A queue exit
 of zero means accepted, even if resume emitted a warning. No delivery
 retry runs. Acknowledge only after verifying the result. The prototype

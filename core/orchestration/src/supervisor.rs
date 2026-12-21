@@ -63,7 +63,6 @@ fn discard(mut reader: std::io::PipeReader) {
     });
 }
 
-// Drain stderr, but keep only a category. Diagnostics can contain secrets.
 fn diagnostic(mut reader: std::io::PipeReader) -> thread::JoinHandle<Option<&'static str>> {
     thread::spawn(move || {
         let mut bytes = Vec::new();
@@ -126,7 +125,6 @@ fn queue(
     Ok(("uncertain", Some("queue_timeout")))
 }
 
-// Queue delivery cannot occupy the worker deadline loop.
 fn notifier(
     store: Store,
     cli: PathBuf,
@@ -147,8 +145,6 @@ fn notifier(
     (tx, handle)
 }
 
-// The tree owner must not block on parsing, storage contention, or delivery.
-// Dropping the sender on any supervisor error also requests termination.
 fn monitor(
     tree: Tree,
     due: Instant,
@@ -193,7 +189,6 @@ pub fn run(
     let due = start + Duration::from_millis(remaining as u64);
     let spec = harness::launch(&r)?;
     let receipt = || {
-        // Loss of the submitter must not abort a running job.
         let _ = writeln!(
             std::io::stdout(),
             "{}",
@@ -341,8 +336,6 @@ pub fn run(
         if code != Some(0) && matches!(diagnostics.join(), Ok(Some("authentication_required"))) {
             evidence.error = Some("authentication required");
         }
-        // A clean exit after a verified question leaves that question open
-        // even when the worker omitted the terminal event. Never mark it complete.
         if code == Some(0) && evidence.blocked() && !evidence.complete {
             evidence.error = Some("incomplete evidence");
             return Ok(("blocked", code));

@@ -1,5 +1,3 @@
-//! OpenCode v2 session protocol. A queued inbox receipt and a delivered
-//! user message are different observations. Only the matching turn can answer.
 use super::transport::Server;
 use crate::{Request, Result};
 use serde_json::{Value, json};
@@ -19,8 +17,6 @@ pub enum Observation {
 
 fn messages(page: &Value) -> Result<&[Value]> {
     let rows = page["data"].as_array().ok_or("invalid message envelope")?;
-    // v2.4.5 supplies a next cursor even for a single message. Refuse a
-    // full page rather than treating an unseen tail as an idle session.
     if rows.len() >= 100 {
         return Err("session history exceeds observation limit".into());
     }

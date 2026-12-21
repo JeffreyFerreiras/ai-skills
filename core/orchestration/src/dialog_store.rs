@@ -1,5 +1,3 @@
-//! Commands belong to one signed job. Only its original supervisor consumes
-//! the FIFO, and it must commit "sending" before touching the provider.
 use super::{Store, recovery, reservation};
 use crate::{Request, Result, monotonic, now, sha256};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -59,9 +57,6 @@ fn transition(kind: &str, old: &str, status: &str, first: bool, reply: Option<&s
 }
 
 impl Store {
-    // Only a cleanly stopped server produces a restorable image. Keep the
-    // encrypted bytes separate from the frequently polled status snapshot.
-    // The signed digest authenticates the exact image before it is opened.
     pub fn save_dialog_image(&self, path: &std::path::Path) -> Result<()> {
         let _pin = super::checked_handle(path, false)?;
         let db = Connection::open_with_flags(
@@ -119,7 +114,6 @@ impl Store {
         r: &Request,
         workspace: &std::path::Path,
     ) -> Result<()> {
-        // Refuse to sign orphaned commands planted before this job was admitted.
         let orphan: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM dialogs WHERE job=?1)
              OR EXISTS(SELECT 1 FROM commands WHERE job=?1)",
@@ -182,8 +176,6 @@ impl Store {
             let session = prior
                 .map(|job| self.continue_dialog(tx, job, scope, &workspace))
                 .transpose()?;
-            // The unique prior survives payload deletion. The admission seal
-            // binds that claim, so a deleted child cannot free the parent.
             if tx.execute(
                 "UPDATE dialogs SET request=NULL,scope=?,prior=?,session=?
                  WHERE job=? AND workspace=? AND request=? AND scope IS NULL
@@ -561,7 +553,6 @@ mod tests {
         let fresh = reserve(dir.path(), "owner", "fresh", true, None)?;
         fresh.dialog_begin("scope", None, "private prompt")?;
         assert!(fresh.dialog_bind(SESSION).is_err());
-        // Erasing another job's link must not free this session for a fork.
         db.db
             .execute("UPDATE dialogs SET prior=NULL WHERE job=?", [SECOND])?;
         assert!(

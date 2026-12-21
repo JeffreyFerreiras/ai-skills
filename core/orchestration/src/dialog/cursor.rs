@@ -1,6 +1,3 @@
-//! Cursor Agent 2026.12.15-99da7c2, ACP over private stdio.
-//! Updates carry a session ID but no turn ID. Keep exactly one prompt in
-//! flight, including while waiting for a cancellation to take effect.
 use super::stdio::{Event, Wire, uuid};
 use crate::{
     Request, Result,
@@ -92,7 +89,6 @@ impl Wire for Adapter {
     }
 
     fn send(&mut self, id: &str, text: &str, steer: bool) -> Result<Vec<Event>> {
-        // Cursor processes slash commands locally, including clipboard writes.
         if text
             .trim_start_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
             .starts_with('/')
@@ -200,8 +196,6 @@ impl Adapter {
                 request("session", method, params)
             }
             Phase::Session => {
-                // loadSession returns no ID and can silently skip missing
-                // history. Require a replay on the exact requested session.
                 if let Some(id) = &self.session {
                     if !self.replay_answer || result.get("sessionId").is_some_and(|v| v != id) {
                         return Err("unverified Cursor history".into());
@@ -227,8 +221,6 @@ impl Adapter {
             Phase::Mode => {
                 check_config(result, "mode", "ask")?;
                 self.phase = Phase::Model;
-                // The startup model can fall back to a default variant.
-                // Select the requested ACP variant explicitly and check it.
                 request(
                     "model",
                     "session/set_config_option",
@@ -311,8 +303,6 @@ impl Adapter {
         if chunk.is_empty() {
             return Ok(events);
         }
-        // This CLI also reports some backend failures as a text chunk
-        // followed by end_turn. Never expose its diagnostics as an answer.
         if kind == "agent_message_chunk"
             && (chunk.starts_with("\n\nError: ")
                 || matches!(
@@ -325,7 +315,6 @@ impl Adapter {
         {
             return Err("Cursor backend error".into());
         }
-        // No inbox receipt in ACP. Only assistant activity proves delivery.
         if !*delivered {
             *delivered = true;
             if *correction {

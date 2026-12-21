@@ -374,7 +374,7 @@ impl Lead {
         let mut req = json!({
             "job":job,"harness":"opencode","model":"opencode-go/glm-5.4","effort":"max",
             "program":env::current_exe().unwrap(),"deadline_ms":now()+20_000,
-            "interactive":true, "prompt": "start",
+            "interactive":true, "notify":true, "prompt": "start",
         });
         if job != JOB {
             req["continue_from"] = json!(JOB);
@@ -430,7 +430,12 @@ impl Lead {
     }
 
     fn settled(&self, job: &str, state: &str) -> Value {
-        let report = self.wait("receive", job, |v| !v["settled"].is_null());
+        let report = self.wait("receive", job, |v| {
+            !v["settled"].is_null()
+                && v["events"]
+                    .as_array()
+                    .is_some_and(|events| events.iter().all(|e| e["delivery"] == "accepted"))
+        });
         assert_eq!(report["state"], state, "{report}");
         report
     }
@@ -622,15 +627,13 @@ fn queue() {
     assert_eq!(args.len(), 6);
     assert_eq!(args[2], OWNER);
     assert_eq!(args[5], "--resume");
-    let kind = if args[4].contains(" blocked.") {
-        "blocked"
-    } else {
-        "finished"
-    };
+    let words: Vec<_> = args[4].split_whitespace().collect();
+    let job = words[2];
+    let kind = words[3].trim_end_matches('.');
     assert_eq!(
         args[4],
         format!(
-            "Orchestrator job {JOB} {kind}. Retrieve its verified report with scripts/rust-job.ps1 receive -Job {JOB} -Event {kind} and relay it here."
+            "Orchestrator job {job} {kind}. Retrieve its verified report with scripts/rust-job.ps1 receive -Job {job} -Event {kind} and relay it here."
         )
     );
     let mut output = fs::OpenOptions::new()

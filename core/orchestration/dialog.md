@@ -8,8 +8,9 @@ The Windows x64 `orchestrator.exe` can steer a running OpenCode Go
 session, read assistant output, queue another instruction, and reopen the
 same conversation after shutting down the worker. This route needs the
 approved OpenCode CLI 2.4.5 and Go access. It does not launch Herdr, a terminal
-window, an installed service or a shell. An optional Codex Desktop notification
-still needs the approved Codex CLI. The [live results](dialog-results.md)
+window, an installed service or a shell. Background `submit` requires the
+approved Codex CLI completion callback and Desktop or Herdr notification origin.
+The [live results](dialog-results.md)
 record which boundaries were exercised.
 
 ## Start
@@ -23,16 +24,21 @@ balance fallback is disabled before launch. Supply `OPENCODE_GO_API_KEY` in
 the worker host's environment. Never put credentials in a command or prompt.
 The provider runs the build agent with tool use denied.
 
-Use `submit` so the lead can work while the bounded supervisor owns the server.
+Background `submit` requires `notify` true and a trusted completion callback;
+only foreground `run` may omit notices. Use `submit` so the lead can work while
+the bounded supervisor owns the server.
 The initial command ID is the job ID. An interactive job remains active between
 turns and holds a Go slot until closed, cancelled or expired. The original
-deadline covers startup, inference and time waiting for input. The routine maximum is 150 seconds.
+deadline covers startup, inference and time waiting for input. The engine protocol maximum is 600 seconds (10 minutes) for every class.
 Use a separate state directory from older engine builds during evaluation.
 All cooperating jobs must share the same absolute local state path.
 
 ```powershell
 $request.interactive = $true
+$request.notify = $true
 $approval.interactive = $true
+$approval.codex_sha256 = $approvedCodexSha256
+$env:ORCHESTRATOR_CODEX = (Resolve-Path $trustedCodexExe).Path
 $env:ORCHESTRATOR_AUTH = $approval | ConvertTo-Json -Compress
 try {
     $receipt = $request | ConvertTo-Json -Compress | & $engine submit | ConvertFrom-Json
@@ -44,7 +50,9 @@ $job = $receipt.job
 ```
 
 Here `$approval` is the lead-approved hashtable before serialization. Set the
-fields before the first submission. The [live driver](examples/dialog_glm.rs)
+fields before the first submission, including the signed-off Codex callback
+digest and trusted executable path; set `CODEX_INTERNAL_ORIGINATOR_OVERRIDE`
+to `Codex Desktop` or provide the Herdr terminal origin. The [live driver](examples/dialog_glm.rs)
 is a complete test client using synthetic prompts and private state.
 
 ## Inspect and direct the worker

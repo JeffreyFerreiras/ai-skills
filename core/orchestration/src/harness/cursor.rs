@@ -1,10 +1,6 @@
-//! Cursor Agent for Windows, based on the 2026.12.15-99da7c2 distribution.
-//! Ask mode: https://cursor.com/changelog/cli-jan-16-2026
 use super::*;
 use std::path::{Path, PathBuf};
 
-// The vendor shim runs the bundled node.exe with its sibling index.js.
-// Check the package layout without executing a shell or selecting a version.
 pub(super) fn bundled_script(program: &Path) -> Option<PathBuf> {
     let script = program.with_file_name("index.js");
     (program.file_name()?.eq_ignore_ascii_case("node.exe")
@@ -15,8 +11,6 @@ pub(super) fn bundled_script(program: &Path) -> Option<PathBuf> {
 }
 
 pub(crate) fn cursor_prefix(req: &Request) -> Result<Vec<String>> {
-    // Parameterized models can fall back to a default variant. The JSON
-    // result doesn't attest the effective effort, so never promise a level.
     if req.effort != "default" {
         return Err("Cursor requires effort=default".into());
     }
@@ -63,8 +57,6 @@ pub fn launch(req: &Request) -> Result<Launch> {
     })
 }
 
-// JSON mode emits exactly one terminal result. Other output cannot establish
-// completion, even if followed by a superficially successful result.
 pub fn event(e: &mut Evidence, v: &Value) {
     if e.error.is_some() {
         return;

@@ -16,6 +16,8 @@ pub fn dispatch_limit() -> i64 {
     CEILING.get().copied().unwrap_or(i64::MAX)
 }
 
+pub const MAX_DEADLINE_MS: i64 = 600_000;
+
 #[derive(Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum JobClass {
@@ -26,11 +28,7 @@ pub enum JobClass {
 }
 impl JobClass {
     pub fn limit(self) -> i64 {
-        match self {
-            Self::Routine => 150_000,
-            Self::Complex => 180_000,
-            Self::Difficult => 480_000,
-        }
+        MAX_DEADLINE_MS
     }
     fn routine(&self) -> bool {
         *self == Self::Routine
@@ -60,13 +58,10 @@ pub fn sha256(bytes: &[u8]) -> String {
 }
 
 pub fn monotonic() -> i64 {
-    // Boot-relative, so separate supervisors can enforce the same retry horizon.
     use windows_sys::Win32::System::Performance::{
         QueryPerformanceCounter, QueryPerformanceFrequency,
     };
     let (mut tick, mut hz) = (0, 0);
-    // Available on all supported Windows versions. Avoid GetTickCount64's
-    // 10–16 ms quantization when recording short absolute deadlines.
     unsafe {
         assert_ne!(QueryPerformanceCounter(&mut tick), 0);
         assert_ne!(QueryPerformanceFrequency(&mut hz), 0);

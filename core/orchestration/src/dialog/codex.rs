@@ -1,5 +1,3 @@
-//! Codex app-server v2 over private stdio. A steer keeps the active turn
-//! ID. Only the matching user item proves which instruction was delivered.
 use super::stdio::{Event, Wire, uuid};
 use crate::{Request, Result, harness::Launch};
 use serde_json::{Value, json};
@@ -18,7 +16,6 @@ pub struct Adapter {
     turn: Option<String>,
     seen: HashSet<String>,
     reply: Reply,
-    // A turn can complete just before the app server rejects a stale steer.
     raced: Option<String>,
 }
 
@@ -187,8 +184,6 @@ impl Adapter {
                 ])
             }
             "config/read" => {
-                // An empty map merges with configured MCP servers. Override
-                // each name, without retaining or echoing any settings.
                 let config = &r["config"];
                 let mut disabled = json!({});
                 for name in config["mcp_servers"]
@@ -258,7 +253,6 @@ impl Adapter {
                 Ok(vec![Event::Accepted])
             }
             "turn/steer" if self.turn.as_ref().is_some_and(|id| r["turnId"] == *id) => {
-                // Await the userMessage echo before replacing the old reply.
                 Ok(vec![])
             }
             _ => Err("invalid Codex response".into()),

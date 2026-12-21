@@ -20,7 +20,6 @@ fn creation_time(handle: HANDLE) -> io::Result<i64> {
         dwHighDateTime: 0,
     };
     let [mut created, mut exit, mut kernel, mut user] = [empty; 4];
-    // SAFETY: the caller retains the process handle and each output is writable.
     if unsafe { GetProcessTimes(handle, &mut created, &mut exit, &mut kernel, &mut user) } == 0 {
         return Err(io::Error::last_os_error());
     }
@@ -28,12 +27,10 @@ fn creation_time(handle: HANDLE) -> io::Result<i64> {
 }
 
 pub(super) fn current_creation_time() -> io::Result<i64> {
-    // SAFETY: the current-process pseudo-handle is always valid and must not be closed.
     creation_time(unsafe { GetCurrentProcess() })
 }
 
 fn supervisor_gone(pid: u32, created: i64) -> io::Result<bool> {
-    // SAFETY: query and wait only. Use the same owned handle for both identity and liveness.
     let raw = unsafe {
         OpenProcess(
             PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE,
@@ -49,12 +46,10 @@ fn supervisor_gone(pid: u32, created: i64) -> io::Result<bool> {
             Err(err)
         };
     }
-    // SAFETY: OpenProcess returned a new, non-null handle.
     let handle = unsafe { OwnedHandle::from_raw_handle(raw) };
     if creation_time(handle.as_raw_handle())? != created {
         return Ok(true);
     }
-    // SAFETY: handle is still owned here. Never wait for an active supervisor to finish.
     match unsafe { WaitForSingleObject(handle.as_raw_handle(), 0) } {
         WAIT_OBJECT_0 => Ok(true),
         WAIT_TIMEOUT => Ok(false),
@@ -64,8 +59,6 @@ fn supervisor_gone(pid: u32, created: i64) -> io::Result<bool> {
 
 impl Store {
     pub fn recover(&mut self) -> Result<Value> {
-        // A notifier can outlive settlement. Check both cases without holding a
-        // database lock across OS probes, then compare the identity again on write.
         let snapshot = self.db.unchecked_transaction()?;
         super::reservation::verify_admission(&snapshot)?;
         let candidates = snapshot
@@ -115,7 +108,6 @@ impl Store {
                 .transaction_with_behavior(TransactionBehavior::Immediate)?;
             Self::verify(&tx, &job)?;
             let identity = params![job, self.owner, pid, created];
-            // Loss of the supervisor proves neither worker termination nor success.
             if tx.execute(
                 "UPDATE jobs SET state='unknown',reason=COALESCE(reason,'supervisor lost; verify effects')
                  WHERE job=? AND owner=? AND supervisor_pid=? AND supervisor_created=?

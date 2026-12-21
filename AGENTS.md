@@ -5,6 +5,8 @@ bundles when their inputs change. [Authoring guide](docs/authoring.md)
 
 Keep writes within the requested scope and preserve existing user work.
 Profile sync and publication require the user's authorization.
+Do not write code comments, except documentation comments; let names,
+structure, and tests carry the meaning.
 [Portable profile guidance](shared/agent-instructions/portable.md)
 
 ## Verification

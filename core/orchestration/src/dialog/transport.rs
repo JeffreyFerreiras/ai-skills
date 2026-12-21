@@ -1,5 +1,3 @@
-//! One private OpenCode 2.4.5 process per dialog. No URL resolution, proxies,
-//! redirects, connection reuse or automatic retries (especially for prompts).
 use crate::{
     Result,
     contract::sha256,
@@ -24,7 +22,6 @@ const LOCAL: &str = "http://127.0.0.1:";
 
 fn credentials() -> Result<(String, String)> {
     let mut random = [0; 32];
-    // SAFETY: the system RNG fills exactly the supplied buffer.
     if unsafe {
         BCryptGenRandom(
             std::ptr::null_mut(),
@@ -40,8 +37,6 @@ fn credentials() -> Result<(String, String)> {
     let pair = format!("opencode:{password}");
     let mut encoded = [0; 128];
     let mut length = encoded.len() as u32;
-    // SAFETY: both byte spans are valid for their stated lengths. On success
-    // the returned length excludes the terminating NUL.
     if unsafe {
         CryptBinaryToStringA(
             pair.as_ptr(),
@@ -78,7 +73,6 @@ fn endpoint(line: &[u8]) -> Result<SocketAddr> {
 
 pub struct Server {
     child: Arc<Tree>,
-    // --stdio ties the server's lifetime to this pipe.
     input: Option<PipeWriter>,
     addr: SocketAddr,
     authorization: String,
@@ -102,8 +96,6 @@ impl Server {
             ("OPENCODE_SERVER_PASSWORD".into(), password),
             (
                 "OPENCODE_CONFIG_CONTENT".into(),
-                // An isolated OpenCode DB has no saved provider accounts.
-                // Let OpenCode resolve the inherited Go key in memory.
                 r#"{"permission":{"*":"deny"},"provider":{"opencode-go":{"options":{"apiKey":"{env:OPENCODE_GO_API_KEY}"}}}}"#.into(),
             ),
         ]);
@@ -118,8 +110,6 @@ impl Server {
         child
             .set(server.child.clone())
             .map_err(|_| "OpenCode server already started")?;
-        // Never buffer or echo worker diagnostics. The startup line alone is
-        // interpreted, and the control thread need never block reading it.
         let (tx, rx) = mpsc::channel();
         thread::Builder::new().spawn(move || {
             let mut reader = BufReader::new(out);
@@ -190,8 +180,6 @@ impl Server {
             payload.len()
         );
         let mut socket = TcpStream::connect_timeout(&self.addr, remaining(due)?)?;
-        // Do not disclose credentials if the original process exited and
-        // another listener acquired its port.
         if self.input.is_none() || self.child.exit()?.is_some() {
             return Err("OpenCode server exited".into());
         }
@@ -237,8 +225,6 @@ impl Drop for Server {
     }
 }
 
-// The pinned API emits fixed-length JSON or bodyless 204. Reject all other
-// framing, including partial responses on disconnect, even for valid JSON.
 fn response(bytes: &[u8], auth: bool) -> Result<(u16, Value)> {
     let end = bytes
         .windows(4)

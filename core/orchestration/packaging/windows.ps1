@@ -31,7 +31,7 @@ function Get-Notices($Packages) {
 
 function Get-WindowsImports($Exe) {
     $locator = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-    $dumpbin = & $locator -latest -products '*' -find 'VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe' |
+    $dumpbin = & $locator -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find 'VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe' |
         Select-Object -Last 1
     if (!$dumpbin) { throw 'Visual Studio x64 dumpbin.exe is required' }
     $headers = & $dumpbin /nologo /headers /dependents $Exe

@@ -57,6 +57,7 @@ fn fixture(args: &[String]) {
             return;
         }
         "queue" => {
+            assert!(env::var_os("HC_TERMINAL_SOCKET").is_none());
             assert_eq!(args[1], "--thread");
             assert_eq!(args[2], OWNER);
             assert_eq!(args[3], "--message");
@@ -104,6 +105,7 @@ fn fixture(args: &[String]) {
         "NODE_OPTIONS",
         "ANTHROPIC_API_KEY",
         "UNRELATED_CANARY",
+        "HC_TERMINAL_SOCKET",
     ] {
         assert!(
             env::var_os(key).is_none(),
@@ -148,7 +150,13 @@ fn fixture(args: &[String]) {
 fn request(path: &Path, job: &str, prompt: &str) -> Value {
     json!({"job":job,"harness":"opencode","program":path,"model":"opencode-go/glm-5.4","effort":"max","prompt":prompt,"deadline_ms":now()+10000,"notify":true})
 }
-fn invoke(folder: &Path, args: &[&str], data: Option<Value>, owner: &str) -> Output {
+fn invoke(
+    folder: &Path,
+    args: &[&str],
+    data: Option<Value>,
+    owner: &str,
+    context: &[(&str, &str)],
+) -> Output {
     let mut cmd = Command::new(folder.join("orchestrator.exe"));
     cmd.args(args)
         .current_dir(folder)
@@ -158,7 +166,11 @@ fn invoke(folder: &Path, args: &[&str], data: Option<Value>, owner: &str) -> Out
         .env("NODE_OPTIONS", "synthetic")
         .env("ANTHROPIC_API_KEY", "synthetic")
         .env("UNRELATED_CANARY", "synthetic")
-        .env("CODEX_INTERNAL_ORIGINATOR_OVERRIDE", "Codex Desktop")
+        .env_remove("CODEX_INTERNAL_ORIGINATOR_OVERRIDE")
+        .env_remove("HC_TERMINAL_ID")
+        .env_remove("HC_TERMINAL_SOCKET")
+        .env_remove("HC_SCOPE")
+        .envs(context.iter().copied())
         .env("ORCHESTRATOR_STATE", folder)
         .env("ORCHESTRATOR_CODEX", env::current_exe().unwrap())
         .stdin(Stdio::piped())
@@ -205,7 +217,8 @@ fn main() {
     .unwrap();
     let exe = env::current_exe().unwrap();
     let make = |num: u8, prompt: &str| request(&exe, &format!("{num:032x}"), prompt);
-    let call = |args: &[&str], data: Option<Value>| invoke(folder, args, data, OWNER);
+    let desktop = [("CODEX_INTERNAL_ORIGINATOR_OVERRIDE", "Codex Desktop")];
+    let call = |args: &[&str], data: Option<Value>| invoke(folder, args, data, OWNER, &desktop);
     let run = |r: Value| checked(call(&["run"], Some(r)));
     let mut preview = make(9, "no launch");
     preview["harness"] = json!("cursor");
@@ -235,7 +248,8 @@ fn main() {
             folder,
             &["receive", r["job"].as_str().unwrap()],
             None,
-            "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+            "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            &desktop
         )
         .status
         .success()
@@ -265,6 +279,34 @@ fn main() {
         checked(call(&["receive", r["job"].as_str().unwrap()], None)),
         r
     );
+    let herdr = [
+        ("HC_TERMINAL_ID", "t17"),
+        ("HC_TERMINAL_SOCKET", r"\\.\pipe\herdr-test"),
+        ("HC_SCOPE", "test-scope"),
+    ];
+    let denied = invoke(
+        folder,
+        &["run"],
+        Some(make(13, "partial context")),
+        OWNER,
+        &herdr[..2],
+    );
+    assert!(!denied.status.success());
+    assert!(
+        String::from_utf8_lossy(&denied.stderr)
+            .contains("expected Codex Desktop or a local Herdr terminal")
+    );
+    let report = checked(invoke(
+        folder,
+        &["run"],
+        Some(make(13, "herdr report")),
+        OWNER,
+        &herdr,
+    ));
+    assert_eq!(report["owner"], OWNER);
+    assert_eq!(report["report"], "herdr report");
+    assert_eq!(report["state"], "finished");
+    assert_eq!(report["events"][0]["delivery"], "accepted");
     let mut c = make(3, "stdin sample");
     c["harness"] = json!("codex");
     c["model"] = json!("demo");
@@ -304,6 +346,6 @@ fn main() {
     thread::sleep(Duration::from_millis(1900));
     assert!(!folder.join("escaped").exists());
     println!(
-        "PASS relocated binary, JSON, argv, stdin, callback isolation, dedup, ack, bad evidence, timeout, submit/cancel and tree cleanup"
+        "PASS relocated binary, JSON, argv, stdin, Desktop and Herdr callbacks, callback isolation, dedup, ack, bad evidence, timeout, submit/cancel and tree cleanup"
     );
 }

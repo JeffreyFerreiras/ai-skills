@@ -10,7 +10,7 @@ description: Write or refactor readable, maintainable production code. Use for f
 1. Inspect the surrounding code, tests, conventions, and current behavior before editing.
 2. Identify the concrete readability, design, safety, or maintainability problem. Avoid broad rewrites without a demonstrated benefit.
 3. If that problem exposes material design pressure or a SOLID concern, use the optional Design Graph Check before implementation.
-4. Make the smallest cohesive change that improves the code while preserving public behavior unless a behavior change is requested.
+4. Make the smallest cohesive change that improves the code while preserving public behavior unless a behavior change is requested. Add no code comments except documentation comments.
 5. Verify with the narrowest relevant tests, lint, type checks, or build commands.
 6. Summarize the meaningful improvement and any remaining risk.
 
@@ -39,7 +39,7 @@ The bundled graph covers SRP, OCP, LSP, ISP, and DIP. Search by the observed pre
 - Reduce duplication when it represents shared knowledge. Do not abstract coincidentally similar code prematurely.
 - Keep error handling appropriate to the language and contract. Preserve useful context and handle failures at a deliberate boundary.
 - Prefer simple control flow and data shapes over clever compression.
-- Keep comments for rationale, constraints, or non-obvious behavior; remove comments that merely narrate the code.
+- Do not write code comments except documentation comments. Express rationale, constraints, and non-obvious behavior in intention-revealing names, structure, types, and tests; remove comments in code you change unless a contract, license, or tooling requirement mandates them.
 - Treat tests as behavior documentation. Avoid over-mocking and assertions tied to incidental implementation details.
 
 ## Pragmatic Limits

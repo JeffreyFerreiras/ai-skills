@@ -33,8 +33,6 @@ const DB_NAME: &str = "prototype.sqlite3";
 const MAX_DB_BYTES: u64 = 256 << 20;
 const CLAIM_MS: i64 = 30_000;
 
-// Walk from the volume down without following redirects. Keep directory handles
-// open without FILE_SHARE_DELETE so a checked ancestor cannot be swapped out.
 fn checked_handle(path: &Path, directory: bool) -> io::Result<File> {
     open_handle(path, directory, true)
 }
@@ -46,7 +44,6 @@ fn open_handle(path: &Path, directory: bool, pin: bool) -> io::Result<File> {
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS)
         .open(path)?;
     let mut info = std::mem::MaybeUninit::<BY_HANDLE_FILE_INFORMATION>::uninit();
-    // SAFETY: the open handle outlives the call. Windows initializes info on success.
     let info = unsafe {
         if GetFileInformationByHandle(file.as_raw_handle(), info.as_mut_ptr()) == 0 {
             return Err(io::Error::last_os_error());
@@ -99,11 +96,8 @@ fn state_root(folder: &Path) -> Result<Vec<File>> {
         }
         Err(err) => return Err(err.into()),
     }
-    // Another writer must remain free to delete its transient rollback journal.
     for suffix in ["-journal", "-shm", "-wal"] {
         let sidecar = path.join(format!("{DB_NAME}{suffix}"));
-        // Windows can report access denied while SQLite is deleting a
-        // rollback journal. Recheck the path and its attributes, never skip it.
         for attempt in 0..=3 {
             match open_handle(&sidecar, false, false) {
                 Ok(_) => break,
@@ -118,8 +112,6 @@ fn state_root(folder: &Path) -> Result<Vec<File>> {
     Ok(pins)
 }
 
-// An untrusted trigger must not smuggle changes into a legitimate transaction
-// between verification and sealing. Permit fault triggers that only abort.
 fn authorize(context: AuthContext<'_>) -> Authorization {
     use AuthAction::{Delete, Insert, Update};
     match context.action {
@@ -142,8 +134,6 @@ fn authorize(context: AuthContext<'_>) -> Authorization {
     }
 }
 
-// DPAPI scopes the seal to this Windows account. This detects edits to the
-// journal, not replacement by an attacker running arbitrary code as this user.
 fn dpapi(bytes: &[u8], protect: bool) -> Result<Vec<u8>> {
     let input = CRYPT_INTEGER_BLOB {
         cbData: bytes.len().try_into()?,
@@ -153,8 +143,6 @@ fn dpapi(bytes: &[u8], protect: bool) -> Result<Vec<u8>> {
         cbData: 0,
         pbData: null_mut(),
     };
-    // SAFETY: DPAPI reads input for this call only. Its returned byte buffer
-    // remains valid until freed with LocalFree. Neither branch permits UI.
     unsafe {
         let ok = if protect {
             CryptProtectData(
@@ -186,15 +174,12 @@ fn dpapi(bytes: &[u8], protect: bool) -> Result<Vec<u8>> {
     }
 }
 
-// Include column names, types, lengths and notice order. Fields added by a
-// migration must be covered too. Never store a second plaintext report.
 fn journal_hash(db: &Connection, job: &str) -> Result<String> {
     let mut data = db.path().ok_or("missing journal path")?.as_bytes().to_vec();
     data.push(0);
     for query in [
         "SELECT * FROM jobs WHERE job=?",
         "SELECT * FROM notices WHERE job=? ORDER BY rowid",
-        // No rows means no additional hash input for existing v2 jobs.
         "SELECT * FROM dialogs WHERE job=?",
         "SELECT * FROM commands WHERE job=? ORDER BY seq",
     ] {
@@ -231,7 +216,6 @@ fn migrate(db: &mut Connection) -> Result<()> {
     if version(db)? == 3 {
         return Ok(());
     }
-    // Another opener may have upgraded the original unversioned schema while we waited.
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     match version(&tx)? {
         0 => tx.execute_batch(
@@ -253,7 +237,6 @@ fn migrate(db: &mut Connection) -> Result<()> {
     }
     let initialize_admission = version(&tx)? == 1;
     if initialize_admission {
-        // Never bless a legacy record whose origin we cannot verify.
         tx.execute_batch(
             "ALTER TABLE jobs ADD COLUMN digest TEXT;
              ALTER TABLE jobs ADD COLUMN writes TEXT;
@@ -384,7 +367,6 @@ impl Store {
         code: Option<u32>,
         done: bool,
     ) -> Result<Option<&'static str>> {
-        // A cancel committed before this transaction wins over a normal worker outcome.
         self.update(|tx| {
             let cancelled: bool = tx.query_row(
                 "SELECT cancelled FROM jobs WHERE job=? AND settled IS NULL",
@@ -428,8 +410,6 @@ impl Store {
             if done {
                 Self::dialog_stop(tx, &self.job)?;
             }
-            // A later result replaces the current report, but a delayed reader
-            // claiming the live blocker must still see its original evidence.
             let snapshot = (!done).then(|| {
                 json!({
                     "state":state,"report":ev.text,"session":ev.session,"reason":ev.error,
@@ -475,7 +455,6 @@ impl Store {
         {
             return Err("invalid queue result".into());
         }
-        // An acknowledgment may have arrived while the queue process was still running.
         self.update(|tx| {
             if tx.execute(
                 "UPDATE notices SET delivery=?,warning=?
@@ -598,7 +577,6 @@ impl Store {
         Ok(json!(list))
     }
     pub fn receive(&self) -> Result<Value> {
-        // Return the report and event log from the same snapshot, including during recovery.
         let tx = self.db.unchecked_transaction()?;
         Self::verify(&tx, &self.job)?;
         self.report(&tx)

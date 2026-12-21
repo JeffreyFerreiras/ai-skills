@@ -45,6 +45,8 @@ impl Probe {
         c.current_dir(&self.dir)
             .args(args)
             .env("ORCHESTRATOR_STATE", self.dir.join("state"))
+            .env("ORCHESTRATOR_CODEX", env::current_exe().unwrap())
+            .env("CODEX_INTERNAL_ORIGINATOR_OVERRIDE", "Codex Desktop")
             .env("CODEX_THREAD_ID", &self.owner)
             .env_remove("ORCHESTRATOR_AUTH")
             .env_remove("ORCHESTRATOR_CONTROL")
@@ -92,7 +94,7 @@ impl Probe {
     }
     fn submit(&self, prompt: &str, prior: Option<&str>) {
         let body = json!({"harness":"opencode","job":self.job,"program":self.cli,"prompt":prompt,
-            "model":"opencode-go/glm-5.4","effort":"max","notify":false,"interactive":true,
+            "model":"opencode-go/glm-5.4","effort":"max","notify":true,"interactive":true,
             "continue_from":prior,"concurrency":1,"deadline_ms":now()+145000});
         let receipt = self.execute(&["submit"], Some(body), None);
         assert_eq!(receipt["job"], self.job);
@@ -152,7 +154,11 @@ impl Probe {
         let start = Instant::now();
         loop {
             let report = self.read("receive");
-            if report["settled"].is_number() {
+            if report["settled"].is_number()
+                && report["events"]
+                    .as_array()
+                    .is_some_and(|events| events.iter().all(|e| e["delivery"] == "accepted"))
+            {
                 assert_eq!(report["state"], "finished");
                 assert_eq!(report["report"].as_str().unwrap().trim(), expected);
                 assert_eq!(report["complete"], true);
@@ -277,6 +283,13 @@ impl Probe {
 
 fn main() {
     let args: Vec<_> = env::args().collect();
+    if args.get(1).is_some_and(|a| a == "queue") {
+        assert_eq!(args.len(), 7);
+        assert_eq!(args[2], "--thread");
+        assert_eq!(args[4], "--message");
+        assert_eq!(args[6], "--resume");
+        return;
+    }
     assert!(
         args.len() == 5 && matches!(args[1].as_str(), "--live" | "--live-queue"),
         "dialog_glm --live|--live-queue ABSOLUTE_OPENCODE_EXE TRUSTED_SHA256 NEW_TEST_DIR"

@@ -60,31 +60,33 @@ $grant = @{
     permissions='restricted'
     billing=$approvedBilling
     job_class=$approvedClass
-    deadline_ms=$originalDeadline.ToUnixTimeMilliseconds()
+    deadline_ms=([DateTimeOffset]::UtcNow.AddSeconds(600).ToUnixTimeMilliseconds())
     concurrency=$approvedCap
     writes=@($approvedWritePaths)
     interactive=$interactive
     continue_from=$null
     retry_of=$null
     no_effects=$false
-    codex_sha256=$null
+    codex_sha256=$approvedCodexHash.ToLowerInvariant()
 }
-$launch = @{ Approval=$grant; Text=$approvedPrompt }
-if ($desktopNotices) {
-    $grant.codex_sha256 = $approvedCodexHash.ToLowerInvariant()
-    $launch.CodexPath = $approvedCodexPath
-}
+$launch = @{ Approval=$grant; Text=$approvedPrompt; CodexPath=$approvedCodexPath }
 $receipt = & $bridge submit @launch | ConvertFrom-Json
 ```
 
-Use `routine`, `complex` or `difficult` with ceilings of 150, 180 or 480 seconds
-from the original dispatch. Use `included` for approved OpenCode Go and
+Use `routine`, `complex` or `difficult` as the job class. The engine protocol
+caps every class at a 600-second (10-minute) `deadline_ms` from dispatch,
+including contention and retries; the example above uses that ceiling. Use a
+tighter `deadline_ms` only for an explicit user or workflow deadline. Keep
+the original `deadline_ms` for retries and recovery of the same job. Use `included` for approved OpenCode Go and
 `approved` for other verified routes. For Cursor's bundled Node launcher
 also include `cursor_script_sha256` for the verified sibling `index.js`.
-Desktop notifications require `CODEX_INTERNAL_ORIGINATOR_OVERRIDE` equal
-to `Codex Desktop` and a trusted absolute Codex CLI executable supporting
-`queue --resume`. A launch receipt confirms a reservation. If a reply is
-lost, check `pending`, `receive` and `recover` before acting. Reusing the
+Background launches require completion notices. Use the absolute path to a
+trusted Codex CLI that supports `queue --resume` and uses the lead's profile.
+The lead can run in Codex Desktop or in a local Herdr terminal. Desktop sets
+`CODEX_INTERNAL_ORIGINATOR_OVERRIDE` to `Codex Desktop`. Herdr supplies
+`HC_TERMINAL_ID`, `HC_TERMINAL_SOCKET` and `HC_SCOPE`. Both routes address the
+notice to `CODEX_THREAD_ID`. A launch receipt confirms a reservation. If a
+reply is lost, check `pending`, `receive` and `recover` before acting. Reusing the
 identical grant and ID can recover a reservation inside its deadline.
 A new job is not a safe retry. Only a confirmed availability failure with
 verified settlement, no effects and fresh lead approval permits `retry_of`

@@ -38,6 +38,7 @@ Do not repeat the same scan, lower the evidence threshold to fill the ledger, or
 - Alignment between the stated intent and the diff, including scope that materially obstructs comprehension or validation.
 - Test coverage for changed behavior and meaningful failure paths, plus available automated validation evidence.
 - Compliance with repository instructions and established local conventions.
+- Code comments added by the change, or retained in changed code, contrary to repository instructions. Documentation comments are exempt. Report each non-exempt comment as a Low standards finding citing the instruction, with remediation to delete the comment and express the meaning in names, structure, types, or tests, unless a contract, license, or tooling requirement mandates the comment.
 - Concrete design pressure that may justify a known pattern, especially repeated variation, scattered state logic, construction policy, boundary adaptation, event fanout, request lifecycle, or dependency creation.
 - Evidence-backed violations of each SOLID principle: Single Responsibility (SRP), Open/Closed (OCP), Liskov Substitution (LSP), Interface Segregation (ISP), and Dependency Inversion (DIP).
 
@@ -80,7 +81,7 @@ Report a pattern opportunity only when the current design creates a concrete mai
 - Critical: likely compromise, data loss, or broadly broken production behavior.
 - High: likely user-visible failure or serious security/correctness regression.
 - Medium: conditional defect, compatibility risk, or material maintainability problem.
-- Low: localized issue with limited impact. Omit optional style preferences and speculative pattern use.
+- Low: localized issue with limited impact, including a non-documentation code-comment breach of repository instructions. Omit optional style preferences and speculative pattern use.
 
 ## Output
 

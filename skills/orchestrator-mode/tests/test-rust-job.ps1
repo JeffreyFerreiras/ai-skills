@@ -111,7 +111,8 @@ try {
     $grant = New-TestGrant $worker $unique $prompt
     $grant.job_class = 'complex'
     $grant.deadline_ms = [DateTimeOffset]::UtcNow.AddSeconds(178).ToUnixTimeMilliseconds()
-    $grant.codex_sha256 = $grant.sha256
+    $notificationHash = $grant.sha256
+    $grant.codex_sha256 = $notificationHash
     Assert-Denied { & $bridge run -Text $prompt } 'explicit lead approval'
     Assert-Denied { & $bridge run -Approval $grant -Text $prompt } 'CodexPath'
     Assert-Denied { & $bridge run -Approval $grant -CodexPath $worker -Text 'changed' } 'request_mismatch'
@@ -146,8 +147,12 @@ try {
     $next = '5' * 32
     $grant = New-TestGrant $server $job 'start'
     $grant.interactive = $true
+    Assert-Denied { & $bridge submit -Approval $grant -Text 'start' } 'completion notices'
+    Assert-Denied { & $bridge submit -Approval $grant -CodexPath $worker -Text 'start' } 'completion notices'
+    $grant.codex_sha256 = $notificationHash
+    Assert-Denied { & $bridge submit -Approval $grant -Text 'start' } 'completion notices'
     $active = $job
-    $null = & $bridge submit -Approval $grant -Text 'start'
+    $null = & $bridge submit -Approval $grant -CodexPath $worker -Text 'start'
     $null = Wait-Command $job $job 'streaming'
     $redirect = "Change direction`n新しい方針 🐈"
     $steer = New-TestControl $job steer ('2' * 32) $redirect
@@ -169,8 +174,9 @@ try {
     $grant = New-TestGrant $server $next 'continue'
     $grant.interactive = $true
     $grant.continue_from = $job
+    $grant.codex_sha256 = $notificationHash
     $active = $next
-    $null = & $bridge submit -Approval $grant -Text 'continue'
+    $null = & $bridge submit -Approval $grant -CodexPath $worker -Text 'continue'
     if ((Wait-Command $next $next 'answered').reply -ne 'continued') { throw 'Lost continuation.' }
     $null = & $bridge close -Approval (New-TestControl $next close ('4' * 32) '')
     $null = & $bridge watch -Job $next
@@ -178,6 +184,16 @@ try {
     foreach ($completed in $next,$job) {
         $history = & $bridge dialog -Job $completed | ConvertFrom-Json
         foreach ($item in $history.commands) { & $bridge dialog-ack -Job $completed -Id $item.id }
+        $limit = [DateTimeOffset]::UtcNow.AddSeconds(8)
+        do {
+            $result = & $bridge receive -Job $completed -Event finished | ConvertFrom-Json
+            $delivery = ($result.events | Where-Object kind -CEQ finished).delivery
+            if ($delivery -notin 'pending','sending') { break }
+            Start-Sleep -Milliseconds 50
+        } while ([DateTimeOffset]::UtcNow -lt $limit)
+        if ($delivery -ne 'accepted') {
+            throw 'Missing background completion notice.'
+        }
         & $bridge ack -Job $completed -Event finished
         & $bridge remove -Job $completed
     }

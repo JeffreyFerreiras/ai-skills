@@ -4,7 +4,6 @@ pub fn launch(req: &Request) -> Result<Launch> {
     if !req.model.contains('/') || req.model.contains('#') || req.prompt.starts_with('-') {
         return Err("expected provider/model and a non-option prompt".into());
     }
-    // No tool use for this initial, noninteractive slice.
     Ok(Launch {
         args: vec![
             "run".into(),
@@ -37,8 +36,6 @@ pub fn event(e: &mut Evidence, v: &Value) {
             return;
         }
     }
-    // OpenCode's native parts carry messageID. Compact streams may omit it,
-    // but once present, all subsequent response parts must agree.
     if kind == "step_start" {
         e.message = None;
     }

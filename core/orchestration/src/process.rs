@@ -1,4 +1,3 @@
-//! Windows-only process boundary. Only the three pipe ends are inherited.
 use std::{
     ffi::OsStr,
     io::{self, PipeReader, PipeWriter},
@@ -27,7 +26,6 @@ fn wide(s: &OsStr) -> Vec<u16> {
     s.encode_wide().chain([0]).collect()
 }
 
-// Windows CRT quoting. No cmd.exe, shell expansion or raw command lines.
 fn quote(arg: &str) -> String {
     let mut s = String::from("\"");
     let mut slashes = 0;
@@ -63,7 +61,6 @@ pub struct Pipes {
 }
 impl Tree {
     pub fn pid(&self) -> u32 {
-        // SAFETY: the tree retains the process handle for this call.
         unsafe { GetProcessId(self.process.as_raw_handle()) }
     }
     pub fn create(
@@ -93,8 +90,6 @@ impl Tree {
                 "invalid command length or NUL",
             ));
         }
-        // Do not forward the lead's authority, agent control channels, runtime
-        // startup hooks, or other providers' credentials to a worker.
         let first = args.first().map(String::as_str);
         let route = args
             .windows(2)
@@ -144,8 +139,6 @@ impl Tree {
             block.extend(wide(&v));
         }
         block.push(0);
-        // SAFETY: owned handles and attribute backing memory remain live until
-        // CreateProcessW returns. The job handle never enters the inherit list.
         unsafe {
             let raw = CreateJobObjectW(null(), null());
             if raw.is_null() {

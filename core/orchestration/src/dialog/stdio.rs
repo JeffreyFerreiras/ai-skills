@@ -1,5 +1,3 @@
-//! Private JSON-lines workers. Only one provider turn is active. A pending
-//! correction cannot own an answer until the adapter verifies its handoff.
 use super::{Child, Dialog, claude, codex, cursor};
 use crate::{
     Request, Result,
@@ -226,8 +224,6 @@ fn drive<W: Wire>(
                     "close" if state.active.is_none() => {
                         d.db.dialog_step(id, "sending", None)?;
                         drop(input);
-                        // Let providers flush their own session history at EOF.
-                        // The independent deadline watcher remains in force.
                         let grace = due.min(Instant::now() + Duration::from_millis(750));
                         while Instant::now() < grace && tree.exit()?.is_none() {
                             thread::sleep(Duration::from_millis(10));
@@ -248,7 +244,7 @@ fn drive<W: Wire>(
                         let events = adapter.send(id, text, steer)?;
                         state.apply(d, &mut input, events, prior, &mut started)?;
                     }
-                    "follow" | "close" => {} // stay queued until the previous answer is durable
+                    "follow" | "close" => {}
                     _ => return Err("unexpected command".into()),
                 }
             }

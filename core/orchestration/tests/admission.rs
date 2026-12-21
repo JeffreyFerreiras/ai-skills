@@ -109,6 +109,11 @@ fn request(n: u8, prompt: &str) -> Value {
         "deadline_ms":now+20000})
 }
 
+fn background(mut r: Value) -> Value {
+    r["notify"] = json!(true);
+    r
+}
+
 fn invoke(dir: &Path, owner: &str, args: &[&str], body: Option<&Value>) -> Output {
     execute(dir, owner, args, body, |_| {})
 }
@@ -127,6 +132,8 @@ fn execute(
         .env("TEMP", dir)
         .env("PATH", dir)
         .env("ORCHESTRATOR_STATE", dir)
+        .env("ORCHESTRATOR_CODEX", env::current_exe().unwrap())
+        .env("CODEX_INTERNAL_ORIGINATOR_OVERRIDE", "Codex Desktop")
         .env("CODEX_THREAD_ID", owner)
         .args(args)
         .stdin(Stdio::piped())
@@ -276,12 +283,15 @@ fn settled(dir: &Path, id: &str) -> Value {
     wait_for(|| {
         report = checked(invoke(dir, OWNER, &["receive", id], None));
         report["settled"].is_number()
+            && report["events"]
+                .as_array()
+                .is_some_and(|events| events.iter().all(|e| e["delivery"] == "accepted"))
     });
     report
 }
 
 fn duplicates(dir: &Path) {
-    let r = request(20, "hold-race");
+    let r = background(request(20, "hold-race"));
     let id = r["job"].as_str().unwrap();
     let submit = |r: &Value| invoke(dir, OWNER, &["submit"], Some(r));
     let before = starts(dir);
@@ -370,13 +380,13 @@ fn overlap(dir: &Path) {
     let labels = ["one", "two", "three", "four"];
     let mut ids = Vec::new();
     for (i, label) in labels.iter().enumerate() {
-        let r = request(i as u8 + 30, &format!("hold-{label}"));
+        let r = background(request(i as u8 + 30, &format!("hold-{label}")));
         let receipt = checked(invoke(dir, OWNER, &["submit"], Some(&r)));
         assert_eq!(receipt["job"], r["job"]);
         ids.push(r["job"].as_str().unwrap().to_owned());
     }
     wait_for(|| labels.iter().all(|name| dir.join(name).exists()));
-    let mut fifth = request(34, "fifth");
+    let mut fifth = background(request(34, "fifth"));
     fifth["concurrency"] = json!(8);
     assert!(
         !invoke(dir, OWNER, &["submit"], Some(&fifth))
@@ -400,7 +410,7 @@ fn overlap(dir: &Path) {
             .success()
     );
     assert_eq!(settled(dir, first)["state"], "cancelled");
-    let mut tighter = request(35, "tighter");
+    let mut tighter = background(request(35, "tighter"));
     tighter["concurrency"] = json!(3);
     assert!(
         !invoke(dir, OWNER, &["submit"], Some(&tighter))
@@ -420,9 +430,9 @@ fn overlap(dir: &Path) {
 }
 
 fn conflicts(dir: &Path) {
-    let mut first = request(40, "hold-writer1");
+    let mut first = background(request(40, "hold-writer1"));
     first["writes"] = json!([dir.join("shared"), dir.join("output")]);
-    let mut go = request(41, "hold-go1");
+    let mut go = background(request(41, "hold-go1"));
     go["model"] = json!("opencode-go/glm-5.4");
     for r in [&first, &go] {
         assert_eq!(
@@ -431,7 +441,7 @@ fn conflicts(dir: &Path) {
         );
     }
     wait_for(|| dir.join("writer1").exists() && dir.join("go1").exists());
-    let mut second = request(42, "hold-writer2");
+    let mut second = background(request(42, "hold-writer2"));
     for path in [
         dir.join("SHARED"),
         dir.join("output/nested"),
@@ -448,7 +458,7 @@ fn conflicts(dir: &Path) {
         );
     }
     second["writes"] = json!([dir.join("shared")]);
-    let mut other_go = request(43, "hold-go2");
+    let mut other_go = background(request(43, "hold-go2"));
     other_go["model"] = json!("opencode-go/other");
     assert!(
         !invoke(dir, OTHER, &["submit"], Some(&other_go))
@@ -553,7 +563,7 @@ fn retries(dir: &Path) {
 }
 
 fn job_classes(dir: &Path) {
-    for (n, (class, seconds)) in [("routine", 150), ("complex", 180), ("difficult", 480)]
+    for (n, (class, seconds)) in [("routine", 600), ("complex", 600), ("difficult", 600)]
         .into_iter()
         .enumerate()
     {
@@ -583,10 +593,57 @@ fn job_classes(dir: &Path) {
     println!("PASS authorized class limits and mismatched grants");
 }
 
+fn background_notices(dir: &Path) {
+    let before = starts(dir);
+    let missing = request(60, "missing notice");
+    rejected(
+        invoke(dir, OWNER, &["submit"], Some(&missing)),
+        "notify_required:",
+    );
+    let supervised = invoke(dir, OWNER, &["supervise"], Some(&missing));
+    assert!(!supervised.status.success(), "{supervised:?}");
+    assert!(supervised.stderr.is_empty(), "{supervised:?}");
+    assert!(
+        String::from_utf8_lossy(&supervised.stdout).starts_with("{\"error\":\"notify_required:"),
+        "{supervised:?}"
+    );
+    assert_eq!(starts(dir), before);
+    assert!(!dir.join("prototype.sqlite3").exists());
+    assert_eq!(checked(invoke(dir, OWNER, &["pending"], None)), json!([]));
+    assert!(
+        !invoke(
+            dir,
+            OWNER,
+            &["receive", missing["job"].as_str().unwrap()],
+            None
+        )
+        .status
+        .success()
+    );
+    let configured = background(missing);
+    let receipt = checked(invoke(dir, OWNER, &["submit"], Some(&configured)));
+    assert_eq!(receipt["job"], configured["job"]);
+    let id = configured["job"].as_str().unwrap();
+    let report = settled(dir, id);
+    assert_eq!(report["state"], "finished");
+    assert_eq!(report["events"].as_array().unwrap().len(), 1);
+    assert_eq!(report["events"][0]["delivery"], "accepted");
+    assert_eq!(starts(dir), before + 1);
+    println!(
+        "Background submit and supervise reject missing notices before reservation or launch; configured submit delivers its notice"
+    );
+}
+
 fn main() {
     let args: Vec<_> = env::args().skip(1).collect();
     if matches!(args.first().map(String::as_str), Some("run" | "--print")) {
         return worker(&args);
+    }
+    if args.first().map(String::as_str) == Some("queue") {
+        assert_eq!(args.len(), 6);
+        assert_eq!(args[2], OWNER);
+        assert_eq!(args[5], "--resume");
+        return;
     }
     for probe in [
         admission,
@@ -595,6 +652,7 @@ fn main() {
         conflicts,
         retries,
         job_classes,
+        background_notices,
     ] {
         let dir = tempfile::Builder::new()
             .prefix("admission λ ")

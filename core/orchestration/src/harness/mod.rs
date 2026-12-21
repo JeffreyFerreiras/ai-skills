@@ -1,4 +1,3 @@
-//! Adapters own the external CLI grammar and translate only recognized events.
 mod claude;
 mod codex;
 mod cursor;
@@ -9,7 +8,6 @@ use crate::{Request, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// Inventory only. Discovery never selects or executes an untrusted PATH entry.
 pub fn probe() -> Value {
     let dirs = std::env::var_os("PATH").unwrap_or_default();
     let find = |names: &[&str]| {
@@ -96,8 +94,6 @@ impl Evidence {
         self.error.is_none() && self.text.trim_start().starts_with("BLOCKED:")
     }
     pub fn event(&mut self, kind: Harness, bytes: &[u8]) {
-        // A later success cannot repair invalid evidence. Keep the first reason
-        // and any subsequent usable output, but never announce it as a blocker.
         let prior_error = self.error;
         self.parse(kind, bytes);
         self.error = prior_error.or(self.error);

@@ -1,5 +1,3 @@
-//! Claude Code 2.1.353 stream-json. The interrupt RPC only acknowledges a
-//! request. Wait for the original command's cancellation before correcting it.
 use super::stdio::{Event, Wire};
 use crate::{
     Request, Result,
@@ -67,7 +65,6 @@ impl Wire for Adapter {
         if r.harness != Harness::Claude || !valid_id(&r.job) {
             return Err("invalid Claude dialog".into());
         }
-        // Share the one-shot model/effort allowlist and safe-mode tool policy.
         let mut launch = harness::launch(r)?;
         launch.input.clear();
         launch.args.retain(|s| s != "--no-session-persistence");
@@ -105,7 +102,6 @@ impl Wire for Adapter {
     }
 
     fn send(&mut self, id: &str, text: &str, steer: bool) -> Result<Vec<Event>> {
-        // Command IDs are unique within a job but may recur after --resume.
         let command = Command {
             uuid: uuid(&sha256(format!("{}:{id}", self.job).as_bytes())),
             text: text.into(),
@@ -200,7 +196,6 @@ impl Wire for Adapter {
                 {
                     return Err("unexpected Claude abort".into());
                 } else {
-                    // Never allow an aborted partial block to become an answer.
                     self.evidence.error = Some("aborted Claude block");
                 }
             }
@@ -302,8 +297,6 @@ impl Adapter {
         Ok(vec![])
     }
 
-    // If the answer won a race with interrupt, consume both receipts and
-    // discard the stale correction without ever sending its text.
     fn finish(&mut self) -> Result<Vec<Event>> {
         if self.stage != Stage::Completed || (self.correction.is_some() && !self.interrupt_ack) {
             return Ok(vec![]);

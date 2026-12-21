@@ -1,7 +1,6 @@
 #Requires -Version 7.3
 # Invoke in a trusted PowerShell process. Supply a separate lead grant with
 # the preapproved UTF-8 digest. Never splat a worker packet as an approval.
-# & $bridge submit -Approval $grant -Text $prompt [-CodexPath $codex]
 # & $bridge receive -Job $job -Event finished | ConvertFrom-Json
 # & $bridge follow -Approval $control -Text $followUp
 [CmdletBinding(PositionalBinding=$false)]
@@ -54,6 +53,9 @@ if ($launch -or $control) {
     if ($launch) {
         if (!$Text -or $Approval['job_class'] -cnotin 'routine','complex','difficult') {
             throw 'Expected approved text and job_class.'
+        }
+        if ($Action -eq 'submit' -and (!$CodexPath -or !$Approval['codex_sha256'])) {
+            throw 'Background jobs require CodexPath and codex_sha256 for completion notices.'
         }
         if ([bool]$CodexPath -ne ($null -ne $Approval['codex_sha256'])) {
             throw 'Supply both CodexPath and codex_sha256 for notifications, or neither.'

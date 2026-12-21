@@ -8,7 +8,6 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-// Authenticate membership before filtering by settlement or retry lineage.
 fn admission_hash(db: &Connection) -> Result<String> {
     let mut data = Sha256::new();
     serde_json::to_writer(&mut data, &("admission-v1", db.path()))?;
@@ -25,8 +24,6 @@ fn admission_hash(db: &Connection) -> Result<String> {
             ),
         )?;
     }
-    // An erased session tombstone could permit a second root or a fork.
-    // An empty dialog table contributes no bytes to legacy admission seals.
     let mut dialogs = db.prepare("SELECT job,prior,root_digest FROM dialogs ORDER BY job")?;
     let mut rows = dialogs.query([])?;
     while let Some(row) = rows.next()? {
@@ -62,8 +59,6 @@ pub(super) fn verify_admission(db: &Connection) -> Result<()> {
     Ok(())
 }
 
-// A new output need not exist yet. Resolve the nearest existing ancestor so
-// junctions and directory aliases cannot split a reservation into two names.
 fn write_path(path: &Path, workspace: &Path) -> Result<PathBuf> {
     if !path.is_absolute()
         || path.components().any(|part| match part {
@@ -109,7 +104,6 @@ fn go(model: &str) -> bool {
 }
 
 fn check_capacity(db: &Connection, r: &Request, writes: &[PathBuf]) -> Result<()> {
-    // Unknown and cancelled jobs still own their claims until proven settled.
     let mut active =
         db.prepare("SELECT job,model,concurrency,writes FROM jobs WHERE settled IS NULL")?;
     let mut rows = active.query([])?;
@@ -145,8 +139,6 @@ impl Store {
         deadline: i64,
     ) -> Result<i64> {
         Self::verify(db, prior)?;
-        // A new model or executable requires its own authorization. The lead
-        // cannot transfer a failure to another task or restart the clock.
         let tick = db
             .query_row(
                 "SELECT budget_tick FROM jobs WHERE job=? AND owner=? AND retry_scope=?
@@ -158,7 +150,7 @@ impl Store {
             )
             .optional()?
             .ok_or("retry not permitted")?;
-        if !(1..=480_000).contains(&tick.saturating_sub(monotonic())) {
+        if !(1..=crate::contract::MAX_DEADLINE_MS).contains(&tick.saturating_sub(monotonic())) {
             return Err("retry budget expired or invalid".into());
         }
         Ok(tick)
@@ -187,8 +179,6 @@ impl Store {
         let digest = sha256(&serde_json::to_vec(&(r, &workspace, policy, queue))?);
         let scope = sha256(&serde_json::to_vec(&(&r.prompt, &workspace, &writes))?);
 
-        // Take the writer lock before reading. Concurrent submissions either
-        // observe this exact attempt or compete for the remaining capacity.
         let tx = Transaction::new_unchecked(&self.db, TransactionBehavior::Immediate)?;
         verify_admission(&tx)?;
         let existing = tx

@@ -29,8 +29,26 @@ fn now() -> i64 {
 fn executable(p: &Path) -> bool {
     policy::local(p) && p.extension().is_some_and(|s| s.eq_ignore_ascii_case("exe")) && p.is_file()
 }
+
+fn notification_origin() -> bool {
+    if env::var("CODEX_INTERNAL_ORIGINATOR_OVERRIDE").as_deref() == Ok("Codex Desktop") {
+        return true;
+    }
+    env::var("HC_TERMINAL_ID").is_ok_and(|id| {
+        id.strip_prefix('t').is_some_and(|suffix| {
+            !suffix.is_empty()
+                && suffix
+                    .bytes()
+                    .all(|c| c.is_ascii_digit() || c.is_ascii_lowercase())
+        })
+    }) && env::var("HC_TERMINAL_SOCKET").is_ok_and(|socket| {
+        socket
+            .strip_prefix(r"\\.\pipe\")
+            .is_some_and(|name| !name.is_empty())
+    }) && env::var("HC_SCOPE").is_ok_and(|scope| !scope.trim().is_empty())
+}
+
 fn submit(bytes: &[u8]) -> Result<()> {
-    // Do not keep the caller's capture pipes open in the long-lived supervisor.
     use std::os::windows::io::AsRawHandle;
     use windows_sys::Win32::Foundation::{HANDLE_FLAG_INHERIT, SetHandleInformation};
     for handle in [
@@ -38,7 +56,6 @@ fn submit(bytes: &[u8]) -> Result<()> {
         io::stdout().as_raw_handle(),
         io::stderr().as_raw_handle(),
     ] {
-        // SAFETY: these borrowed standard handles are live for the duration of the call.
         unsafe {
             SetHandleInformation(handle, HANDLE_FLAG_INHERIT, 0);
         }
@@ -135,12 +152,16 @@ fn cli() -> Result<()> {
             if !executable(&path) {
                 return Err("missing_cli: missing trusted Codex executable".into());
             }
-            if env::var("CODEX_INTERNAL_ORIGINATOR_OVERRIDE").as_deref() != Ok("Codex Desktop") {
-                return Err("expected Desktop and absolute Codex CLI path".into());
+            if !notification_origin() {
+                return Err("expected Codex Desktop or a local Herdr terminal".into());
             }
             Some(path)
-        } else {
+        } else if op == "run" {
             None
+        } else {
+            return Err(
+                "notify_required: background requests require completion notices".into(),
+            );
         };
         let parent = if op == "supervise" {
             env::var("ORCHESTRATOR_CEILING")
@@ -183,7 +204,7 @@ fn cli() -> Result<()> {
                 if current["settled"].is_number() || current["state"] == "unknown" {
                     break;
                 }
-                if start.elapsed().as_secs() > 480 {
+                if start.elapsed().as_secs() > (contract::MAX_DEADLINE_MS / 1000) as u64 {
                     return Err("watch expired".into());
                 }
                 std::thread::sleep(std::time::Duration::from_millis(150));

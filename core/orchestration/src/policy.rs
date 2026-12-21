@@ -1,5 +1,3 @@
-//! The lead supplies approval separately from the worker request. The lead
-//! and its process environment are trusted. Worker processes never inherit it.
 use crate::{Request, Result, harness::Harness, sha256, valid_id};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -69,7 +67,6 @@ fn pin(path: &Path, digest: &str) -> Result<File> {
     {
         return Err("unsafe_image: expected a local regular image without reparse points".into());
     }
-    // Hold the exact file being hashed against write/delete through CreateProcessW.
     let file = OpenOptions::new()
         .read(true)
         .share_mode(FILE_SHARE_READ)
@@ -172,7 +169,6 @@ pub fn authorize(req: &Request, owner: &str, cli: Option<&Path>) -> Result<Vec<F
         )?);
     }
     if let Some(path) = cli {
-        // Verify now, and lock again at dispatch to cover a late replacement.
         pin_cli(path)?;
     }
     Ok(pins)

@@ -1,5 +1,3 @@
-//! A bounded conversation. Only the supervisor owns the provider transport.
-//! Other CLI invocations exchange authenticated journal rows.
 #[path = "dialog/claude.rs"]
 mod claude;
 #[path = "dialog/codex.rs"]
@@ -81,8 +79,6 @@ impl Dialog<'_> {
                         self.db.dialog_step(&turn.id, "streaming", None)?;
                         turn.streaming = true;
                     }
-                    // Bounded, untrusted assistant text only. Never expose a
-                    // reasoning part, or mistake a prefix for a settled reply.
                     let mut n = text.len().min(4096);
                     while !text.is_char_boundary(n) {
                         n -= 1
@@ -133,7 +129,6 @@ impl Dialog<'_> {
                     }
                 } else {
                     let steer = kind == "steer";
-                    // Never reinterpret a stale steering command as a fresh prompt.
                     if steer && (self.pending.len() != 1 || !self.pending[0].delivered) {
                         self.db.dialog_step(id, "failed", None)?;
                         continue;
@@ -215,8 +210,6 @@ fn scope(r: &Request, owner: &str) -> Result<String> {
     if r.harness == crate::harness::Harness::Opencode {
         return Ok(legacy);
     }
-    // Native providers retain their own histories. A different profile,
-    // harness or Cursor script must not inherit a previous session.
     let profiles = [
         "USERPROFILE",
         "HOME",

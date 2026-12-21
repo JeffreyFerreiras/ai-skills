@@ -1,5 +1,3 @@
-//! Opt-in, process-local QPC observations for the foreground acceptance driver.
-//! Only milestone names and ticks are retained. No file writes or worker data.
 use serde_json::Value;
 use std::{
     collections::BTreeMap,

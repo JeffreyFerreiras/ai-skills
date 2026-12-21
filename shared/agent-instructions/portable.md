@@ -43,6 +43,8 @@ without requesting permission already granted.
 - Avoid script wrappers for simple file operations.
 - Batch independent reads and searches; keep dependent actions and shared-state writes sequential.
 - Use the environment's patch tool for manual edits.
+- Do not write code comments, except documentation comments; let names,
+  structure, and tests carry the meaning.
 
 ## Verification
 
