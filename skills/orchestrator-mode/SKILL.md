@@ -72,7 +72,7 @@ Check `HC_TERMINAL_ID`, `HC_TERMINAL_SOCKET`, and `HC_SCOPE` for Herdr
 Desktop context. When running in Herdr Desktop, read `herdr-app --skill`
 and follow `hc --skill` for worker delegation and report-back. Open a new
 Herdr pane for each delegated OpenCode or Codex chat, setting its folder
-explicitly to the task's working checkout. Launch Codex with `--no-daemon`.
+explicitly to the task's working folder. Launch Codex with `--no-daemon`.
 
 ## Windows x64 worker control
 
