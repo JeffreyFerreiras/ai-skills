@@ -1,89 +1,28 @@
-//! A02–A04, A08 and A12 with a real held worker and a private journal per probe.
+//! A02–A04, A08 and A12 with a held admission-peer worker and a private journal per probe.
 #[path = "../support/auth.rs"]
 mod auth;
+#[path = "../support/admission.rs"]
+mod common;
+
+use common::{LITERAL, OWNER, wait_for};
 use serde_json::{Value, json};
 use std::{
     env, fs,
-    io::{Read, Write},
+    io::Write,
     path::Path,
     process::{Command, Output, Stdio},
     sync::Barrier,
     thread,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
-const OWNER: &str = "11111111-2222-4333-8444-555555555555";
 const OTHER: &str = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
-const LITERAL: &str = "λ \"a b\" & echo expanded > injected & %PATH% $(whoami) \\";
 
-fn wait_for(mut check: impl FnMut() -> bool) {
-    let start = Instant::now();
-    while !check() {
-        assert!(start.elapsed() < Duration::from_secs(12), "fixture timeout");
-        thread::sleep(Duration::from_millis(15));
-    }
-}
-
-fn worker(args: &[String]) {
-    // Count actual entries into worker code, independently of launch replies.
+fn scratch() -> tempfile::TempDir {
     tempfile::Builder::new()
-        .prefix("start-")
-        .tempfile_in(".")
+        .prefix("admission λ ")
+        .tempdir()
         .unwrap()
-        .keep()
-        .unwrap();
-    assert!(env::var_os("CODEX_THREAD_ID").is_none());
-    assert!(env::var_os("ORCHESTRATOR_AUTH").is_none());
-    if args[0] == "--print" {
-        assert!(args.windows(2).any(|pair| pair == ["--tools", ""]));
-        let mut prompt = String::new();
-        std::io::stdin().read_to_string(&mut prompt).unwrap();
-        assert_eq!(prompt, LITERAL);
-        println!(
-            "{}",
-            json!({"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":[],"session_id":"mock"})
-        );
-        println!(
-            "{}",
-            json!({"type":"result","subtype":"success","is_error":false,"session_id":"mock","stop_reason":"end_turn","permission_denials":[],"result":prompt})
-        );
-        return;
-    }
-    let prompt = args.last().unwrap();
-    let config: Value =
-        serde_json::from_str(&env::var("OPENCODE_CONFIG_CONTENT").unwrap()).unwrap();
-    assert_eq!(config["permission"]["*"], "deny");
-    if let Some(label) = prompt.strip_prefix("hold-") {
-        assert!(label.bytes().all(|b| b.is_ascii_alphanumeric()));
-        // Both mock writers keep the same scratch target open until released.
-        let _writer = label.starts_with("writer").then(|| {
-            let mut file = fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open("shared")
-                .unwrap();
-            writeln!(file, "{label}").unwrap();
-            file
-        });
-        fs::write(label, "").unwrap();
-        wait_for(|| Path::new("release").exists());
-    }
-    println!("{}", json!({"type":"step_start","sessionID":"mock"}));
-    if prompt == "retry" && args.iter().any(|arg| arg == "fixture/model#max") {
-        println!(
-            "{}",
-            json!({"type":"error","error":{"name":"APIError",
-            "data":{"statusCode":503, "isRetryable":true}}})
-        );
-        std::process::exit(1);
-    }
-    if prompt == "generic" {
-        println!("{}", json!({"type":"error","error":{"name":"APIError"}}));
-        std::process::exit(1);
-    }
-    let text = json!({"argv":args,"cwd":env::current_dir().unwrap()}).to_string();
-    println!("{}", json!({"type":"text","part":{"text":text}}));
-    println!("{}", json!({"type":"step_finish","part":{"reason":"stop"}}));
 }
 
 fn starts(dir: &Path) -> usize {
@@ -104,7 +43,7 @@ fn request(n: u8, prompt: &str) -> Value {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_millis();
-    json!({"job":format!("{n:032x}"), "program":env::current_exe().unwrap(),
+    json!({"job":format!("{n:032x}"), "program":env!("CARGO_BIN_EXE_admission-peer"),
         "harness":"opencode","prompt":prompt,"model":"fixture/model","effort":"max",
         "deadline_ms":now+20000})
 }
@@ -132,7 +71,7 @@ fn execute(
         .env("TEMP", dir)
         .env("PATH", dir)
         .env("ORCHESTRATOR_STATE", dir)
-        .env("ORCHESTRATOR_CODEX", env::current_exe().unwrap())
+        .env("ORCHESTRATOR_CODEX", env!("CARGO_BIN_EXE_admission-peer"))
         .env("CODEX_INTERNAL_ORIGINATOR_OVERRIDE", "Codex Desktop")
         .env("CODEX_THREAD_ID", owner)
         .args(args)
@@ -170,7 +109,57 @@ fn rejected(out: Output, category: &str) {
     );
 }
 
-fn admission(dir: &Path) {
+fn settled(dir: &Path, id: &str) -> Value {
+    let mut report = Value::Null;
+    wait_for(|| {
+        report = checked(invoke(dir, OWNER, &["receive", id], None));
+        report["settled"].is_number()
+            && report["events"]
+                .as_array()
+                .is_some_and(|events| events.iter().all(|e| e["delivery"] == "accepted"))
+    });
+    report
+}
+
+fn removal(dir: &Path, id: &str, report: &Value) {
+    fs::write(dir.join("unrelated"), "keep").unwrap();
+    let call = |args: &[&str]| invoke(dir, OWNER, args, None);
+    assert!(!call(&["remove", id]).status.success());
+    assert!(!call(&["ack", id, "blocked"]).status.success());
+    assert!(
+        !invoke(dir, OTHER, &["ack", id, "finished"], None)
+            .status
+            .success()
+    );
+    assert_eq!(checked(call(&["receive", id])), *report);
+    assert!(call(&["ack", id, "finished"]).status.success());
+    let acked = checked(call(&["receive", id]));
+    assert!(acked["events"][0]["ack"].is_number());
+    for _ in 1..=2 {
+        let out = call(&["remove", id]);
+        assert!(out.status.success(), "{out:?}");
+        let read = call(&["receive", id]);
+        if read.status.success() {
+            assert!(checked(read)["report"].is_null());
+        }
+    }
+    assert_eq!(fs::read_to_string(dir.join("unrelated")).unwrap(), "keep");
+    let journal = rusqlite::Connection::open(dir.join("prototype.sqlite3")).unwrap();
+    let removed: bool = journal
+        .query_row(
+            "SELECT state='removed' AND report IS NULL AND session IS NULL AND digest IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM notices WHERE job=jobs.job) FROM jobs WHERE job=?",
+            [id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(removed);
+}
+
+#[test]
+fn admission_rejects_invalid_inputs_and_unverified_authorization() {
+    let workspace = scratch();
+    let dir = workspace.path();
     for (n, (key, value, category)) in [
         ("effort", json!("unsupported"), "invalid_request:"),
         ("program", json!(dir.join("missing.exe")), "missing_worker:"),
@@ -243,13 +232,10 @@ fn admission(dir: &Path) {
     assert_eq!(run(&claude)["report"], LITERAL);
     assert!(!dir.join("injected").exists());
     assert_eq!(starts(dir), 2);
-    println!(
-        "A02 10 invalid inputs, 0 starts; exact OpenCode argv/cwd, Claude empty tools argument and literal stdin preserved"
-    );
 
     // Distinguish an absent host approval from a stale executable digest.
     let altered = dir.join("different.exe");
-    fs::copy(env::current_exe().unwrap(), &altered).unwrap();
+    fs::copy(env!("CARGO_BIN_EXE_admission-peer"), &altered).unwrap();
     fs::OpenOptions::new()
         .append(true)
         .open(&altered)
@@ -268,29 +254,19 @@ fn admission(dir: &Path) {
             cmd,
             &unverified,
             &auth::hashes(
-                &env::current_exe().unwrap(),
+                Path::new(env!("CARGO_BIN_EXE_admission-peer")),
                 unverified["prompt"].as_str().unwrap(),
             ),
         );
     });
     rejected(stale, "image_changed:");
     assert_eq!(starts(dir), 2);
-    println!("A02 missing authorization and changed executable rejected before launch");
 }
 
-fn settled(dir: &Path, id: &str) -> Value {
-    let mut report = Value::Null;
-    wait_for(|| {
-        report = checked(invoke(dir, OWNER, &["receive", id], None));
-        report["settled"].is_number()
-            && report["events"]
-                .as_array()
-                .is_some_and(|events| events.iter().all(|e| e["delivery"] == "accepted"))
-    });
-    report
-}
-
-fn duplicates(dir: &Path) {
+#[test]
+fn duplicate_submissions_share_one_worker_and_acknowledged_removal_is_idempotent() {
+    let workspace = scratch();
+    let dir = workspace.path();
     let r = background(request(20, "hold-race"));
     let id = r["job"].as_str().unwrap();
     let submit = |r: &Value| invoke(dir, OWNER, &["submit"], Some(r));
@@ -335,48 +311,12 @@ fn duplicates(dir: &Path) {
     removal(dir, id, &report);
     assert!(!submit(&r).status.success());
     assert_eq!(starts(dir) - before, 1);
-    println!("A03 {replies} receipts, 1 worker, changed and post-removal replays rejected");
 }
 
-fn removal(dir: &Path, id: &str, report: &Value) {
-    fs::write(dir.join("unrelated"), "keep").unwrap();
-    let call = |args: &[&str]| invoke(dir, OWNER, args, None);
-    assert!(!call(&["remove", id]).status.success());
-    assert!(!call(&["ack", id, "blocked"]).status.success());
-    assert!(
-        !invoke(dir, OTHER, &["ack", id, "finished"], None)
-            .status
-            .success()
-    );
-    assert_eq!(checked(call(&["receive", id])), *report);
-    assert!(call(&["ack", id, "finished"]).status.success());
-    let acked = checked(call(&["receive", id]));
-    assert!(acked["events"][0]["ack"].is_number());
-    for _ in 1..=2 {
-        let out = call(&["remove", id]);
-        assert!(out.status.success(), "{out:?}");
-        let read = call(&["receive", id]);
-        if read.status.success() {
-            assert!(checked(read)["report"].is_null());
-        }
-    }
-    assert_eq!(fs::read_to_string(dir.join("unrelated")).unwrap(), "keep");
-    let journal = rusqlite::Connection::open(dir.join("prototype.sqlite3")).unwrap();
-    let removed: bool = journal
-        .query_row(
-            "SELECT state='removed' AND report IS NULL AND session IS NULL AND digest IS NOT NULL
-         AND NOT EXISTS (SELECT 1 FROM notices WHERE job=jobs.job) FROM jobs WHERE job=?",
-            [id],
-            |row| row.get(0),
-        )
-        .unwrap();
-    assert!(removed);
-    println!(
-        "A12 live, foreign and unacknowledged removal rejected, acknowledged removal idempotent"
-    );
-}
-
-fn overlap(dir: &Path) {
+#[test]
+fn concurrency_caps_hold_workers_and_cancellation_frees_a_slot() {
+    let workspace = scratch();
+    let dir = workspace.path();
     let labels = ["one", "two", "three", "four"];
     let mut ids = Vec::new();
     for (i, label) in labels.iter().enumerate() {
@@ -426,10 +366,12 @@ fn overlap(dir: &Path) {
         assert_eq!(settled(dir, id)["state"], "finished");
     }
     assert_eq!(starts(dir), 5);
-    println!("A04 four workers overlapped, both caps enforced, cancellation freed one slot");
 }
 
-fn conflicts(dir: &Path) {
+#[test]
+fn write_paths_and_go_models_serialize_across_threads() {
+    let workspace = scratch();
+    let dir = workspace.path();
     let mut first = background(request(40, "hold-writer1"));
     first["writes"] = json!([dir.join("shared"), dir.join("output")]);
     let mut go = background(request(41, "hold-go1"));
@@ -485,12 +427,12 @@ fn conflicts(dir: &Path) {
         fs::read_to_string(dir.join("shared")).unwrap(),
         "writer1\nwriter2\n"
     );
-    println!(
-        "A04 write paths and Go serialized across threads, conflicts released after settlement"
-    );
 }
 
-fn retries(dir: &Path) {
+#[test]
+fn approved_retry_consumes_the_original_budget() {
+    let workspace = scratch();
+    let dir = workspace.path();
     let run = |r: &Value| invoke(dir, OWNER, &["run"], Some(r));
     let prior = request(50, "retry");
     let failure = checked(run(&prior));
@@ -557,12 +499,12 @@ fn retries(dir: &Path) {
     retry["retry_of"] = prior["job"].clone();
     rejected(run(&retry), "admission integrity check failed");
     assert_eq!(starts(dir), 3);
-    println!(
-        "A08 one approved retry consumed the original budget, generic errors and forks denied"
-    );
 }
 
-fn job_classes(dir: &Path) {
+#[test]
+fn authorized_class_limits_and_mismatched_grants() {
+    let workspace = scratch();
+    let dir = workspace.path();
     for (n, (class, seconds)) in [("routine", 600), ("complex", 600), ("difficult", 600)]
         .into_iter()
         .enumerate()
@@ -590,10 +532,12 @@ fn job_classes(dir: &Path) {
         );
     }
     assert_eq!(starts(dir), 3);
-    println!("PASS authorized class limits and mismatched grants");
 }
 
-fn background_notices(dir: &Path) {
+#[test]
+fn background_submit_requires_a_notice_before_launch() {
+    let workspace = scratch();
+    let dir = workspace.path();
     let before = starts(dir);
     let missing = request(60, "missing notice");
     rejected(
@@ -629,35 +573,4 @@ fn background_notices(dir: &Path) {
     assert_eq!(report["events"].as_array().unwrap().len(), 1);
     assert_eq!(report["events"][0]["delivery"], "accepted");
     assert_eq!(starts(dir), before + 1);
-    println!(
-        "Background submit and supervise reject missing notices before reservation or launch; configured submit delivers its notice"
-    );
-}
-
-fn main() {
-    let args: Vec<_> = env::args().skip(1).collect();
-    if matches!(args.first().map(String::as_str), Some("run" | "--print")) {
-        return worker(&args);
-    }
-    if args.first().map(String::as_str) == Some("queue") {
-        assert_eq!(args.len(), 6);
-        assert_eq!(args[2], OWNER);
-        assert_eq!(args[5], "--resume");
-        return;
-    }
-    for probe in [
-        admission,
-        duplicates,
-        overlap,
-        conflicts,
-        retries,
-        job_classes,
-        background_notices,
-    ] {
-        let dir = tempfile::Builder::new()
-            .prefix("admission λ ")
-            .tempdir()
-            .unwrap();
-        probe(dir.path());
-    }
 }

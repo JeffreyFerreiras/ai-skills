@@ -234,3 +234,52 @@ impl Store {
         Ok(budget.saturating_sub(monotonic()).max(0))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn go_matches_only_the_opencode_go_provider() {
+        assert!(go("opencode-go/glm-5.4"));
+        assert!(go("OpenCode-Go/glm-5.4"));
+        assert!(!go("opencode/glm-5.4"));
+        assert!(!go("opencode-go"));
+        assert!(!go("/glm-5.4"));
+        assert!(!go(""));
+    }
+
+    #[test]
+    fn write_path_resolves_new_files_inside_the_workspace() {
+        let workspace = tempfile::tempdir().unwrap();
+        let root = workspace.path().canonicalize().unwrap();
+        let resolved = write_path(&root.join("sub").join("out.txt"), &root).unwrap();
+        assert!(resolved.to_string_lossy().eq_ignore_ascii_case(
+            &root.join("sub").join("out.txt").to_string_lossy()
+        ));
+        assert!(resolved.is_absolute());
+    }
+
+    #[test]
+    fn write_path_rejects_relative_parent_and_unclean_names() {
+        let workspace = tempfile::tempdir().unwrap();
+        let root = workspace.path().canonicalize().unwrap();
+        assert!(write_path(Path::new("out.txt"), &root).is_err());
+        assert!(write_path(&root.join("..").join("evil.txt"), &root).is_err());
+        assert!(write_path(&root.join("name."), &root).is_err());
+        assert!(write_path(&root.join("name "), &root).is_err());
+        assert!(write_path(&root.join("a:b"), &root).is_err());
+    }
+
+    #[test]
+    fn write_path_rejects_targets_outside_the_workspace() {
+        let workspace = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let root = workspace.path().canonicalize().unwrap();
+        let target = outside.path().canonicalize().unwrap().join("out.txt");
+        assert_eq!(
+            write_path(&target, &root).unwrap_err().to_string(),
+            "write outside workspace"
+        );
+    }
+}

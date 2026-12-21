@@ -271,3 +271,35 @@ impl Tree {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quote_wraps_plain_and_empty_arguments() {
+        assert_eq!(quote(""), "\"\"");
+        assert_eq!(quote("plain"), "\"plain\"");
+        assert_eq!(quote("a b"), "\"a b\"");
+    }
+
+    #[test]
+    fn quote_escapes_embedded_quotes_and_trailing_backslashes() {
+        assert_eq!(quote("a\"b"), "\"a\\\"b\"");
+        assert_eq!(quote("a\\"), "\"a\\\\\"");
+        assert_eq!(quote("a\\\\"), "\"a\\\\\\\\\"");
+        assert_eq!(quote("a\\\"b"), "\"a\\\\\\\"b\"");
+    }
+
+    #[test]
+    fn quote_preserves_backslashes_before_other_characters() {
+        assert_eq!(quote("a\\b"), "\"a\\b\"");
+        assert_eq!(quote("C:\\work\\tool.exe"), "\"C:\\work\\tool.exe\"");
+    }
+
+    #[test]
+    fn wide_is_nul_terminated() {
+        assert_eq!(wide(OsStr::new("ab")), vec![97, 98, 0]);
+        assert_eq!(wide(OsStr::new("")), vec![0]);
+    }
+}

@@ -100,3 +100,40 @@ pub struct Request {
     #[serde(default)]
     pub no_effects: bool,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn valid_id_accepts_only_thirty_two_lowercase_hex_digits() {
+        assert!(valid_id("0123456789abcdef0123456789abcdef"));
+        assert!(valid_id(&"a".repeat(32)));
+        assert!(!valid_id(&"a".repeat(31)));
+        assert!(!valid_id(&"a".repeat(33)));
+        assert!(!valid_id(&"A".repeat(32)));
+        assert!(!valid_id(&"g".repeat(32)));
+        assert!(!valid_id(""));
+    }
+
+    #[test]
+    fn sha256_matches_known_vectors() {
+        assert_eq!(
+            sha256(b""),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+        assert_eq!(
+            sha256(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
+
+    #[test]
+    fn every_job_class_shares_the_protocol_ceiling() {
+        for class in [JobClass::Routine, JobClass::Complex, JobClass::Difficult] {
+            assert_eq!(class.limit(), MAX_DEADLINE_MS);
+        }
+        assert!(JobClass::Routine.routine());
+        assert!(!JobClass::Complex.routine());
+    }
+}
