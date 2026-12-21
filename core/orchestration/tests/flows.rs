@@ -1,25 +1,33 @@
-//! The test executable doubles as a model, descendant process and private queue.
+//! Drive the supervisor CLI against the flows-peer fixture binary, which
+//! impersonates the OpenCode worker, Codex notifier and harness CLIs.
 #[path = "../support/auth.rs"]
 mod auth;
+#[path = "../support/flows.rs"]
+mod common;
 
+use common::{OWNER, SECRET};
 use serde_json::{Value, json};
 use std::{
-    env, fs,
-    io::{Read, Write},
-    path::Path,
+    fs,
+    io::Write,
+    path::{Path, PathBuf},
     process::{Command, Output, Stdio},
+    sync::OnceLock,
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
-const OWNER: &str = "11111111-2222-4333-8444-555555555555";
+
 const JOB: &str = "11111111111111111111111111111111";
-const SECRET: &str = "private text";
+const PEER: &str = env!("CARGO_BIN_EXE_flows-peer");
+const DESKTOP: &[(&str, &str)] = &[("CODEX_INTERNAL_ORIGINATOR_OVERRIDE", "Codex Desktop")];
+
 fn now() -> u128 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_millis()
 }
+
 fn wait_for(mut check: impl FnMut() -> bool) {
     let t = Instant::now();
     while !check() {
@@ -28,128 +36,33 @@ fn wait_for(mut check: impl FnMut() -> bool) {
     }
 }
 
-fn fixture(args: &[String]) {
-    match args[0].as_str() {
-        "--print" => {
-            let mut prompt = String::new();
-            std::io::stdin().read_to_string(&mut prompt).unwrap();
-            assert_eq!(prompt, SECRET);
-            assert!(env::var_os("CODEX_APP_TOOLS_PIPE_PATH").is_none());
-            if args.contains(&"--mode=ask".to_owned()) {
-                assert!(args.contains(&"--disable-auto-update".to_owned()));
-                assert!(args.contains(&"json".to_owned()));
-            } else {
-                assert!(args.windows(2).any(|p| p == ["--tools", ""]));
-                assert_eq!(env::var("CLAUDE_CODE_EFFORT_LEVEL").unwrap(), "high");
-                println!(
-                    "{}",
-                    json!({"type":"system","subtype":"init","session_id":"s","model":"claude-sonnet-4-6","tools":[]})
-                );
-                println!(
-                    "{}",
-                    json!({"type":"assistant","session_id":"s","message":{"model":"claude-sonnet-4-6","content":[{"type":"text","text":prompt}]}})
-                );
-            }
-            println!(
-                "{}",
-                json!({"type":"result","session_id":"s","subtype":"success","is_error":false,"result":prompt,"stop_reason":"end_turn","permission_denials":[]})
-            );
-            return;
-        }
-        "queue" => {
-            assert!(env::var_os("HC_TERMINAL_SOCKET").is_none());
-            assert_eq!(args[1], "--thread");
-            assert_eq!(args[2], OWNER);
-            assert_eq!(args[3], "--message");
-            assert_eq!(args[5], "--resume");
-            assert!(!args[4].contains(SECRET));
-            eprintln!("message was queued, but could not resume thread: {SECRET}");
-            writeln!(
-                fs::OpenOptions::new()
-                    .append(true)
-                    .create(true)
-                    .open("calls")
-                    .unwrap(),
-                "{}",
-                args[4]
-            )
-            .unwrap();
-            return;
-        }
-        "descendant" => {
-            thread::sleep(Duration::from_millis(1700));
-            fs::write("escaped", "!").unwrap();
-            return;
-        }
-        "--no-daemon" => {
-            let mut input = String::new();
-            std::io::stdin().read_to_string(&mut input).unwrap();
-            assert_eq!(input, "stdin sample");
-            println!(
-                "{}",
-                json!({"type":"thread.started","thread_id":"test-thread"})
-            );
-            println!(
-                "{}",
-                json!({"type":"item.completed","item":{"type":"agent_message","text":"final"}})
-            );
-            println!("{}", json!({"type":"turn.completed"}));
-            return;
-        }
-        "run" => {}
-        _ => panic!("bad invocation"),
-    }
-    assert!(env::var_os("CODEX_THREAD_ID").is_none());
-    for key in [
-        "ORCHESTRATOR_AUTH",
-        "NODE_OPTIONS",
-        "ANTHROPIC_API_KEY",
-        "UNRELATED_CANARY",
-        "HC_TERMINAL_SOCKET",
-    ] {
-        assert!(
-            env::var_os(key).is_none(),
-            "{key} should not reach OpenCode"
-        );
-    }
-    assert!(args.contains(&"opencode-go/glm-5.4#max".to_string()));
-    let prompt = args.last().unwrap();
-    if prompt == "flood" {
-        println!("{}", "x".repeat(1_100_000));
-        return;
-    }
-    println!("{}", json!({"type":"step_start","sessionID":"fixture"}));
-    if prompt == "invalid" {
-        println!("not JSON");
-        return;
-    }
-    if prompt == "error" {
-        println!("{}", json!({"type":"error"}))
-    }
-    if prompt == "block" {
-        println!("{}", json!({"type":"text","part":{"text":"BLOC"}}));
-        println!(
-            "{}",
-            json!({"type":"text","part":{"text":"KED: private text"}})
-        );
-        thread::sleep(Duration::from_millis(450));
-    } else {
-        println!("{}", json!({"type":"text","part":{"text":prompt}}))
-    }
-    if prompt == "hang" {
-        let mut child = Command::new(env::current_exe().unwrap())
-            .arg("descendant")
-            .spawn()
-            .unwrap();
-        fs::write("started", "yes").unwrap();
-        let _ = child.wait();
-    }
-    println!("{}", json!({"type":"step_finish","part":{"reason":"stop"}}))
+fn request(program: &Path, job: &str, prompt: &str) -> Value {
+    json!({"job":job,"harness":"opencode","program":program,"model":"opencode-go/glm-5.4","effort":"max","prompt":prompt,"deadline_ms":now()+20_000,"notify":true})
 }
 
-fn request(path: &Path, job: &str, prompt: &str) -> Value {
-    json!({"job":job,"harness":"opencode","program":path,"model":"opencode-go/glm-5.4","effort":"max","prompt":prompt,"deadline_ms":now()+10000,"notify":true})
+struct Portable {
+    _dir: tempfile::TempDir,
+    exe: PathBuf,
 }
+
+/// Every scenario launches one relocated executable under a portable path.
+/// Copying it into each workspace made parallel tests serialize on the
+/// platform image scan, so the copy is shared and workspaces stay separate.
+fn orchestrator() -> &'static Path {
+    static PORTABLE: OnceLock<Portable> = OnceLock::new();
+    &PORTABLE
+        .get_or_init(|| {
+            let dir = tempfile::Builder::new()
+                .prefix("portable 測試 ")
+                .tempdir()
+                .unwrap();
+            let exe = dir.path().join("orchestrator.exe");
+            fs::copy(env!("CARGO_BIN_EXE_orchestrator"), &exe).unwrap();
+            Portable { _dir: dir, exe }
+        })
+        .exe
+}
+
 fn invoke(
     folder: &Path,
     args: &[&str],
@@ -157,7 +70,7 @@ fn invoke(
     owner: &str,
     context: &[(&str, &str)],
 ) -> Output {
-    let mut cmd = Command::new(folder.join("orchestrator.exe"));
+    let mut cmd = Command::new(orchestrator());
     cmd.args(args)
         .current_dir(folder)
         .env("PATH", folder)
@@ -172,7 +85,7 @@ fn invoke(
         .env_remove("HC_SCOPE")
         .envs(context.iter().copied())
         .env("ORCHESTRATOR_STATE", folder)
-        .env("ORCHESTRATOR_CODEX", env::current_exe().unwrap())
+        .env("ORCHESTRATOR_CODEX", PEER)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -189,6 +102,8 @@ fn invoke(
     }
     p.wait_with_output().unwrap()
 }
+
+#[track_caller]
 fn checked(out: Output) -> Value {
     assert!(
         out.status.success(),
@@ -197,97 +112,151 @@ fn checked(out: Output) -> Value {
     );
     serde_json::from_slice(&out.stdout).unwrap()
 }
-fn main() {
-    let args: Vec<_> = env::args().skip(1).collect();
-    if matches!(
-        args.first().map(String::as_str),
-        Some("run" | "queue" | "--no-daemon" | "descendant" | "--print")
-    ) {
-        return fixture(&args);
+
+struct Lead(tempfile::TempDir);
+
+impl Lead {
+    fn new() -> Self {
+        let dir = tempfile::Builder::new()
+            .prefix("portable 測試 ")
+            .tempdir()
+            .unwrap();
+        let lead = Self(dir);
+        // The first launch of the relocated executable pays the platform
+        // image scan; keep that outside scenarios with tight deadlines.
+        assert!(lead.call(&["pending"], None).status.success());
+        lead
     }
-    let dir = tempfile::Builder::new()
-        .prefix("portable 測試 ")
-        .tempdir()
-        .unwrap();
-    let folder = dir.path();
-    fs::copy(
-        env!("CARGO_BIN_EXE_orchestrator"),
-        folder.join("orchestrator.exe"),
-    )
-    .unwrap();
-    let exe = env::current_exe().unwrap();
-    let make = |num: u8, prompt: &str| request(&exe, &format!("{num:032x}"), prompt);
-    let desktop = [("CODEX_INTERNAL_ORIGINATOR_OVERRIDE", "Codex Desktop")];
-    let call = |args: &[&str], data: Option<Value>| invoke(folder, args, data, OWNER, &desktop);
-    let run = |r: Value| checked(call(&["run"], Some(r)));
-    let mut preview = make(9, "no launch");
+
+    fn path(&self) -> &Path {
+        self.0.path()
+    }
+
+    fn make(&self, num: u8, prompt: &str) -> Value {
+        request(Path::new(PEER), &format!("{num:032x}"), prompt)
+    }
+
+    fn call(&self, args: &[&str], data: Option<Value>) -> Output {
+        invoke(self.path(), args, data, OWNER, DESKTOP)
+    }
+
+    fn run(&self, r: Value) -> Value {
+        checked(self.call(&["run"], Some(r)))
+    }
+}
+
+#[test]
+fn unlaunchable_preview_harness_is_rejected() {
+    let lead = Lead::new();
+    let mut preview = lead.make(9, "no launch");
     preview["harness"] = json!("cursor");
-    assert!(!call(&["run"], Some(preview)).status.success());
-    let mut expired = make(10, "expired");
+    assert!(!lead.call(&["run"], Some(preview)).status.success());
+}
+
+#[test]
+fn expired_deadline_is_rejected() {
+    let lead = Lead::new();
+    let mut expired = lead.make(10, "expired");
     expired["deadline_ms"] = json!(now() - 1);
-    assert!(!call(&["run"], Some(expired)).status.success());
-    let missing = request(&folder.join("missing.exe"), JOB, "no launch");
-    let out = call(&["run"], Some(missing));
+    assert!(!lead.call(&["run"], Some(expired)).status.success());
+}
+
+#[test]
+fn missing_program_reports_missing_worker() {
+    let lead = Lead::new();
+    let missing = request(&lead.path().join("missing.exe"), JOB, "no launch");
+    let out = lead.call(&["run"], Some(missing));
     assert!(!out.status.success());
     assert!(
         String::from_utf8_lossy(&out.stderr).starts_with("missing_worker:"),
         "{out:?}"
     );
-    assert_eq!(checked(call(&["pending"], None)), json!([]));
+}
+
+#[test]
+fn pending_is_empty_before_any_submission() {
+    let lead = Lead::new();
+    assert_eq!(checked(lead.call(&["pending"], None)), json!([]));
+}
+
+#[test]
+fn accepted_job_round_trips_prompt_and_guards_duplicate_and_foreign_receive() {
+    let lead = Lead::new();
     let arg = "path with spaces \"; & %! Ω \\";
-    let r = run(make(1, arg));
+    let r = lead.run(lead.make(1, arg));
     assert_eq!(r["report"], arg);
     assert_eq!(r["state"], "finished");
     assert_eq!(r["events"][0]["delivery"], "accepted");
     assert_eq!(r["events"][0]["warning"], "resume_failed");
     assert!(r["events"][0]["queue_ms"].is_i64());
     assert!(!r.to_string().contains(SECRET));
-    assert!(!call(&["run"], Some(make(1, "different"))).status.success());
+    assert!(
+        !lead
+            .call(&["run"], Some(lead.make(1, "different")))
+            .status
+            .success()
+    );
     assert!(
         !invoke(
-            folder,
+            lead.path(),
             &["receive", r["job"].as_str().unwrap()],
             None,
             "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-            &desktop
+            DESKTOP
         )
         .status
         .success()
     );
-    let block = run(make(2, "block"));
+}
+
+/// A finished job and a blocked job each queue exactly one notice, so the
+/// blocked job's cumulative call count proves the blocked event is not
+/// notified twice when it also settles.
+#[test]
+fn blocked_job_notifies_once_and_dedups_acknowledgment() {
+    let lead = Lead::new();
+    let r = lead.run(lead.make(1, "accepted"));
+    let block = lead.run(lead.make(2, "block"));
     assert_eq!(block["state"], "blocked");
     assert_eq!(block["events"].as_array().unwrap().len(), 1);
     assert!(block["events"][0]["created"].as_i64().unwrap() < block["settled"].as_i64().unwrap());
     assert_eq!(
-        fs::read_to_string(folder.join("calls"))
+        fs::read_to_string(lead.path().join("calls"))
             .unwrap()
             .lines()
             .count(),
         2
     );
     let blocked = block["job"].as_str().unwrap();
-    assert_eq!(checked(call(&["receive", blocked], None)), block);
+    assert_eq!(checked(lead.call(&["receive", blocked], None)), block);
     for i in 0..2 {
         assert!(
-            call(&["ack", blocked, "blocked"], None).status.success(),
+            lead.call(&["ack", blocked, "blocked"], None)
+                .status
+                .success(),
             "{i}"
         )
     }
-    assert!(call(&["remove", blocked], None).status.success());
-    assert!(!call(&["receive", blocked], None).status.success());
+    assert!(lead.call(&["remove", blocked], None).status.success());
+    assert!(!lead.call(&["receive", blocked], None).status.success());
     assert_eq!(
-        checked(call(&["receive", r["job"].as_str().unwrap()], None)),
+        checked(lead.call(&["receive", r["job"].as_str().unwrap()], None)),
         r
     );
+}
+
+#[test]
+fn partial_terminal_context_is_denied() {
+    let lead = Lead::new();
     let herdr = [
         ("HC_TERMINAL_ID", "t17"),
         ("HC_TERMINAL_SOCKET", r"\\.\pipe\herdr-test"),
         ("HC_SCOPE", "test-scope"),
     ];
     let denied = invoke(
-        folder,
+        lead.path(),
         &["run"],
-        Some(make(13, "partial context")),
+        Some(lead.make(13, "partial context")),
         OWNER,
         &herdr[..2],
     );
@@ -296,10 +265,20 @@ fn main() {
         String::from_utf8_lossy(&denied.stderr)
             .contains("expected Codex Desktop or a local Herdr terminal")
     );
+}
+
+#[test]
+fn herdr_terminal_context_reports_owner_and_finished_result() {
+    let lead = Lead::new();
+    let herdr = [
+        ("HC_TERMINAL_ID", "t17"),
+        ("HC_TERMINAL_SOCKET", r"\\.\pipe\herdr-test"),
+        ("HC_SCOPE", "test-scope"),
+    ];
     let report = checked(invoke(
-        folder,
+        lead.path(),
         &["run"],
-        Some(make(13, "herdr report")),
+        Some(lead.make(13, "herdr report")),
         OWNER,
         &herdr,
     ));
@@ -307,45 +286,81 @@ fn main() {
     assert_eq!(report["report"], "herdr report");
     assert_eq!(report["state"], "finished");
     assert_eq!(report["events"][0]["delivery"], "accepted");
-    let mut c = make(3, "stdin sample");
+}
+
+#[test]
+fn codex_harness_reads_prompt_from_stdin() {
+    let lead = Lead::new();
+    let mut c = lead.make(3, "stdin sample");
     c["harness"] = json!("codex");
     c["model"] = json!("demo");
     c["effort"] = json!("high");
-    assert_eq!(run(c)["state"], "finished");
-    let mut claude = make(11, SECRET);
+    assert_eq!(lead.run(c)["state"], "finished");
+}
+
+#[test]
+fn claude_harness_streams_prompt_through_peer() {
+    let lead = Lead::new();
+    let mut claude = lead.make(11, SECRET);
     claude["harness"] = json!("claude");
     claude["model"] = json!("claude-sonnet-4-6");
     claude["effort"] = json!("high");
-    assert_eq!(run(claude)["state"], "finished");
-    let agent = folder.join("cursor-agent.exe");
-    fs::copy(&exe, &agent).unwrap();
-    let mut cursor = make(12, SECRET);
+    assert_eq!(lead.run(claude)["state"], "finished");
+}
+
+#[test]
+fn cursor_harness_runs_the_renamed_peer() {
+    let lead = Lead::new();
+    let agent = lead.path().join("cursor-agent.exe");
+    fs::copy(PEER, &agent).unwrap();
+    let mut cursor = lead.make(12, SECRET);
     cursor["program"] = json!(agent);
     cursor["harness"] = json!("cursor");
     cursor["model"] = json!("sonnet-4-thinking");
     cursor["effort"] = json!("default");
-    assert_eq!(run(cursor)["state"], "finished");
-    for (n, case) in [(4, "invalid"), (5, "error"), (6, "flood")] {
-        assert_eq!(run(make(n, case))["state"], "failed")
-    }
-    let mut late = make(7, "hang");
+    assert_eq!(lead.run(cursor)["state"], "finished");
+}
+
+#[test]
+fn invalid_output_fails_job() {
+    let lead = Lead::new();
+    assert_eq!(lead.run(lead.make(4, "invalid"))["state"], "failed")
+}
+
+#[test]
+fn provider_error_fails_job() {
+    let lead = Lead::new();
+    assert_eq!(lead.run(lead.make(5, "error"))["state"], "failed")
+}
+
+#[test]
+fn oversized_output_fails_job() {
+    let lead = Lead::new();
+    assert_eq!(lead.run(lead.make(6, "flood"))["state"], "failed")
+}
+
+#[test]
+fn deadline_interrupts_a_hung_worker() {
+    let lead = Lead::new();
+    let mut late = lead.make(7, "hang");
     late["deadline_ms"] = json!(now() + 650);
-    assert_eq!(run(late)["state"], "timed-out");
-    assert!(folder.join("started").exists());
-    fs::remove_file(folder.join("started")).unwrap();
-    checked(call(&["submit"], Some(request(&exe, JOB, "hang"))));
-    wait_for(|| folder.join("started").exists());
-    let cancel = call(&["cancel", JOB], None);
+    assert_eq!(lead.run(late)["state"], "timed-out");
+    assert!(lead.path().join("started").exists());
+}
+
+#[test]
+fn cancel_terminates_the_worker_process_tree() {
+    let lead = Lead::new();
+    checked(lead.call(&["submit"], Some(request(Path::new(PEER), JOB, "hang"))));
+    wait_for(|| lead.path().join("started").exists());
+    let cancel = lead.call(&["cancel", JOB], None);
     assert!(
         cancel.status.success(),
         "{:?}, {:?}",
         cancel,
-        checked(call(&["receive", JOB], None))
+        checked(lead.call(&["receive", JOB], None))
     );
-    wait_for(|| checked(call(&["receive", JOB], None))["state"] == "cancelled");
+    wait_for(|| checked(lead.call(&["receive", JOB], None))["state"] == "cancelled");
     thread::sleep(Duration::from_millis(1900));
-    assert!(!folder.join("escaped").exists());
-    println!(
-        "PASS relocated binary, JSON, argv, stdin, Desktop and Herdr callbacks, callback isolation, dedup, ack, bad evidence, timeout, submit/cancel and tree cleanup"
-    );
+    assert!(!lead.path().join("escaped").exists());
 }

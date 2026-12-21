@@ -1,14 +1,17 @@
-//! Black-box fault probes. Workers and callbacks run only this executable.
+//! Black-box fault probes. Workers and callbacks run only the faults-peer binary.
 #[path = "../support/auth.rs"]
 mod auth;
+#[path = "../support/faults.rs"]
+mod common;
 
+use common::{JOB, OWNER};
 use rusqlite::{Connection, ErrorCode};
 use serde_json::{Value, json};
 use std::{
-    env, fs,
+    fs,
     io::Write,
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
-    process::{self, Child, Command, Output, Stdio},
+    process::{Child, Command, Output, Stdio},
     sync::Barrier,
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
@@ -18,9 +21,7 @@ use windows_sys::Win32::{
     System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject},
 };
 
-const OWNER: &str = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const OTHER: &str = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-const JOB: &str = "123456789abcdef0123456789abcdef0";
 const DB: &str = "prototype.sqlite3";
 const TOKENS: [&str; 2] = [
     "11111111111111111111111111111111",
@@ -32,74 +33,6 @@ fn now() -> u128 {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_millis()
-}
-
-fn mark(name: &str) {
-    let mut f = fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(name)
-        .unwrap();
-    writeln!(f, "{}", process::id()).unwrap();
-}
-
-fn fixture(args: &[String]) {
-    match args[0].as_str() {
-        "control" => mark("control"),
-        "queue" => {
-            assert_eq!(args[2], OWNER);
-            assert!(args[4].contains(JOB));
-            if args[4].contains("timed-out") {
-                mark("timeout-notice");
-                return;
-            }
-            assert!(args[4].contains("blocked"));
-            mark("callback");
-        }
-        "descendant" => {
-            let mut stderr = std::io::stderr().lock();
-            let chunk = [b'x'; 65536];
-            for _ in 0..160 {
-                stderr.write_all(&chunk).unwrap();
-            }
-            mark("flooded");
-            let start = Instant::now();
-            while start.elapsed() < Duration::from_secs(10) {
-                stderr.write_all(&chunk).unwrap();
-                thread::sleep(Duration::from_millis(5));
-            }
-            return;
-        }
-        "run" => {
-            mark("worker");
-            println!("{}", json!({"type":"step_start","sessionID":"private"}));
-            match args.last().unwrap().as_str() {
-                "hang" => {
-                    let mut child = Command::new(env::current_exe().unwrap())
-                        .arg("descendant")
-                        .spawn()
-                        .unwrap();
-                    println!(
-                        "{}",
-                        json!({"type":"text","part":{"text":"BLOCKED: waiting"}})
-                    );
-                    child.wait().unwrap();
-                    return;
-                }
-                "unavailable" => println!(
-                    "{}",
-                    json!({"type":"error","error":{"name":"APIError","data":{"statusCode":503,"isRetryable":true}}})
-                ),
-                "finish" => {}
-                _ => unreachable!(),
-            }
-            println!("{}", json!({"type":"text","part":{"text":"answer"}}));
-            println!("{}", json!({"type":"step_finish","part":{"reason":"stop"}}));
-            return;
-        }
-        _ => unreachable!(),
-    }
-    thread::sleep(Duration::from_secs(30));
 }
 
 fn checked(out: Output) -> Value {
@@ -147,7 +80,7 @@ impl Trial {
             .env("ORCHESTRATOR_STATE", dir)
             .env("CODEX_THREAD_ID", OWNER)
             .env("CODEX_INTERNAL_ORIGINATOR_OVERRIDE", "Codex Desktop")
-            .env("ORCHESTRATOR_CODEX", env::current_exe().unwrap());
+            .env("ORCHESTRATOR_CODEX", env!("CARGO_BIN_EXE_faults-peer"));
         command
     }
 
@@ -205,7 +138,8 @@ impl Trial {
     }
 }
 
-fn image_faults() {
+#[test]
+fn changed_or_missing_provider_image_is_rejected() {
     let t = Trial::new();
     let image = t.0.path().join("fixture.exe");
     for callback in [false, true] {
@@ -217,7 +151,7 @@ fn image_faults() {
         } else {
             req["program"] = json!(image);
         }
-        fs::copy(env::current_exe().unwrap(), &image).unwrap();
+        fs::copy(env!("CARGO_BIN_EXE_faults-peer"), &image).unwrap();
         auth::authorize(&mut cmd, &req);
         // Keep a runnable PE image so launching it by mistake is observable.
         fs::OpenOptions::new()
@@ -246,13 +180,14 @@ fn image_faults() {
 
 fn request(prompt: &str) -> Value {
     json!({
-        "job":JOB, "program":env::current_exe().unwrap(), "harness":"opencode",
+        "job":JOB, "program":env!("CARGO_BIN_EXE_faults-peer"), "harness":"opencode",
         "model":"fixture/model", "effort":"max", "prompt":prompt,
         "notify":prompt == "hang", "deadline_ms":now()+30000,
     })
 }
 
-fn launch_faults() {
+#[test]
+fn launch_failures_leave_unknown_jobs_without_workers() {
     let t = Trial::new();
     let db = t.db();
     db.execute_batch(
@@ -289,7 +224,8 @@ fn launch_faults() {
     assert_eq!(t.count("worker"), 0);
 }
 
-fn failed_commit() {
+#[test]
+fn failed_commit_is_recovered_as_unknown() {
     let t = Trial::new();
     let db = t.db();
     // SQLite reports SQLITE_FULL when AUTOINCREMENT runs out of row IDs.
@@ -323,7 +259,8 @@ fn failed_commit() {
     assert_eq!(t.count("worker"), 1);
 }
 
-fn corrupt_database() {
+#[test]
+fn corrupt_database_rejects_commands_without_rewriting() {
     let t = Trial::new();
     assert_eq!(checked(t.run(&request("finish")))["state"], "finished");
     let path = t.0.path().join(DB);
@@ -344,7 +281,8 @@ fn corrupt_database() {
     assert_eq!(t.count("worker"), 1);
 }
 
-fn tampered_record() {
+#[test]
+fn tampered_journal_record_is_rejected() {
     let t = Trial::new();
     let db = t.db();
     let failed = checked(t.run(&request("unavailable")));
@@ -401,7 +339,8 @@ fn tampered_record() {
     t.expect_rejection(&["remove", JOB]);
 }
 
-fn concurrent_readers() {
+#[test]
+fn concurrent_readers_agree_and_claims_are_exclusive() {
     let t = Trial::new();
     let report = checked(t.run(&request("finish")));
     assert_eq!(report["state"], "finished");
@@ -476,7 +415,8 @@ fn concurrent_readers() {
     assert_eq!(t.read(&["pending"]), json!([]));
 }
 
-fn cleanup() {
+#[test]
+fn removal_rejects_linked_journal_and_keeps_unrelated_files() {
     let root = tempfile::tempdir().unwrap();
     let t = Trial(tempfile::tempdir_in(root.path()).unwrap());
     let unrelated = t.0.path().join("unrelated");
@@ -545,7 +485,8 @@ fn cleanup() {
     assert!(minimal);
 }
 
-fn availability() {
+#[test]
+fn unavailable_provider_fails_and_expired_deadline_is_rejected() {
     let t = Trial::new();
     let mut req = request("unavailable");
     let deadline = now() + 1500;
@@ -575,10 +516,11 @@ impl Drop for Control {
     }
 }
 
-fn deadline_under_load() {
+#[test]
+fn deadline_under_database_load_stops_worker_tree_and_notifies() {
     let t = Trial::new();
     let mut control = Control(
-        Command::new(env::current_exe().unwrap())
+        Command::new(env!("CARGO_BIN_EXE_faults-peer"))
             .arg("control")
             .current_dir(t.0.path())
             .spawn()
@@ -639,27 +581,5 @@ fn deadline_under_load() {
     println!(
         "Tree exit observed {} ms after deadline while queue still hung",
         stopped - deadline
-    );
-}
-
-fn main() {
-    let args: Vec<_> = env::args().skip(1).collect();
-    if matches!(
-        args.first().map(String::as_str),
-        Some("control" | "run" | "queue" | "descendant")
-    ) {
-        return fixture(&args);
-    }
-    image_faults();
-    launch_faults();
-    failed_commit();
-    corrupt_database();
-    tampered_record();
-    concurrent_readers();
-    cleanup();
-    availability();
-    deadline_under_load();
-    println!(
-        "PASS image, launch and commit faults, journal tampering, exclusive claims, guarded cleanup, provider failure and deadline under load"
     );
 }

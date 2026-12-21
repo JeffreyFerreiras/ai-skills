@@ -2,10 +2,11 @@ use super::stdio::{Event, Wire};
 use crate::{
     Request, Result,
     harness::{self, Evidence, Harness, Launch},
-    sha256, valid_id,
+    valid_id,
 };
 use serde_json::{Value, json};
 use std::path::Path;
+use uuid::Uuid;
 
 #[derive(Default, PartialEq)]
 enum Stage {
@@ -45,17 +46,6 @@ pub struct Adapter {
     preview: String,
 }
 
-fn uuid(hex: &str) -> String {
-    format!(
-        "{}-{}-{}-{}-{}",
-        &hex[..8],
-        &hex[8..12],
-        &hex[12..16],
-        &hex[16..20],
-        &hex[20..32]
-    )
-}
-
 fn control(id: &str, subtype: &str) -> Event {
     Event::Write(json!({"type":"control_request","request_id":id,"request":{"subtype":subtype}}))
 }
@@ -71,7 +61,10 @@ impl Wire for Adapter {
         if prior.is_some_and(|id| !super::stdio::uuid(id)) {
             return Err("invalid Claude continuation".into());
         }
-        let session = prior.map_or_else(|| uuid(&r.job), str::to_owned);
+        let session = prior.map_or_else(
+            || Uuid::new_v5(&Uuid::NAMESPACE_OID, r.job.as_bytes()).to_string(),
+            str::to_owned,
+        );
         launch.args.extend([
             "--input-format".into(),
             "stream-json".into(),
@@ -103,7 +96,11 @@ impl Wire for Adapter {
 
     fn send(&mut self, id: &str, text: &str, steer: bool) -> Result<Vec<Event>> {
         let command = Command {
-            uuid: uuid(&sha256(format!("{}:{id}", self.job).as_bytes())),
+            uuid: Uuid::new_v5(
+                &Uuid::NAMESPACE_OID,
+                format!("{}:{id}", self.job).as_bytes(),
+            )
+            .to_string(),
             text: text.into(),
             steer,
         };

@@ -273,3 +273,48 @@ pub(super) fn run(
         Harness::Opencode => unreachable!(),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use std::io::Cursor;
+
+    #[test]
+    fn uuid_accepts_hyphenated_hex_in_either_case() {
+        assert!(uuid("123e4567-e89b-12d3-a456-426614174000"));
+        assert!(uuid("123E4567-E89B-12D3-A456-426614174000"));
+    }
+
+    #[test]
+    fn uuid_rejects_nil_misplaced_separators_and_non_hex() {
+        assert!(!uuid("00000000-0000-0000-0000-000000000000"));
+        assert!(!uuid("123e4567xe89b-12d3-a456-426614174000"));
+        assert!(!uuid("123e4567-e89b-12d3-a456426614174000"));
+        assert!(!uuid("123e4567-e89b-12d3-a456-42661417400g"));
+        assert!(!uuid("123e4567-e89b-12d3-a456-42661417400"));
+        assert!(!uuid("123e4567-e89b-12d3-a456-4266141740000"));
+        assert!(!uuid("123e4567e89b12d3a456426614174000"));
+        assert!(!uuid(""));
+    }
+
+    fn framed(input: &str) -> Vec<Value> {
+        let (tx, rx) = mpsc::sync_channel(8);
+        frames(Cursor::new(input.as_bytes()), tx);
+        rx.iter().collect()
+    }
+
+    #[test]
+    fn frames_delivers_complete_object_lines_in_order() {
+        let got = framed("{\"type\":\"a\"}\n{\"type\":\"b\",\"n\":2}\n");
+        assert_eq!(got, vec![json!({"type": "a"}), json!({"type": "b", "n": 2})]);
+    }
+
+    #[test]
+    fn frames_stops_at_non_object_malformed_or_unterminated_input() {
+        assert!(framed("1\n{\"type\":\"a\"}\n").is_empty());
+        assert!(framed("not json\n{\"type\":\"a\"}\n").is_empty());
+        assert!(framed("{\"type\":\"a\"}").is_empty());
+        assert!(framed("").is_empty());
+    }
+}

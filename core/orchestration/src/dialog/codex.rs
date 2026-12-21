@@ -3,8 +3,6 @@ use crate::{Request, Result, harness::Launch};
 use serde_json::{Value, json};
 use std::{collections::HashSet, env};
 
-const VERSION: &str = "0.174.0";
-
 pub struct Adapter {
     model: String,
     effort: String,
@@ -171,12 +169,8 @@ impl Adapter {
     fn response(&mut self, method: &str, r: &Value) -> Result<Vec<Event>> {
         match method {
             "initialize" => {
-                let expected = format!("orchestrator/{VERSION} ");
-                if !r["userAgent"]
-                    .as_str()
-                    .is_some_and(|s| s.starts_with(&expected))
-                {
-                    return Err("unexpected Codex version".into());
+                if !r["userAgent"].as_str().is_some_and(|s| !s.is_empty()) {
+                    return Err("missing Codex user agent".into());
                 }
                 Ok(vec![
                     Event::Write(json!({"method":"initialized","params":{}})),
@@ -218,7 +212,6 @@ impl Adapter {
                 let id = identity(&t["id"])?;
                 let cwd = json!(env::current_dir()?);
                 if self.thread.as_deref().is_some_and(|prior| prior != id)
-                    || t["cliVersion"] != VERSION
                     || t["ephemeral"] != false
                     || !t["parentThreadId"].is_null()
                     || !t["forkedFromId"].is_null()
@@ -422,7 +415,7 @@ mod tests {
         let mut a = adapter()?;
         a.begin()?;
         a.receive(
-            json!({"id":1,"result":{"userAgent":format!("orchestrator/{VERSION} (Windows)")}}),
+            json!({"id":1,"result":{"userAgent":"orchestrator/9.9.9 (Windows)"}}),
         )?;
         let events = a.receive(json!({"id":2,"result":{"config":{"model_provider":"local",
             "mcp_servers":{"demo":{"env":{"key":"sensitive"}}}}}}))?;

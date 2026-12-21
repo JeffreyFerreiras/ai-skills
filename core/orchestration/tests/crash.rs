@@ -1,14 +1,16 @@
 //! Crash only a foreground supervisor started here. All worker and queue calls
-//! lead back to this test binary in a fresh, private journal directory.
+//! lead back to the crash-peer binary in a fresh, private journal directory.
 #[path = "../support/auth.rs"]
 mod auth;
+#[path = "../support/crash.rs"]
+mod common;
 
+use common::{JOB, OWNER};
 use serde_json::{Value, json};
 use std::{
-    env, fs,
-    io::Write,
+    fs,
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
-    process::{self, Child, Command, Stdio},
+    process::{Child, Command, Stdio},
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -17,48 +19,7 @@ use windows_sys::Win32::{
     System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject},
 };
 
-const OWNER: &str = "11111111-2222-4333-8444-555555555555";
 const OTHER: &str = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-const JOB: &str = "123456789abcdef0123456789abcdef0";
-
-fn started(role: &str) {
-    let mut file = fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(role)
-        .unwrap();
-    writeln!(file, "{}", process::id()).unwrap();
-}
-
-fn fixture(args: &[String]) {
-    match args[0].as_str() {
-        "run" => {
-            started("worker");
-            if args.last().unwrap() == "hang" {
-                Command::new(env::current_exe().unwrap())
-                    .arg("descendant")
-                    .spawn()
-                    .unwrap()
-                    .wait()
-                    .unwrap();
-                return;
-            }
-            println!("{}", json!({"type":"step_start","sessionID":"session"}));
-            println!("{}", json!({"type":"text","part":{"text":"verified"}}));
-            println!("{}", json!({"type":"step_finish","part":{"reason":"stop"}}));
-            return;
-        }
-        "descendant" => started("descendant"),
-        "queue" => {
-            assert_eq!(args[2], OWNER);
-            assert!(args[4].contains(JOB));
-            started("queue");
-        }
-        _ => unreachable!(),
-    }
-    // Bound fixture lifetime even if the engine fails to contain the tree.
-    thread::sleep(Duration::from_secs(30));
-}
 
 struct Trial {
     dir: tempfile::TempDir,
@@ -72,7 +33,7 @@ impl Trial {
         Self {
             dir: tempfile::tempdir().unwrap(),
             request: json!({
-                "job": JOB, "harness": "opencode", "program": env::current_exe().unwrap(),
+                "job": JOB, "harness": "opencode", "program": env!("CARGO_BIN_EXE_crash-peer"),
                 "model": "fixture/model", "effort": "max", "deadline_ms": deadline.as_millis(),
                 "prompt": prompt, "notify": notify
             }),
@@ -85,7 +46,7 @@ impl Trial {
             .env("PATH", self.dir.path())
             .env("CODEX_THREAD_ID", owner)
             .env("CODEX_INTERNAL_ORIGINATOR_OVERRIDE", "Codex Desktop")
-            .env("ORCHESTRATOR_CODEX", env::current_exe().unwrap())
+            .env("ORCHESTRATOR_CODEX", env!("CARGO_BIN_EXE_crash-peer"))
             .env("ORCHESTRATOR_STATE", self.dir.path());
         cmd
     }
@@ -184,7 +145,8 @@ fn unchanged(t: &Trial, owner: &str) {
     );
 }
 
-fn crash_running() {
+#[test]
+fn crash_running_worker_recovers_unknown_and_refuses_removal() {
     let t = Trial::new("hang", false);
     let supervisor = t.run();
     let tree = [t.observe("worker"), t.observe("descendant")];
@@ -249,18 +211,12 @@ fn crash_sending(acknowledged: bool) {
     assert_eq!(t.launches("worker").lines().count(), 1);
 }
 
-fn main() {
-    let args: Vec<_> = env::args().skip(1).collect();
-    if matches!(
-        args.first().map(String::as_str),
-        Some("run" | "queue" | "descendant")
-    ) {
-        return fixture(&args);
-    }
-    crash_running();
+#[test]
+fn crash_sending_unacknowledged_event_becomes_uncertain() {
     crash_sending(false);
+}
+
+#[test]
+fn crash_sending_acknowledged_event_stays_finished() {
     crash_sending(true);
-    println!(
-        "PASS supervisor crash, tree containment, thread isolation, recovery and cleanup refusal for live, unknown and uncertain jobs"
-    );
 }

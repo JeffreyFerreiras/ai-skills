@@ -183,3 +183,103 @@ impl Session {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn model() -> Value {
+        json!({"providerID":"opencode-go","id":"glm-5.4","variant":"max"})
+    }
+
+    fn user(text: &str) -> Value {
+        json!({"id":"msg_1","type":"user","text":text})
+    }
+
+    fn assistant(text: &str, completed: bool) -> Value {
+        let mut row = json!({
+            "id":"msg_2","type":"assistant","agent":"build","model":model(),
+            "content":[{"type":"reasoning","text":"private"},{"type":"text","text":text}],
+            "time":{}
+        });
+        if completed {
+            row["time"]["completed"] = json!(1);
+            row["finish"] = json!("stop");
+        }
+        row
+    }
+
+    #[test]
+    fn observe_waits_for_the_user_receipt_then_reports_delivery() {
+        assert!(matches!(
+            observe(&[], "msg_1", "start", &model()).unwrap(),
+            Observation::Waiting
+        ));
+        assert!(matches!(
+            observe(&[user("start")], "msg_1", "start", &model()).unwrap(),
+            Observation::Delivered
+        ));
+    }
+
+    #[test]
+    fn observe_rejects_a_mismatched_user_receipt() {
+        assert!(observe(&[user("other")], "msg_1", "start", &model()).is_err());
+        let mut not_user = user("start");
+        not_user["type"] = json!("assistant");
+        assert!(observe(&[not_user], "msg_1", "start", &model()).is_err());
+    }
+
+    #[test]
+    fn observe_streams_then_answers_with_joined_text() {
+        let streaming = [user("start"), assistant("par", false)];
+        assert!(matches!(
+            observe(&streaming, "msg_1", "start", &model()).unwrap(),
+            Observation::Streaming(text) if text == "par"
+        ));
+        let answered = [
+            user("start"),
+            assistant("full answer", true),
+            json!({"type":"user","text":"next"}),
+        ];
+        assert!(matches!(
+            observe(&answered, "msg_1", "start", &model()).unwrap(),
+            Observation::Answered(text) if text == "full answer"
+        ));
+    }
+
+    #[test]
+    fn observe_rejects_wrong_model_tool_parts_and_unfinished_answers() {
+        let wrong_model = {
+            let mut row = assistant("x", true);
+            row["model"] = json!("other");
+            vec![user("start"), row]
+        };
+        assert!(observe(&wrong_model, "msg_1", "start", &model()).is_err());
+
+        let tool_part = {
+            let mut row = assistant("x", true);
+            row["content"] = json!([{"type":"tool","text":"x"}]);
+            vec![user("start"), row]
+        };
+        assert!(observe(&tool_part, "msg_1", "start", &model()).is_err());
+
+        let unfinished = {
+            let mut row = assistant("x", true);
+            row["finish"] = json!("length");
+            vec![user("start"), row]
+        };
+        assert!(observe(&unfinished, "msg_1", "start", &model()).is_err());
+    }
+
+    #[test]
+    fn messages_requires_a_bounded_list_of_unique_identities() {
+        let page = json!({"data":[{"id":"a"},{"id":"b"}]});
+        assert_eq!(messages(&page).unwrap().len(), 2);
+        assert!(messages(&json!({"data":{}})).is_err());
+        assert!(messages(&json!({"data":[{"id":"a"},{"id":"a"}]})).is_err());
+        assert!(messages(&json!({"data":[{"id":""}]})).is_err());
+        assert!(messages(&json!({"data":[{}]})).is_err());
+        let hundred: Vec<Value> = (0..100).map(|n| json!({"id":n.to_string()})).collect();
+        assert!(messages(&json!({"data":hundred})).is_err());
+    }
+}

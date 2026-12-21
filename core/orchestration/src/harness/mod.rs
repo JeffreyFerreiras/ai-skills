@@ -144,3 +144,83 @@ pub fn launch(req: &Request) -> Result<Launch> {
         Harness::Claude => claude::launch(req),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn blocked_requires_blocker_text_without_an_error() {
+        let mut e = Evidence::default();
+        e.text = "  BLOCKED: need input".into();
+        assert!(e.blocked());
+        e.error = Some("provider error");
+        assert!(!e.blocked());
+        e.error = None;
+        e.text = "answer".into();
+        assert!(!e.blocked());
+    }
+
+    #[test]
+    fn session_accepts_one_nonempty_bounded_identity() {
+        let mut e = Evidence::default();
+        e.session(&json!("ses_1"));
+        assert_eq!(e.session.as_deref(), Some("ses_1"));
+        e.session(&json!("ses_1"));
+        assert!(e.error.is_none());
+        e.session(&json!("ses_2"));
+        assert_eq!(e.error, Some("session changed"));
+        assert_eq!(e.session.as_deref(), Some("ses_1"));
+
+        for bad in [json!(""), json!("   "), json!(1), json!("x".repeat(161))] {
+            let mut fresh = Evidence::default();
+            fresh.session(&bad);
+            assert_eq!(fresh.error, Some("missing session"), "{bad}");
+            assert!(fresh.session.is_none());
+        }
+    }
+
+    #[test]
+    fn event_rejects_malformed_missing_type_and_non_assistant_roles() {
+        let mut bad_json = Evidence::default();
+        bad_json.event(Harness::Codex, b"not json");
+        assert_eq!(bad_json.error, Some("invalid JSON"));
+        assert!(!bad_json.complete);
+
+        let mut no_type = Evidence::default();
+        no_type.event(Harness::Codex, br#"{"session":"s"}"#);
+        assert_eq!(no_type.error, Some("missing event type"));
+
+        let mut role = Evidence::default();
+        role.event(
+            Harness::Codex,
+            br#"{"type":"thread.started","thread_id":"t","message":{"role":"user"}}"#,
+        );
+        assert_eq!(role.error, Some("unexpected response role"));
+    }
+
+    #[test]
+    fn event_after_completion_fails_and_first_error_is_kept() {
+        let mut e = Evidence::default();
+        e.complete = true;
+        e.text = "answer".into();
+        e.event(Harness::Codex, br#"{"type":"turn.started"}"#);
+        assert_eq!(e.error, Some("event after completion"));
+        assert!(!e.complete);
+
+        let mut kept = Evidence {
+            error: Some("first"),
+            ..Evidence::default()
+        };
+        kept.event(Harness::Codex, b"not json");
+        assert_eq!(kept.error, Some("first"));
+    }
+
+    #[test]
+    fn event_flags_embedded_provider_errors() {
+        let mut e = Evidence::default();
+        e.event(Harness::Codex, br#"{"type":"thread.started","thread_id":"t","error":{"code":1}}"#);
+        assert_eq!(e.error, Some("provider error"));
+    }
+}

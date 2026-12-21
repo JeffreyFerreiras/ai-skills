@@ -382,3 +382,22 @@ pub fn run(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn isolation_pins_the_provider_database_and_disables_network_services() {
+        let db = Path::new(r"C:\state\opencode.db");
+        assert_eq!(
+            isolation(db).unwrap(),
+            vec![
+                ("OPENCODE_DB".into(), r"C:\state\opencode.db".into()),
+                ("OPENCODE_DISABLE_AUTOUPDATE".into(), "1".into()),
+                ("OPENCODE_DISABLE_MODELS_FETCH".into(), "1".into()),
+                ("OPENCODE_DISABLE_PROJECT_CONFIG".into(), "1".into()),
+            ]
+        );
+    }
+}

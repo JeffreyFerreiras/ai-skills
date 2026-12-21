@@ -200,3 +200,25 @@ pub fn control(owner: &str, job: &str, id: &str, kind: &str, text: &str) -> Resu
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn local_accepts_absolute_disk_paths() {
+        assert!(local(Path::new(r"C:\work\repo")));
+        assert!(local(Path::new(r"C:\work\repo\file.txt")));
+        assert!(local(Path::new(r"D:\a\b\c")));
+    }
+
+    #[test]
+    fn local_rejects_relative_unc_parent_and_colon_paths() {
+        assert!(!local(Path::new(r"work\repo")));
+        assert!(!local(Path::new(r"\\server\share\repo")));
+        assert!(!local(Path::new(r"\\?\UNC\server\share")));
+        assert!(!local(Path::new(r"C:\work\..\repo")));
+        assert!(!local(Path::new(r"C:\work\a:b")));
+        assert!(!local(Path::new("")));
+    }
+}
