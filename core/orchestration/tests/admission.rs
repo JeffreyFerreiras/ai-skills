@@ -11,12 +11,18 @@ use std::{
     io::Write,
     path::Path,
     process::{Command, Output, Stdio},
-    sync::Barrier,
+    sync::{Barrier, Mutex, MutexGuard},
     thread,
     time::{SystemTime, UNIX_EPOCH},
 };
 
 const OTHER: &str = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+
+static SERIAL: Mutex<()> = Mutex::new(());
+
+fn serial() -> MutexGuard<'static, ()> {
+    SERIAL.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 fn scratch() -> tempfile::TempDir {
     tempfile::Builder::new()
@@ -158,6 +164,7 @@ fn removal(dir: &Path, id: &str, report: &Value) {
 
 #[test]
 fn admission_rejects_invalid_inputs_and_unverified_authorization() {
+    let _serial = serial();
     let workspace = scratch();
     let dir = workspace.path();
     for (n, (key, value, category)) in [
@@ -265,6 +272,7 @@ fn admission_rejects_invalid_inputs_and_unverified_authorization() {
 
 #[test]
 fn duplicate_submissions_share_one_worker_and_acknowledged_removal_is_idempotent() {
+    let _serial = serial();
     let workspace = scratch();
     let dir = workspace.path();
     let r = background(request(20, "hold-race"));
@@ -315,6 +323,7 @@ fn duplicate_submissions_share_one_worker_and_acknowledged_removal_is_idempotent
 
 #[test]
 fn concurrency_caps_hold_workers_and_cancellation_frees_a_slot() {
+    let _serial = serial();
     let workspace = scratch();
     let dir = workspace.path();
     let labels = ["one", "two", "three", "four"];
@@ -370,6 +379,7 @@ fn concurrency_caps_hold_workers_and_cancellation_frees_a_slot() {
 
 #[test]
 fn write_paths_and_go_models_serialize_across_threads() {
+    let _serial = serial();
     let workspace = scratch();
     let dir = workspace.path();
     let mut first = background(request(40, "hold-writer1"));
@@ -431,6 +441,7 @@ fn write_paths_and_go_models_serialize_across_threads() {
 
 #[test]
 fn approved_retry_consumes_the_original_budget() {
+    let _serial = serial();
     let workspace = scratch();
     let dir = workspace.path();
     let run = |r: &Value| invoke(dir, OWNER, &["run"], Some(r));
@@ -503,6 +514,7 @@ fn approved_retry_consumes_the_original_budget() {
 
 #[test]
 fn authorized_class_limits_and_mismatched_grants() {
+    let _serial = serial();
     let workspace = scratch();
     let dir = workspace.path();
     for (n, (class, seconds)) in [("routine", 600), ("complex", 600), ("difficult", 600)]
@@ -536,6 +548,7 @@ fn authorized_class_limits_and_mismatched_grants() {
 
 #[test]
 fn background_submit_requires_a_notice_before_launch() {
+    let _serial = serial();
     let workspace = scratch();
     let dir = workspace.path();
     let before = starts(dir);
