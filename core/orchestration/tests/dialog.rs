@@ -13,6 +13,7 @@ use std::{
     env, fs,
     io::Write,
     process::{Command, Output, Stdio},
+    sync::{Mutex, MutexGuard},
     thread,
     time::{Duration, Instant},
 };
@@ -20,6 +21,12 @@ use std::{
 const OTHER: &str = "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa";
 const CLOSE: &str = "44444444444444444444444444444444";
 const LATE: &str = "66666666666666666666666666666666";
+
+static SERIAL: Mutex<()> = Mutex::new(());
+
+fn serial() -> MutexGuard<'static, ()> {
+    SERIAL.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 #[derive(Deserialize)]
 struct History {
@@ -221,6 +228,7 @@ impl Lead {
 
 #[test]
 fn steer_follow_close_continuation_approval_and_acknowledgment() {
+    let _serial = serial();
     let lead = Lead::new();
     let req = lead.request(JOB);
     let mut unauthorized = req.clone();
@@ -307,6 +315,7 @@ fn steer_follow_close_continuation_approval_and_acknowledgment() {
 
 #[test]
 fn interrupt_unacknowledged_leaves_turn_uncertain() {
+    let _serial = serial();
     let lead = Lead::new();
     fs::write(lead.0.path().join("miss"), "").unwrap();
     lead.start();
@@ -320,6 +329,7 @@ fn interrupt_unacknowledged_leaves_turn_uncertain() {
 
 #[test]
 fn cancelled_job_settles_before_deadline() {
+    let _serial = serial();
     let lead = Lead::new();
     lead.start();
     lead.call(&["cancel", JOB]);
@@ -334,6 +344,7 @@ fn cancelled_job_settles_before_deadline() {
 
 #[test]
 fn stalled_provider_times_out_at_deadline() {
+    let _serial = serial();
     let lead = Lead::new();
     fs::write(lead.0.path().join("stall"), "").unwrap();
     let mut req = lead.request(JOB);
@@ -348,6 +359,7 @@ fn stalled_provider_times_out_at_deadline() {
 
 #[test]
 fn blocked_report_then_resolved_follow_up_notifies() {
+    let _serial = serial();
     let lead = Lead::new();
     fs::write(lead.0.path().join("block"), "").unwrap();
     let mut req = lead.request(JOB);

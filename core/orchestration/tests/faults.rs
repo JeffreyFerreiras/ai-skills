@@ -12,7 +12,7 @@ use std::{
     io::Write,
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
     process::{Child, Command, Output, Stdio},
-    sync::Barrier,
+    sync::{Barrier, Mutex, MutexGuard},
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -27,6 +27,12 @@ const TOKENS: [&str; 2] = [
     "11111111111111111111111111111111",
     "22222222222222222222222222222222",
 ];
+
+static SERIAL: Mutex<()> = Mutex::new(());
+
+fn serial() -> MutexGuard<'static, ()> {
+    SERIAL.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 fn now() -> u128 {
     SystemTime::now()
@@ -140,6 +146,7 @@ impl Trial {
 
 #[test]
 fn changed_or_missing_provider_image_is_rejected() {
+    let _serial = serial();
     let t = Trial::new();
     let image = t.0.path().join("fixture.exe");
     for callback in [false, true] {
@@ -188,6 +195,7 @@ fn request(prompt: &str) -> Value {
 
 #[test]
 fn launch_failures_leave_unknown_jobs_without_workers() {
+    let _serial = serial();
     let t = Trial::new();
     let db = t.db();
     db.execute_batch(
@@ -226,6 +234,7 @@ fn launch_failures_leave_unknown_jobs_without_workers() {
 
 #[test]
 fn failed_commit_is_recovered_as_unknown() {
+    let _serial = serial();
     let t = Trial::new();
     let db = t.db();
     // SQLite reports SQLITE_FULL when AUTOINCREMENT runs out of row IDs.
@@ -261,6 +270,7 @@ fn failed_commit_is_recovered_as_unknown() {
 
 #[test]
 fn corrupt_database_rejects_commands_without_rewriting() {
+    let _serial = serial();
     let t = Trial::new();
     assert_eq!(checked(t.run(&request("finish")))["state"], "finished");
     let path = t.0.path().join(DB);
@@ -283,6 +293,7 @@ fn corrupt_database_rejects_commands_without_rewriting() {
 
 #[test]
 fn tampered_journal_record_is_rejected() {
+    let _serial = serial();
     let t = Trial::new();
     let db = t.db();
     let failed = checked(t.run(&request("unavailable")));
@@ -341,6 +352,7 @@ fn tampered_journal_record_is_rejected() {
 
 #[test]
 fn concurrent_readers_agree_and_claims_are_exclusive() {
+    let _serial = serial();
     let t = Trial::new();
     let report = checked(t.run(&request("finish")));
     assert_eq!(report["state"], "finished");
@@ -417,6 +429,7 @@ fn concurrent_readers_agree_and_claims_are_exclusive() {
 
 #[test]
 fn removal_rejects_linked_journal_and_keeps_unrelated_files() {
+    let _serial = serial();
     let root = tempfile::tempdir().unwrap();
     let t = Trial(tempfile::tempdir_in(root.path()).unwrap());
     let unrelated = t.0.path().join("unrelated");
@@ -487,6 +500,7 @@ fn removal_rejects_linked_journal_and_keeps_unrelated_files() {
 
 #[test]
 fn unavailable_provider_fails_and_expired_deadline_is_rejected() {
+    let _serial = serial();
     let t = Trial::new();
     let mut req = request("unavailable");
     let deadline = now() + 1500;
@@ -518,6 +532,7 @@ impl Drop for Control {
 
 #[test]
 fn deadline_under_database_load_stops_worker_tree_and_notifies() {
+    let _serial = serial();
     let t = Trial::new();
     let mut control = Control(
         Command::new(env!("CARGO_BIN_EXE_faults-peer"))

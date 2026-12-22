@@ -31,9 +31,9 @@ if ((Compare-Object $declared $actual) -or $runtimes.Count -ne 1 -or $runtimes[0
 $fixtures = @{}
 Push-Location -LiteralPath "$skill/../../core/orchestration"
 try {
-    cargo test --locked --offline --release --no-run --test signals --test dialog --message-format=json-render-diagnostics |
+    cargo build --locked --offline --release --bin signals-peer --bin dialog-peer --message-format=json-render-diagnostics |
         ConvertFrom-Json | Where-Object reason -eq 'compiler-artifact' | ForEach-Object {
-            if ($_.target.name -in 'signals','dialog' -and $_.executable) {
+            if ($_.target.name -in 'signals-peer','dialog-peer' -and $_.executable) {
                 $fixtures[$_.target.name] = $_.executable
             }
         }
@@ -99,8 +99,8 @@ try {
     Copy-Item -LiteralPath $Bundle -Destination "$scratch/bin/windows-x64" -Recurse
     $worker = Join-Path $scratch 'signals.exe'
     $server = Join-Path $scratch 'dialog.exe'
-    Copy-Item -LiteralPath $fixtures.signals -Destination $worker
-    Copy-Item -LiteralPath $fixtures.dialog -Destination $server
+    Copy-Item -LiteralPath $fixtures.'signals-peer' -Destination $worker
+    Copy-Item -LiteralPath $fixtures.'dialog-peer' -Destination $server
     foreach ($key in $envForTest.Keys) {
         $saved[$key] = [Environment]::GetEnvironmentVariable($key)
         [Environment]::SetEnvironmentVariable($key, $envForTest[$key])
@@ -142,7 +142,7 @@ try {
     & $bridge ack -Job $unique -Event finished -Token $token
     & $bridge remove -Job $unique
 
-    # These IDs and literals belong to core/orchestration/tests/dialog.rs.
+    # These IDs and literals belong to core/orchestration/support/dialog.rs.
     $job = '1' * 32
     $next = '5' * 32
     $grant = New-TestGrant $server $job 'start'

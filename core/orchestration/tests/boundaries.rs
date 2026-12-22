@@ -10,9 +10,19 @@ use common::{
     AFTER_RESUME, BACKWARD, CANCEL_BEFORE_RESUME, CREATE_ERROR, FORWARD, LATE, ORDER_ROLE,
     RESUME_ERROR, UNCONFIRMED, WHILE_SUSPENDED,
 };
-use std::process::Command;
+use std::{
+    process::Command,
+    sync::{Mutex, MutexGuard},
+};
+
+static SERIAL: Mutex<()> = Mutex::new(());
+
+fn serial() -> MutexGuard<'static, ()> {
+    SERIAL.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 fn scenario(case: &str) {
+    let _serial = serial();
     let folder = tempfile::tempdir().unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_boundaries-peer"))
         .arg(case)
