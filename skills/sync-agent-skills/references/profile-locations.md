@@ -26,11 +26,14 @@ The canonical `ai-skills/skills` tree remains the source. An explicitly requeste
 - The older Codex changelog mentions `~/.codex/skills`; current Codex skill documentation lists `~/.agents/skills` for user skills. Do not move this setup's Codex skills to `.codex/skills` based on the older changelog.
 - Shared-profile sync retires duplicate custom folders from `$CODEX_HOME/skills` (default `~/.codex/skills`). It preserves each original folder in `.retired-profile-skills` under the same Codex home, outside the skills directory.
 
-## Claude
+## Claude Code
 
-- Start with `~/.claude`.
-- Look for markdown instructions, command folders, or skill-like folders already present before creating new structure.
-- Preserve Claude-specific file names and metadata instead of forcing Codex `SKILL.md` layout.
+- Personal skill root: `~/.claude/skills/<name>/SKILL.md`, according to the [Claude Code skill documentation](https://code.claude.com/docs/en/skills). When `CLAUDE_CONFIG_DIR` is set, use `$CLAUDE_CONFIG_DIR/skills` ([directory reference](https://code.claude.com/docs/en/claude-directory)).
+- The documentation does not list `~/.agents/skills` as a Claude Code location, so pass the Claude root as its own `--target-root`. The `inventory` command reports it as `claude-skills`.
+- Preserve claude.ai-synced skills (`synced/`, `anthropic-skills*`), `.trash/`, and plugin-managed skills under `~/.claude/plugins`.
+- A personal skill overrides a project or bundled skill with the same name. Report collisions instead of renaming.
+- Keep existing `~/.claude/commands` files and `CLAUDE.md`; they are not skill sync targets.
+- Personal skills do not reach cloud sessions or Cowork.
 
 ## Cursor
 

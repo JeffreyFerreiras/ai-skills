@@ -10,13 +10,18 @@ formats and duplicates first. Limit writes to the requested profiles. Leave
 project copies, built-ins, settings and unrelated custom skills alone.
 For local Codex and Cursor, update shared skills once in ~/.agents/skills.
 Keep Cursor-only skills in ~/.cursor/skills. Cursor Cloud needs separate setup.
+Claude Code needs its own copy in ~/.claude/skills, or
+$CLAUDE_CONFIG_DIR/skills when set. Updating ~/.agents/skills does not cover it.
 Check [profile locations](references/profile-locations.md) for other hosts.
 
 Use scripts/sync_agent_skills.py inventory, then preview sync-from-master
 with --master and --target-root. Update installed skills by default, filter
 with --skill, and use --all only when new installations are requested.
-Show paths, differences and removals before applying. Preserve runtime data
-and local changes. Review replacements before using --apply and --force.
+An update-only run
+prints nothing for a root with no installed skills; name new ones with --skill
+or use --all when requested. Show paths, differences and removals before
+applying. Preserve runtime data and local changes. Review replacements before
+using --apply and --force.
 Keep requested backups outside discovery. Confirm Codex discovery across
 profiles before retiring matching legacy duplicates. If discovery is uncertain,
 keep both copies and follow [Codex discovery](references/codex-discovery.md).
@@ -40,7 +45,9 @@ and update-only requests.
 
 ## Verification
 
-Repeat inventory and compare results with the resolved sources. Report
+Repeat inventory and compare results with the resolved sources. For Claude Code,
+confirm synced skills appear in /skills, running /reload-skills first if needed.
+Report
 updates, external revisions, removals and outstanding issues. Publishing
 profile changes back to master requires an explicit request. Exclude
 receipts and unrelated work. Commit and push only as requested.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import ntpath
 import os
 import stat
 import subprocess
@@ -17,6 +18,12 @@ RECEIPT_FILE = ".skill-signature.json"
 MANIFEST_FILE = ".skill-signatures.json"
 SIGNING_ID = "ai-skills"
 REPOSITORY = "https://github.com/JeffreyFerreiras/ai-skills.git"
+
+
+def is_reserved_windows_part(part: str) -> bool:
+    if hasattr(ntpath, "isreserved"):
+        return ntpath.isreserved(part)
+    return PureWindowsPath(part).is_reserved()
 
 
 class SignedFile(TypedDict):
@@ -85,7 +92,7 @@ def archive_skills(master: Path, destination: Path) -> dict[str, dict[str, Signe
             if any(
                 not part or part in {".", ".."} or part != part.rstrip(" .")
                 or any(character in '\\:<>"|?*' or ord(character) < 32 for character in part)
-                or PureWindowsPath(part).is_reserved()
+                or is_reserved_windows_part(part)
                 for part in parts
             ):
                 raise ValueError(f"Unsupported skill archive path: {name}")
