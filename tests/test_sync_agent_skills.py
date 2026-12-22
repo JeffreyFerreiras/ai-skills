@@ -297,6 +297,13 @@ class SignedSkillTests(unittest.TestCase):
 
 
 class SyncAgentSkillsTests(unittest.TestCase):
+    def test_signed_archive_paths_reject_reserved_windows_names(self) -> None:
+        signed_skills = load_sync_helper("signed_skills")
+        for part in ("CON", "nul.txt", "COM1", "lpt9.md", "CONIN$"):
+            self.assertTrue(signed_skills.is_reserved_windows_part(part), part)
+        for part in ("SKILL.md", "console.py", ".gitignore"):
+            self.assertFalse(signed_skills.is_reserved_windows_part(part), part)
+
     def test_codex_cleanup_previews_and_moves_only_legacy_duplicates(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             profile = Path(directory)
@@ -684,6 +691,14 @@ class SyncAgentSkillsTests(unittest.TestCase):
         self.assertEqual(sync_agent_skills.home() / ".agents" / "skills", roots["agents-skills"])
         self.assertNotIn("codex-skills", roots)
         self.assertTrue(all(".codex" not in Path(path).parts for path in roots.values()))
+
+    def test_default_roots_follow_claude_config_dir(self) -> None:
+        for configured, expected in (("claude-config", Path("claude-config")),
+                                     ("", sync_agent_skills.home() / ".claude")):
+            with patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": configured}):
+                roots = sync_agent_skills.default_roots()
+            self.assertEqual(expected, roots["claude"])
+            self.assertEqual(expected / "skills", roots["claude-skills"])
 
     def test_doctor_refuses_to_rewrite_jsonc(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

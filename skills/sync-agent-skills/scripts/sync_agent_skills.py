@@ -73,9 +73,11 @@ def home() -> Path:
 
 def default_roots() -> dict[str, Path]:
     appdata = os.environ.get("APPDATA")
+    claude_home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or home() / ".claude").expanduser()
     roots = {
         "agents-skills": home() / AGENTS_SKILLS_RELATIVE,
-        "claude": home() / ".claude",
+        "claude": claude_home,
+        "claude-skills": claude_home / "skills",
         "cursor-home": home() / ".cursor",
     }
     if appdata:
