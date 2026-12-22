@@ -106,7 +106,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [mcp-builder](skills/mcp-builder/SKILL.md) | Build MCP servers for APIs and services |
 | [notebooklm-video](skills/notebooklm-video/SKILL.md) | Prepare or generate a short or cinematic NotebookLM video |
 | [opencode-go-compare](skills/opencode-go-compare/SKILL.md) | Compare OpenCode Go models on speed, cost, and benchmarks |
-| [orchestrator-mode](skills/orchestrator-mode/SKILL.md) | Choose a helper model and orchestrate while the primary only thinks |
+| [orchestrator-mode](skills/orchestrator-mode/SKILL.md) | Coordinate user-visible worker chats from one chat |
 | [paginate](skills/paginate/SKILL.md) | Explain topics one short page at a time |
 | [recommend-model-effort](skills/recommend-model-effort/SKILL.md) | Choose a model and reasoning effort for a task |
 | [remove-agent-skill](skills/remove-agent-skill/SKILL.md) | Remove a skill from all agent tools |

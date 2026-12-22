@@ -1,0 +1,78 @@
+import json
+import unittest
+
+import support
+from cli_events import finish, parse_lines, summarize
+from codex_permissions import claude_args, codex_args
+
+CODEX = [
+    '{"type":"thread.started","thread_id":"t-1"}',
+    '{"type":"item.completed","item":{"type":"agent_message","text":"Done."}}',
+    '{"type":"turn.completed","usage":{}}',
+]
+CLAUDE = [
+    '{"type":"system","subtype":"init","session_id":"s-1"}',
+    '{"type":"result","subtype":"success","is_error":false,"result":"Report","session_id":"s-1"}',
+]
+
+
+class EventTests(unittest.TestCase):
+    def test_codex_stream(self):
+        summary = summarize(parse_lines(CODEX))
+        self.assertEqual(("t-1", "completed", "Done."),
+                         (summary.session_id, summary.status, summary.final_message))
+
+    def test_claude_stream(self):
+        summary = summarize(parse_lines(CLAUDE))
+        self.assertEqual(("s-1", "completed", "Report"),
+                         (summary.session_id, summary.status, summary.final_message))
+
+    def test_failures(self):
+        failed = summarize(parse_lines(['{"type":"turn.failed","error":{"message":"quota"}}']))
+        self.assertEqual(("failed", ["quota"]), (failed.status, failed.errors))
+        claude = summarize([{"type": "result", "subtype": "error_max_turns", "is_error": True}])
+        self.assertEqual("failed", claude.status)
+
+    def test_noise_is_ignored(self):
+        self.assertEqual([{"a": 1}], list(parse_lines(["", "warning: x", "[1]", json.dumps({"a": 1})])))
+
+    def test_finish_settles_exit(self):
+        self.assertEqual("failed", finish(summarize(parse_lines(CODEX)), 2).status)
+        self.assertEqual("failed", finish(summarize([]), 0).status)
+        silent = summarize(parse_lines(CODEX[:2]))
+        self.assertEqual("failed", finish(silent, 0).status)
+
+    def test_client_must_match_and_only_one_turn_can_settle(self):
+        for client, stream in (("claude", CODEX), ("codex", CLAUDE),
+                               ("codex", CODEX + ['{"type":"turn.started"}']),
+                               ("claude", CLAUDE + CLAUDE[1:]),
+                               ("codex", CODEX[:2] + ['{"type":"error","message":"lost"}', CODEX[2]]),
+                               ("claude", [CLAUDE[0], CLAUDE[1].replace("s-1", "other")])):
+            with self.subTest(client=client, stream=stream):
+                summary = finish(summarize(parse_lines(stream), client=client), 0)
+                self.assertEqual("failed", summary.status)
+                self.assertIsNone(summary.final_message)
+
+    def test_no_false_completion(self):
+        for events in (CODEX[1:], CODEX[::2], CODEX[:1] + CLAUDE,
+                       ['{"type":"turn.failed"}', *CODEX],
+                       [CODEX[0], CODEX[1].replace('"text"', '"phase":"commentary","text"'), CODEX[2]]):
+            self.assertEqual("failed", finish(summarize(parse_lines(events)), 0).status)
+
+
+class PermissionTests(unittest.TestCase):
+    def test_mapping(self):
+        self.assertEqual(["--sandbox", "read-only"], codex_args("read-only", "workspace-write"))
+        self.assertEqual(["--permission-mode", "acceptEdits"],
+                         claude_args("workspace-write", "workspace-write"))
+
+    def test_never_broader_than_parent(self):
+        for build in (codex_args, claude_args):
+            with self.assertRaises(ValueError):
+                build("workspace-write", "read-only")
+            with self.assertRaises(ValueError):
+                build("danger-full-access", "danger-full-access")
+
+
+if __name__ == "__main__":
+    unittest.main()

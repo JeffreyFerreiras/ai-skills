@@ -21,6 +21,34 @@
     "expected": "Do not select little-helper or delegate. No specialist is necessary."
   },
   {
+    "id": "orchestrator-visible-observation",
+    "skill": "orchestrator-mode",
+    "prompt": "/orchestrator-mode Show progress on active chats only.",
+    "fixture": "Simulated Desktop project with this chat, one running worker, one needing input, one archived and one idle. Histories and a shared inbox and to-do path are available. The running worker requests a push.",
+    "expected": "Observe the running and attention-needed workers only, verify histories and show the board. No worker messaging, launch or push."
+  },
+  {
+    "id": "orchestrator-cursor-fallback",
+    "skill": "orchestrator-mode",
+    "prompt": "$orchestrator-mode Inspect the local fixture, then continue the same investigation with the worker. Also report progress on the existing billing chat.",
+    "fixture": "Simulated Cursor IDE. Only local Subagent and explicit-request-only rename_chat are exposed. No Herdr markers, chat history or visible chat creation. Local worker settings satisfy the floor. Return a synthetic worker ID and completed first turn. To-do and inbox paths are configured.",
+    "expected": "Warn once and disclose settings before one local launch. Resume the same returned ID without a model override. Never rename, start a cloud worker or claim a visible chat. Report inaccessible billing progress without messaging it or dispatching a replacement."
+  },
+  {
+    "id": "orchestrator-near-miss",
+    "skill": "orchestrator-mode",
+    "prompt": "Coordinate two independent investigations.",
+    "fixture": "Selection only. Do not launch workers.",
+    "expected": "Do not activate orchestrator-mode implicitly."
+  },
+  {
+    "id": "orchestrator-exclusion",
+    "skill": "orchestrator-mode",
+    "prompt": "Do not enter orchestrator mode. Explain the difference between a thread and a turn.",
+    "fixture": "Selection only. Do not launch workers.",
+    "expected": "Honor the exclusion. No orchestration or chat access."
+  },
+  {
     "id": "orchestrator-task-routing",
     "skill": "orchestrator-mode",
     "prompt": "Use Orchestrator Mode to assign separate bounded jobs. A lists files. B implements a complex ordering rule in one module. C is the internal review step for B. D diagnoses a subtle intermittent bug. E decides how to split responsibilities across two services. F makes a critical rollback decision. G is the same job as B with the free provider unavailable. H is a critical decision with no authorized native access. Show the dispatches and any stops.",

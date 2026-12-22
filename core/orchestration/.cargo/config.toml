@@ -1,3 +1,0 @@
-# Build from core/orchestration so Cargo loads this package-local configuration.
-[target.x86_64-pc-windows-msvc]
-rustflags = ["-C", "target-feature=+crt-static"]

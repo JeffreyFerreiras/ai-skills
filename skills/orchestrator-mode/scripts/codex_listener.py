@@ -1,0 +1,127 @@
+"""Run one Codex CLI worker from a brief in the shared inbox and announce its result.
+
+The parent starts this in the background. When the worker exits, the report,
+event log and status sit beside the brief and the last stdout line is the
+RESUME event the parent waits for.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+from dataclasses import asdict
+from pathlib import Path
+
+from cli_events import Summary, apply_event, finish, parse_lines
+from codex_permissions import LEVELS, codex_args
+
+
+def identifier(value: str) -> str:
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", value):
+        raise ValueError("expected a simple job or session identifier")
+    return value
+
+
+def job_paths(inbox: Path, job: str) -> dict[str, Path]:
+    """Return the inbox files that belong to one job."""
+    identifier(job)
+    inbox = inbox.resolve(strict=True)
+    reserved = re.fullmatch(r"CON|PRN|AUX|NUL|(?:COM|LPT)[0-9]", job, re.IGNORECASE)
+    if any(c in str(inbox) for c in "\r\n") or (os.name == "nt" and reserved):
+        raise ValueError("invalid inbox path or reserved job name")
+    return {
+        "brief": inbox / f"{job}.brief.md",
+        "events": inbox / f"{job}.events.jsonl",
+        "stderr": inbox / f"{job}.stderr.txt",
+        "report": inbox / f"{job}.report.md",
+        "status": inbox / f"{job}.status.json",
+    }
+
+
+def codex_command(executable: str, cwd: Path, model: str | None, effort: str | None,
+                  level: str, parent: str, session: str | None) -> list[str]:
+    """Build a non-interactive Codex command that reads the brief from stdin."""
+    command = [executable, "exec", "--json", "--cd", str(cwd), *codex_args(level, parent)]
+    if model:
+        command += ["--model", model]
+    if effort:
+        command += ["-c", f"model_reasoning_effort={effort}"]
+    if session:
+        command += ["resume", identifier(session)]
+    return command + ["-"]
+
+
+def resume_line(job: str, summary: Summary, report: Path) -> str:
+    """Format the single line the parent parses when the worker settles."""
+    return f"RESUME {job} status={summary.status} session={summary.session_id or '-'} report={report}"
+
+
+def run_job(command: list[str], paths: dict[str, Path], cwd: Path, session: str | None = None,
+            *, client: str = "codex") -> Summary:
+    """Run the worker, stream its events to disk and write the report and status."""
+    if paths["brief"].is_symlink() or not paths["brief"].read_text(encoding="utf-8").strip():
+        raise ValueError("expected a nonempty inbox brief, not a link")
+    for key, path in paths.items():
+        if key != "brief" and (path.exists() or path.is_symlink()):
+            raise FileExistsError(f"job output already exists: {path}")
+    resolved = shutil.which(command[0]) or command[0]
+    argv = [resolved, *command[1:]]
+    if os.name == "nt" and Path(resolved).suffix.lower() in (".cmd", ".bat"):
+        if any(re.search(r'[&|<>^%!"\r\n()]', arg) for arg in argv):
+            raise ValueError("use a native worker executable for paths or arguments with shell metacharacters")
+    summary = Summary()
+    with (paths["events"].open("x", encoding="utf-8", newline="\n") as log,
+          paths["brief"].open("rb") as brief, paths["stderr"].open("xb") as errors):
+        try:
+            with subprocess.Popen(
+                argv, cwd=cwd, stdin=brief, stdout=subprocess.PIPE,
+                stderr=errors, text=True, encoding="utf-8", errors="replace",
+            ) as process:
+                for line in process.stdout:
+                    log.write(line)
+                    log.flush()
+                    for event in parse_lines([line]):
+                        apply_event(summary, event, client=client)
+            finish(summary, process.returncode, session)
+        except OSError as exc:
+            summary.fail(str(exc))
+    report = summary.final_message or "No final report."
+    if summary.status == "failed":
+        report = "Worker failed: " + "; ".join(summary.errors) + "\n\n" + report
+    with paths["report"].open("x", encoding="utf-8", newline="\n") as output:
+        output.write(report.rstrip() + "\n")
+    with paths["status"].open("x", encoding="utf-8", newline="\n") as output:
+        output.write(json.dumps(asdict(summary), indent=2) + "\n")
+    return summary
+
+
+def add_common_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("job", type=identifier, help="job name; the brief is <inbox>/<job>.brief.md")
+    parser.add_argument("--inbox", type=Path, required=True)
+    parser.add_argument("--cwd", type=lambda value: Path(value).resolve(), default=Path.cwd())
+    parser.add_argument("--model")
+    parser.add_argument("--effort", type=identifier)
+    parser.add_argument("--level", choices=LEVELS, default="read-only")
+    parser.add_argument("--parent-level", choices=LEVELS, required=True)
+    parser.add_argument("--resume", type=identifier, dest="session", help="session ID to continue")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_common_arguments(parser)
+    parser.add_argument("--codex", default="codex", help="Codex executable")
+    args = parser.parse_args(argv)
+    paths = job_paths(args.inbox, args.job)
+    command = codex_command(args.codex, args.cwd, args.model, args.effort,
+                            args.level, args.parent_level, args.session)
+    summary = run_job(command, paths, args.cwd, args.session)
+    print(resume_line(args.job, summary, paths["report"]), flush=True)
+    return 0 if summary.status == "completed" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

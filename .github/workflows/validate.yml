@@ -28,17 +28,17 @@ jobs:
         run: python -B -m unittest discover -s tests -v
 
   orchestration:
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Build pinned Windows clients and test the Rust engine
-        working-directory: core/orchestration
-        run: |
-          cargo build --release --locked --bin orchestrator --examples
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cargo test --release --locked
-      - name: Verify and relocate the shipped skill with synthetic workers
-        run: pwsh -NoProfile -NonInteractive -File skills/orchestrator-mode/tests/test-rust-job.ps1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test chat listeners with synthetic workers
+        run: python -B -m unittest discover -s skills/orchestrator-mode/tests -v
 
   graph:
     runs-on: windows-latest

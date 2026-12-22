@@ -1,2 +1,0 @@
-# Preserve the release binary, hashes and notices byte-for-byte across checkouts.
-windows-x64/** -text
