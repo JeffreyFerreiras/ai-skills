@@ -24,8 +24,8 @@ python -B "<skill>/scripts/codex_listener.py" inventory-01 --inbox "<inbox>" --p
 4. Record the handle and verify `thread.started` in `inventory-01.events.jsonl`.
    Confirm the exact thread, then yield. On notification match the job, session,
    exit and `inventory-01.status.json` before reading `inventory-01.report.md`.
-   [Event inspection](../scripts/cli_events.py) takes the JSONL path; it cannot
-   confirm process exit. If the receipt is missing, report unknown status.
+   [Event inspection](../scripts/cli_events.py) takes the JSONL path and
+   `--client`; it cannot confirm process exit. If the receipt is missing, report unknown status.
    Never retry automatically.
 5. For an authorized decision relay, copy the listener's `RESUME` line verbatim
    plus one answer line. The host must handle relay delivery; stdout alone does

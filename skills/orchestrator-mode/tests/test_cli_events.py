@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 import unittest
 
 import support
@@ -94,6 +95,46 @@ class EventTests(unittest.TestCase):
                        ['{"type":"turn.failed"}', *CODEX],
                        [CODEX[0], CODEX[1].replace('"text"', '"phase":"commentary","text"'), CODEX[2]]):
             self.assertEqual("failed", finish(summarize(parse_lines(events)), 0).status)
+
+
+    def test_later_work_cannot_certify_stale_progress(self):
+        thread, message, done = parse_lines(CODEX)
+        progress = {"type": "item.completed", "item": {"type": "agent_message", "text": "progress"}}
+        for item in ({"type": "command_execution", "command": "ls"},
+                     {"type": "error", "message": "tool failed"},
+                     {"type": "reasoning", "text": "still working"}):
+            events = [thread, progress, {"type": "item.completed", "item": item}, done]
+            summary = finish(summarize(events, client="codex"), 0)
+            self.assertEqual("failed", summary.status)
+            self.assertIsNone(summary.final_message)
+
+    def test_unfinished_stream_withholds_final_message(self):
+        thread, message, _done = parse_lines(CODEX)
+        summary = summarize([thread, message], client="codex")
+        self.assertEqual(("running", None, "Done."),
+                         (summary.status, summary.final_message, summary.candidate_message))
+
+    def test_claude_inspection_requires_terminal_fields(self):
+        init, result = parse_lines(CLAUDE)
+        del result["stop_reason"]
+        del result["permission_denials"]
+        self.assertEqual("failed", summarize([init, result]).status)
+        self.assertEqual("failed", summarize([init, result], client="claude").status)
+
+    def test_cli_requires_client(self):
+        import contextlib
+        import io
+        import tempfile
+        from cli_events import main
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "events.jsonl"
+            path.write_text("\n".join(CLAUDE) + "\n", encoding="utf-8")
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                main([str(path)])
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(0, main([str(path), "--client", "claude"]))
+            self.assertEqual("completed", json.loads(out.getvalue())["status"])
 
 
 class PermissionTests(unittest.TestCase):

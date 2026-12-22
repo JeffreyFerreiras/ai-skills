@@ -58,6 +58,8 @@ prefer `xhigh` when supported unless the user selects another effort.
    For Cursor match the full model ID including any effort and speed suffixes.
    Do not infer effort from a family name or use Auto to satisfy a floor.
    Native subagents may inherit settings; verify required floors before launch.
+   Native Codex defaults to at least `high`, including pins, unless the user
+   explicitly selects another effort.
 
 Share confirmed availability failures and their scope across the orchestration.
 Skip a failed model until a confirmed reset and try the next eligible route.

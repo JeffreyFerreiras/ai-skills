@@ -21,10 +21,12 @@ class Summary:
     errors: list[str] = field(default_factory=list)
     protocol: str | None = None
     startup_session: str | None = None
+    candidate_message: str | None = None
 
     def fail(self, message: str) -> None:
         self.status = "failed"
         self.final_message = None
+        self.candidate_message = None
         self.errors.append(message)
 
     def complete(self, text: object) -> None:
@@ -32,6 +34,7 @@ class Summary:
             self.fail("missing final message")
             return
         self.final_message = text
+        self.candidate_message = None
         self.status = "completed"
 
 
@@ -54,18 +57,21 @@ def parse_lines(lines: Iterable[str]) -> Iterator[dict]:
 def _codex_event(summary: Summary, event: dict) -> None:
     kind = event["type"]
     if kind in ("turn.started", "item.started"):
-        summary.final_message = None
+        summary.candidate_message = None
     elif kind == "item.completed":
         item = event.get("item")
         if not isinstance(item, dict) or not isinstance(item.get("type"), str) or not item["type"].strip():
             summary.fail("malformed completed item")
             return
+        summary.candidate_message = None
+        if item["type"] == "error":
+            summary.fail(str(item.get("message") or "Codex item failed"))
+            return
         if item["type"] == "agent_message":
-            summary.final_message = None
             if item.get("phase") in (None, "final_answer"):
-                summary.final_message = item.get("text")
+                summary.candidate_message = item.get("text")
     elif kind == "turn.completed":
-        summary.complete(summary.final_message)
+        summary.complete(summary.candidate_message)
 
 
 def _stream_result(summary: Summary, event: dict, client: str | None) -> None:
@@ -75,7 +81,7 @@ def _stream_result(summary: Summary, event: dict, client: str | None) -> None:
     if (event.get("terminal_reason", "completed") != "completed"
             or event.get("stop_reason", "end_turn") != "end_turn"
             or event.get("permission_denials", []) != []
-            or (client == "claude" and not {"stop_reason", "permission_denials"} <= event.keys())):
+            or (client != "cursor" and not {"stop_reason", "permission_denials"} <= event.keys())):
         summary.fail("incomplete, refused or permission-denied result")
         return
     summary.complete(event.get("result"))
@@ -153,6 +159,7 @@ def finish(summary: Summary, exit_code: int, expected_session: str | None = None
         summary.fail("missing or unexpected session")
     if summary.status == "failed":
         summary.final_message = None
+        summary.candidate_message = None
     return summary
 
 
@@ -165,7 +172,7 @@ def _message(error: object) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("events", type=Path, help="JSONL event file")
-    parser.add_argument("--client", choices=("cursor", "codex", "claude"))
+    parser.add_argument("--client", choices=("cursor", "codex", "claude"), required=True)
     args = parser.parse_args(argv)
     with args.events.open(encoding="utf-8") as handle:
         summary = summarize(parse_lines(handle), client=args.client)
