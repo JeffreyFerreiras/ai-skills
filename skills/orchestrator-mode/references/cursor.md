@@ -9,8 +9,8 @@ requests it and the tool targets this chat. Never manipulate app storage.
 
 If visible chat creation is available, match the project and checkout, start
 the approved chat and verify its identity and delivery in history. Use the
-host's events and final history, not elapsed time. Without access to an
-existing chat, report that limitation; never substitute a new worker for it.
+host's events and final history, not elapsed time. Report inaccessible chats.
+Never replace them with new workers.
 
 For authorized new work without chat creation, warn once that local subagents
 will run here instead of separate chats. Use the native `Subagent` tool locally,

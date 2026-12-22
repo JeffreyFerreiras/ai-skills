@@ -7,8 +7,8 @@ Confirm both clients use the intended account, cwd and project. Verify persisted
 sessions are user-accessible, and register a host completion notification before
 launch. If unavailable, use the [fallback](../SKILL.md#start-and-select-chats).
 
-Write `<job>.brief.md` in the authorized private inbox. Launch from the parent
-directory with a unique job per turn. The first argument names the worker.
+Write `<job>.brief.md` in the authorized private inbox. Launch from the parent's
+working directory with a unique job per turn. The first argument names the worker.
 
 ```sh
 python -B "<skill>/scripts/mixed_cli.py" claude audit-01 --inbox "<inbox>" --parent-level read-only --model "<model>" --effort high
@@ -21,7 +21,8 @@ binary. Pass the exact effort-bearing model ID from the live catalog, not a
 separate effort flag. This adapter supports Ask mode only. Never enable force
 or trust flags. For writes use an authorized native chat with verified limits.
 
-Verify flags against installed versions. Claude plan and acceptEdits modes
+Verify flags against installed versions. Claude must report its stop reason
+and permission denials in the result. Claude plan and acceptEdits modes
 are not filesystem sandboxes. Require independent enforcement of the parent's
 limits and approval policy before launch. If uncertain, stop. For every client,
 wait for command completion and match the receipt to the job and session.

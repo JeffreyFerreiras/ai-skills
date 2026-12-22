@@ -78,16 +78,20 @@ def run_job(command: list[str], paths: dict[str, Path], cwd: Path, session: str 
         if any(re.search(r'[&|<>^%!"\r\n()]', arg) for arg in argv):
             raise ValueError("use a native worker executable for paths or arguments with shell metacharacters")
     summary = Summary()
-    with (paths["events"].open("x", encoding="utf-8", newline="\n") as log,
+    with (paths["events"].open("xb") as log,
           paths["brief"].open("rb") as brief, paths["stderr"].open("xb") as errors):
         try:
             with subprocess.Popen(
-                argv, cwd=cwd, stdin=brief, stdout=subprocess.PIPE,
-                stderr=errors, text=True, encoding="utf-8", errors="replace",
+                argv, cwd=cwd, stdin=brief, stdout=subprocess.PIPE, stderr=errors,
             ) as process:
-                for line in process.stdout:
-                    log.write(line)
+                for raw in process.stdout:
+                    log.write(raw)
                     log.flush()
+                    try:
+                        line = raw.decode("utf-8")
+                    except UnicodeDecodeError:
+                        summary.fail("worker emitted invalid UTF-8")
+                        continue
                     for event in parse_lines([line]):
                         apply_event(summary, event, client=client)
             finish(summary, process.returncode, session)

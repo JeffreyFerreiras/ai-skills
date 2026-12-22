@@ -12,7 +12,8 @@ CODEX = [
 ]
 CLAUDE = [
     '{"type":"system","subtype":"init","session_id":"s-1"}',
-    '{"type":"result","subtype":"success","is_error":false,"result":"Report","session_id":"s-1"}',
+    '{"type":"result","subtype":"success","is_error":false,"result":"Report","session_id":"s-1",'
+    '"stop_reason":"end_turn","permission_denials":[]}',
 ]
 
 
@@ -32,6 +33,34 @@ class EventTests(unittest.TestCase):
         self.assertEqual(("failed", ["quota"]), (failed.status, failed.errors))
         claude = summarize([{"type": "result", "subtype": "error_max_turns", "is_error": True}])
         self.assertEqual("failed", claude.status)
+
+    def test_pre_init_claude_hook_must_match_session(self):
+        for session, expected in (("s-1", "completed"), ("other", "failed")):
+            events = [{"type": "system", "subtype": "hook_started", "session_id": session}, *parse_lines(CLAUDE)]
+            self.assertEqual(expected, finish(summarize(events, client="claude"), 0).status)
+
+    def test_claude_incomplete_and_denied_results_fail(self):
+        init, result = parse_lines(CLAUDE)
+        for fields in ({"stop_reason": "max_tokens"}, {"stop_reason": "refusal"}, {"stop_reason": None},
+                       {"terminal_reason": "aborted_streaming"}, {"permission_denials": [{"tool_name": "Edit"}]}):
+            with self.subTest(fields=fields):
+                self.assertEqual("failed", summarize([init, result | fields], client="claude").status)
+        refused = {"type": "system", "subtype": "model_refusal_fallback"}
+        self.assertEqual("failed", summarize([init, refused, result], client="claude").status)
+        del result["permission_denials"]
+        self.assertEqual("failed", summarize([init, result], client="claude").status)
+
+    def test_inspection_binds_protocol_without_client_argument(self):
+        thread, message, done = parse_lines(CODEX)
+        init, result = parse_lines(CLAUDE)
+        for events in ([thread, dict(result, session_id="t-1")], [init, message, done]):
+            self.assertEqual("failed", summarize(events).status)
+
+    def test_malformed_completed_item_cannot_reuse_an_earlier_message(self):
+        thread, message, done = parse_lines(CODEX)
+        for item in (None, 5, {}, {"type": ""}, {"type": "agent_message", "text": None}):
+            events = [thread, message, {"type": "item.completed", "item": item}, done]
+            self.assertEqual("failed", finish(summarize(events), 0).status)
 
     def test_noise_is_ignored(self):
         self.assertEqual([{"a": 1}], list(parse_lines(["", "warning: x", "[1]", json.dumps({"a": 1})])))

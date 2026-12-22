@@ -11,7 +11,8 @@ from cli_events import finish, summarize
 
 CLAUDE = [
     '{"type":"system","subtype":"init","session_id":"s-4"}',
-    '{"type":"result","subtype":"success","is_error":false,"result":"Claude report","session_id":"s-4"}',
+    '{"type":"result","subtype":"success","is_error":false,"result":"Claude report","session_id":"s-4",'
+    '"stop_reason":"end_turn","permission_denials":[]}',
 ]
 CURSOR_INIT = {"type": "system", "subtype": "init", "session_id": "cursor-1"}
 CURSOR_RESULT = {"type": "result", "subtype": "success", "is_error": False,

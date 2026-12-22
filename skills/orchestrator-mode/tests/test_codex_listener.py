@@ -64,6 +64,15 @@ class ListenerTests(unittest.TestCase):
             codex_listener.emit_receipt("job1", codex_listener.Summary(status="completed", session_id="t-9"), report)
             self.assertIn(str(report), raw.getvalue().decode("utf-8"))
 
+    def test_invalid_utf8_retains_raw_evidence_but_fails_receipt(self):
+        paths = codex_listener.job_paths(self.inbox, "job1")
+        stream = "\n".join(EVENTS).encode().replace(b"Factual", b"\xff")
+        command = [sys.executable, "-c", f"import sys; sys.stdout.buffer.write({stream!r})"]
+        result = codex_listener.run_job(command, paths, self.folder)
+        self.assertEqual(stream, paths["events"].read_bytes())
+        self.assertEqual("failed", result.status)
+        self.assertIn("invalid UTF-8", paths["report"].read_text(encoding="utf-8"))
+
     def test_concurrent_report_is_not_overwritten_or_certified(self):
         paths = codex_listener.job_paths(self.inbox, "job1")
         command = [sys.executable, "-c",

@@ -6,7 +6,7 @@ can open the resulting session by ID and the parent can receive background
 command completion. A process handle alone is not a visible chat or a callback.
 If either is unavailable use the [chat-start fallback](../SKILL.md#start-and-select-chats).
 
-1. Use the parent directory as cwd. Put the complete brief in a trusted,
+1. Use the parent's working directory. Put the complete brief in a trusted,
    authorized inbox as `inventory-01.brief.md`. Use a new job name for every
    turn, including resumes. Keep logs private: they may contain tool output.
 2. Verify effective parent restrictions, including approval rules and writable
@@ -25,7 +25,8 @@ python -B "<skill>/scripts/codex_listener.py" inventory-01 --inbox "<inbox>" --p
    Confirm the exact thread, then yield. On notification match the job, session,
    exit and `inventory-01.status.json` before reading `inventory-01.report.md`.
    [Event inspection](../scripts/cli_events.py) takes the JSONL path; it cannot
-   confirm process exit. A missing receipt means unknown, never automatic retry.
+   confirm process exit. If the receipt is missing, report unknown status.
+   Never retry automatically.
 5. For an authorized decision relay, copy the listener's `RESUME` line verbatim
    plus one answer line. The host must handle relay delivery; stdout alone does
    not send anything. For a manual follow-up use a new brief and job name with
