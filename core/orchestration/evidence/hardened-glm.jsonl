@@ -1,6 +1,0 @@
-{"backend":"rust","before_exit":false,"case":"done","decision_ms":10,"launch_ms":70,"live":true,"receipt_ms":51,"reply":"BOXES-12","trial":1,"work_ms":4597}
-{"backend":"herdr","before_exit":false,"case":"blocked","decision_ms":101,"launch_ms":1913,"live":true,"receipt_ms":612,"reply":"BLOCKED: What is the box capacity (items per box)? It's needed to calculate how many whole boxes hold 145 items.","trial":2,"work_ms":4729}
-{"backend":"rust","before_exit":true,"case":"hold","decision_ms":1,"launch_ms":65,"live":true,"receipt_ms":28,"reply":"BLOCKED: Box capacity is missing — how many items fit per box?","trial":3,"work_ms":5503}
-{"backend":"herdr","before_exit":false,"case":"done","decision_ms":76,"launch_ms":1397,"live":true,"receipt_ms":390,"reply":"BOXES-12","trial":4,"work_ms":4089}
-{"backend":"rust","before_exit":false,"case":"blocked","decision_ms":2,"launch_ms":72,"live":true,"receipt_ms":48,"reply":"BLOCKED: Box capacity is missing — how many items fit per box?","trial":5,"work_ms":4001}
-{"backend":"herdr","before_exit":true,"case":"hold","decision_ms":712,"launch_ms":1607,"live":true,"receipt_ms":1137,"reply":"BLOCKED: Box capacity is missing — please provide the number of items per box.","trial":6,"work_ms":5600}

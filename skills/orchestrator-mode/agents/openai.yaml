@@ -1,4 +1,6 @@
 interface:
   display_name: "Orchestrator Mode"
-  short_description: "Choose a helper model and orchestrate while the primary only thinks"
-  default_prompt: "Use $orchestrator-mode to select helpers by task, verify their work and escalate failed acceptance within the approved limits."
+  short_description: "Coordinate user-visible worker chats from one chat"
+  default_prompt: "Use $orchestrator-mode to coordinate visible chats, track authorized work and verify results."
+policy:
+  allow_implicit_invocation: false
