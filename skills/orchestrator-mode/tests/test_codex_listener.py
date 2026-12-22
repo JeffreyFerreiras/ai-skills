@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -55,6 +56,23 @@ class ListenerTests(unittest.TestCase):
     def test_resume_targets_session(self):
         self.run_listener(fake_worker(self.folder, EVENTS), "--resume", "t-9")
         self.assertEqual(["resume", "t-9", "-"], self.call()["argv"][-3:])
+
+    def test_redirected_receipt_is_utf8(self):
+        report = self.inbox / "共有" / "job1.report.md"
+        raw = io.BytesIO()
+        with io.TextIOWrapper(raw, encoding="ascii") as stream, contextlib.redirect_stdout(stream):
+            codex_listener.emit_receipt("job1", codex_listener.Summary(status="completed", session_id="t-9"), report)
+            self.assertIn(str(report), raw.getvalue().decode("utf-8"))
+
+    def test_concurrent_report_is_not_overwritten_or_certified(self):
+        paths = codex_listener.job_paths(self.inbox, "job1")
+        command = [sys.executable, "-c",
+                   "from pathlib import Path; Path('inbox/job1.report.md').write_text('other'); "
+                   f"print({chr(10).join(EVENTS)!r})"]
+        result = codex_listener.run_job(command, paths, self.folder)
+        self.assertEqual("failed", result.status)
+        self.assertEqual("other", paths["report"].read_text())
+        self.assertEqual("failed", json.loads(paths["status"].read_text())["status"])
 
     def test_reject_duplicate_or_escaped_jobs(self):
         worker = fake_worker(self.folder, EVENTS)

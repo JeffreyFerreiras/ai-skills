@@ -42,7 +42,14 @@ class EventTests(unittest.TestCase):
         silent = summarize(parse_lines(CODEX[:2]))
         self.assertEqual("failed", finish(silent, 0).status)
 
-    def test_client_must_match_and_only_one_turn_can_settle(self):
+    def test_malformed_final_event_cannot_certify_stale_progress(self):
+        lines = [*CODEX[:2], '{"type":"item.completed","item":', CODEX[2]]
+        summary = finish(summarize(parse_lines(lines), client="codex"), 0)
+        self.assertEqual("failed", summary.status)
+        self.assertIn("malformed worker event", summary.errors)
+        self.assertIsNone(summary.final_message)
+
+    def test_rejects_protocol_mismatch_and_invalid_turn_sequences(self):
         for client, stream in (("claude", CODEX), ("codex", CLAUDE),
                                ("codex", CODEX + ['{"type":"turn.started"}']),
                                ("claude", CLAUDE + CLAUDE[1:]),

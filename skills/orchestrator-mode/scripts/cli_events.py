@@ -40,7 +40,9 @@ def parse_lines(lines: Iterable[str]) -> Iterator[dict]:
             continue
         try:
             value = json.loads(text)
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):
+            if text.startswith(("{", "[")):
+                yield {"type": "error", "message": "malformed worker event"}
             continue
         if isinstance(value, dict):
             yield value

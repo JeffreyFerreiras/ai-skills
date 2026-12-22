@@ -23,8 +23,9 @@ or trust flags. For writes use an authorized native chat with verified limits.
 
 Verify flags against installed versions. Claude plan and acceptEdits modes
 are not filesystem sandboxes. Require independent enforcement of the parent's
-limits and approval policy before launch; if uncertain, stop. Check Claude idle
-notices or Codex/Cursor listener completion by job and session. Read `<job>.status.json`
-and the complete `<job>.report.md`; inspect `<job>.events.jsonl` on uncertainty.
+limits and approval policy before launch. If uncertain, stop. For every client,
+wait for command completion and match the receipt to the job and session.
+Only the listener writes `<job>.report.md`. Verify `<job>.status.json` before
+using the complete report. Inspect `<job>.events.jsonl` on uncertainty.
 Only resume a verified idle session with `--resume <id>` and a fresh job name.
 The final `RESUME` line is a receipt for the parent, never a shell command.

@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from dataclasses import asdict
 from pathlib import Path
 
@@ -55,9 +56,12 @@ def codex_command(executable: str, cwd: Path, model: str | None, effort: str | N
     return command + ["-"]
 
 
-def resume_line(job: str, summary: Summary, report: Path) -> str:
-    """Format the single line the parent parses when the worker settles."""
-    return f"RESUME {job} status={summary.status} session={summary.session_id or '-'} report={report}"
+def emit_receipt(job: str, summary: Summary, report: Path) -> int:
+    """Write one UTF-8 receipt even when Windows redirects stdout to a pipe."""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    print(f"RESUME {job} status={summary.status} session={summary.session_id or '-'} report={report}", flush=True)
+    return 0 if summary.status == "completed" else 1
 
 
 def run_job(command: list[str], paths: dict[str, Path], cwd: Path, session: str | None = None,
@@ -92,8 +96,11 @@ def run_job(command: list[str], paths: dict[str, Path], cwd: Path, session: str 
     report = summary.final_message or "No final report."
     if summary.status == "failed":
         report = "Worker failed: " + "; ".join(summary.errors) + "\n\n" + report
-    with paths["report"].open("x", encoding="utf-8", newline="\n") as output:
-        output.write(report.rstrip() + "\n")
+    try:
+        with paths["report"].open("x", encoding="utf-8", newline="\n") as output:
+            output.write(report.rstrip() + "\n")
+    except (OSError, UnicodeError) as exc:
+        summary.fail(f"unable to save report: {exc}")
     with paths["status"].open("x", encoding="utf-8", newline="\n") as output:
         output.write(json.dumps(asdict(summary), indent=2) + "\n")
     return summary
@@ -119,8 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     command = codex_command(args.codex, args.cwd, args.model, args.effort,
                             args.level, args.parent_level, args.session)
     summary = run_job(command, paths, args.cwd, args.session)
-    print(resume_line(args.job, summary, paths["report"]), flush=True)
-    return 0 if summary.status == "completed" else 1
+    return emit_receipt(args.job, summary, paths["report"])
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ import argparse
 import re
 
 from codex_listener import (
-    add_common_arguments, codex_command, job_paths, resume_line, run_job,
+    add_common_arguments, codex_command, emit_receipt, job_paths, run_job,
 )
 from codex_permissions import claude_args, cursor_args
 
@@ -61,8 +61,7 @@ def main(argv: list[str] | None = None) -> int:
                                 args.level, args.parent_level, args.session)
     paths = job_paths(args.inbox, args.job)
     summary = run_job(command, paths, args.cwd, args.session, client=args.worker)
-    print(resume_line(args.job, summary, paths["report"]), flush=True)
-    return 0 if summary.status == "completed" else 1
+    return emit_receipt(args.job, summary, paths["report"])
 
 
 if __name__ == "__main__":
