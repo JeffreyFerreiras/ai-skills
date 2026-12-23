@@ -156,7 +156,8 @@ Codex catalog revision 13 recommends the assignments below.
 The latest available Sol at `low` is the economy fanout and publication recommendation for Codex.
 Omitting `--host` selects `codex`. The Supervisor recommendation is Sol `xhigh`;
 consolidation stays in the primary thread. The explicit `codex-astra` catalog recommends
-the newest compatible Astra for core work and reviews. Claude revision 4 and Cursor revision 5 remain unchanged.
+the newest compatible Astra for core work and reviews. Claude revision 5
+recommends the latest Sonnet and Opus by family name. Cursor revision 5 is unchanged.
 An approved Muse assignment uses [OpenCode CLI dispatch](references/opencode-dispatch.md);
 it is not a native Codex agent. Native profiles omit model pins. Pass the resolved ID at dispatch and preserve approved Muse routes.
 

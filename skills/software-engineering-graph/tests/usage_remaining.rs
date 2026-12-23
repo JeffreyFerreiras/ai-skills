@@ -549,6 +549,7 @@ fn test_selected_model_options_remain_recognizable_in_usage_context() {
         "claude-opus-5-5",
         "claude-sonnet-7-42",
         "claude-opus-8",
+        "claude-fable-6",
         "sonnet",
         "opus",
     ] {

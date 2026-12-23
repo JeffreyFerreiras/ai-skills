@@ -31,6 +31,8 @@ original!(
     test_test_mode_rechecks_disposable_repository_binding,
     test_approved_host_supported_assignment_override_is_preserved_exactly,
     test_helper_allowances_accept_selected_models_from_each_harness,
+    test_claude_revision_four_helper_registers_survive_the_family_catalog,
+    test_new_claude_helper_allowances_reject_exact_versions,
     test_terra_helper_preflight_retains_capability_and_assignment_checks,
     test_revision_nine_helper_allowance_cannot_acquire_terra_authority,
     test_muse_graph_option_does_not_create_helper_runtime_authority,

@@ -291,7 +291,9 @@ pub fn dispatch_with(
     {
         return Ok(model.into());
     }
-    if revision.unwrap_or(current) == 13 && model_families::native(model) {
+    let revision = revision.unwrap_or(current);
+    let family_only = host == "claude" && revision == 5;
+    if family_only || (revision == 13 && model_families::native(model)) {
         return Err("MODEL_ASSIGNMENT_INVALID".into());
     }
     dispatch_model(host, model, effort)

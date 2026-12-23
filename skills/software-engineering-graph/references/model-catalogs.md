@@ -257,8 +257,8 @@ an upgrade. The `medium` review default is a user preference. These efforts have
 Verify native Claude account access for the selected pair before dispatch.
 
 Claude 5.5 IDs and low/medium/high/xhigh/max variants were observed October 5, 2026 in
-`opencode models opencode --verbose`. Use `claude-sonnet-5-5` and `claude-opus-5-5` for
-the native catalogs. This observation does not establish native Claude or Cursor account access;
+`opencode models opencode --verbose`. Use those exact IDs only
+for Cursor selections and stored Claude revision 4 plans. This observation does not establish native Claude or Cursor account access;
 verify the exact selected pair on that host before dispatch.
 
 GPT-6.1 Sol guidance checked October 3, 2026:

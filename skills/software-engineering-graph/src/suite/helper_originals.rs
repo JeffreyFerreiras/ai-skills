@@ -872,6 +872,86 @@ pub fn test_helper_allowances_accept_selected_models_from_each_harness() {
     }
 }
 
+pub fn test_claude_revision_four_helper_registers_survive_the_family_catalog() {
+    for (model, effort) in [("claude-sonnet-5-5", "low"), ("claude-opus-5-5", "high")] {
+        let fixture = Fixture::new(
+            Settings {
+                host: "claude",
+                model,
+                effort,
+                ..Settings::default()
+            },
+            Some(4),
+        );
+        let validate = |plan: Option<&Value>, historical| {
+            helper::validate_plan_allowance(
+                &fixture.allowance,
+                &"RUN-HELPERS".into(),
+                Some(&"claude".into()),
+                None,
+                historical,
+                &|text| FILES.from_string(text).is_ok_and(|path| path.is_absolute()),
+                plan,
+            )
+        };
+        assert!(validate(Some(&fixture.plan), true).is_ok());
+        assert!(validate(None, true).is_ok());
+        assert!(validate(None, false).is_err());
+
+        let initialized = fixture.initialize().unwrap();
+        let registry = fixture.registry(&NO_FAULT);
+        let path = register_path(&initialized);
+        let context = &initialized["context"];
+        let mut request = fixture.request("claude-stored", "evidence", None);
+        request.set("model", model.into());
+        request.set("reasoning_effort", effort.into());
+        assert!(registry.reserve(&path, context, &request).unwrap()["code"].is_text("RESERVED"));
+        registry
+            .settle(&path, context, &settlement(&request, "failed"))
+            .unwrap();
+        assert!(registry.status(&path, context).is_ok());
+
+        let mut newer = fixture.allowance.clone();
+        change_assignments(&mut newer, |row| {
+            row.set("model", "opus".into());
+            row.set("reasoning_effort", "medium".into());
+        });
+        for historical in [false, true] {
+            assert!(helper::validate_plan_allowance(
+                &newer,
+                &"RUN-HELPERS".into(),
+                Some(&"claude".into()),
+                None,
+                historical,
+                &|text| FILES.from_string(text).is_ok_and(|path| path.is_absolute()),
+                Some(&fixture.plan),
+            )
+            .is_err());
+        }
+    }
+}
+
+pub fn test_new_claude_helper_allowances_reject_exact_versions() {
+    let (fixture, _) = standard();
+    for (model, effort) in [
+        ("claude-sonnet-5", "low"),
+        ("claude-opus-5", "medium"),
+        ("claude-sonnet-5-5", "low"),
+        ("claude-opus-5-5", "high"),
+    ] {
+        let mut allowance = fixture.allowance.clone();
+        change_assignments(&mut allowance, |row| {
+            row.set("model", model.into());
+            row.set("reasoning_effort", effort.into());
+        });
+        assert_code(
+            normalized_allowance(&allowance, Some(&"claude".into()), false),
+            "HELPER_ASSIGNMENT_MISMATCH",
+        );
+        assert!(normalized_allowance(&allowance, Some(&"claude".into()), true).is_ok());
+    }
+}
+
 pub fn test_terra_helper_preflight_retains_capability_and_assignment_checks() {
     let (fixture, initialized) = materials(Settings {
         model: "gpt-6.1-terra",
@@ -1347,6 +1427,14 @@ pub const CASES: &[(&str, fn())] = &[
     (
         "test_helper_allowances_accept_selected_models_from_each_harness",
         test_helper_allowances_accept_selected_models_from_each_harness,
+    ),
+    (
+        "test_claude_revision_four_helper_registers_survive_the_family_catalog",
+        test_claude_revision_four_helper_registers_survive_the_family_catalog,
+    ),
+    (
+        "test_new_claude_helper_allowances_reject_exact_versions",
+        test_new_claude_helper_allowances_reject_exact_versions,
     ),
     (
         "test_terra_helper_preflight_retains_capability_and_assignment_checks",

@@ -605,9 +605,17 @@ pub fn claude_revision_four_record() {
 
 pub fn claude_exact_versions_and_fable_are_not_selectable() {
     let fixture = TaskFixture::new();
-    for model in ["claude-opus-5-5", "claude-opus-5-6", "fable", "claude-fable-5-1"] {
+    for (model, effort) in [
+        ("claude-opus-5", "medium"),
+        ("claude-opus-5", "high"),
+        ("claude-sonnet-5", "low"),
+        ("claude-opus-5-5", "high"),
+        ("claude-opus-5-6", "high"),
+        ("fable", "high"),
+        ("claude-fable-5-1", "high"),
+    ] {
         let mut task = fixture.default_v2();
-        overrides(&mut task, &["tech_lead"], model, "high");
+        overrides(&mut task, &["tech_lead"], model, effort);
         assert_eq!(
             execution::build_execution_plan("RUN-1", &task, None, "claude").unwrap_err(),
             "MODEL_ASSIGNMENT_INVALID"

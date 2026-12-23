@@ -37,6 +37,7 @@ pub struct Settings {
     pub unsupported: bool,
     pub test_mode: bool,
     pub fresh_selection: bool,
+    pub host: &'static str,
     pub model: &'static str,
     pub effort: &'static str,
     pub observed_model: Option<&'static str>,
@@ -48,6 +49,7 @@ impl Default for Settings {
             unsupported: false,
             test_mode: false,
             fresh_selection: true,
+            host: "codex-astra",
             model: "gpt-6.1-sol",
             effort: "low",
             observed_model: None,
@@ -151,6 +153,7 @@ pub fn assignment(
 }
 impl Fixture {
     pub fn new(settings: Settings, revision: Option<i64>) -> Self {
+        let host = settings.host;
         let mut fixture = Self::prepare(settings);
         let mut task = super::task_fixture::TaskFixture::new().default_v2();
         task.set("schema_version", 3_i64.into());
@@ -174,7 +177,7 @@ impl Fixture {
                 "RUN-HELPERS",
                 &task,
                 &Value::object([
-                    ("host", "codex-astra".into()),
+                    ("host", host.into()),
                     ("catalog_revision", revision.into()),
                     ("code_review_panel_version", 1_i64.into()),
                     ("simplification_review_version", 1_i64.into()),
@@ -188,7 +191,7 @@ impl Fixture {
                 "RUN-HELPERS",
                 &task,
                 None,
-                "codex-astra",
+                host,
             )
             .unwrap()
         };

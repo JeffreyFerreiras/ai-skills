@@ -82,9 +82,10 @@ errors.
 
 Count one rejection per submission. Availability failures are not rejections.
 After the first rejection, move from the actual model to the next eligible
-family in the table, skipping the same model's other provider. After the second,
+stronger step in the table, skipping the same model's other provider. Balanced to
+top is a step even when both tiers use one family, as with Opus on Claude. After the second,
 go to the top native tier at its listed effort unless the user chose another effort. Stop
-after any top-tier rejection or when no stronger eligible model remains. Allow at most two
+after any top-tier rejection or when no stronger eligible step remains. Allow at most two
 correction briefs per deliverable. Do not escalate on a changed brief, broken
 fixture, unrelated failure or unverified result.
 Before correction have an independent worker verify the failure and safe handoff.
