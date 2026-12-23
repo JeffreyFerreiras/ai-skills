@@ -20,11 +20,29 @@ operations and add a regression check for an observed failure.
 
 ## Validation
 
-Use Python 3.12+ and install the dependencies listed in the repository workflow.
+Checks run locally, per skill, when a change needs them. There is no hosted
+pipeline. Use Python 3.12+ and install the dependencies:
+
+```powershell
+python -m pip install PyYAML "markdown-it-py>=3,<5"
+```
+
+Pick the checks that cover the change, from the repository root:
+
+```powershell
+python -B skills/skill-doctor/scripts/skill_doctor.py .
+python -B scripts/build-docs.py --check
+python -B scripts/sync-discovery.py --check
+python -B scripts/bundle-design-graph.py --check
+python -B scripts/bundle-video-guidance.py --check
+python -B -m unittest discover -s tests -v
+python -B -m unittest discover -s skills/orchestrator-mode/tests -v
+```
+
 For changes to the C# review harness, run
 `python -m unittest discover -s skills/clean-code-review/tests -v`.
 The graph engine has its own contributor checks.
-[Repository workflow](../.github/workflows/validate.yml) · [Graph validation](../skills/software-engineering-graph/README.md#contributor-validation)
+[Graph validation](../skills/software-engineering-graph/README.md#contributor-validation)
 
 Edit shared design resources in their canonical directory and regenerate with
 `python scripts/bundle-design-graph.py`. Edit shared video guidance under

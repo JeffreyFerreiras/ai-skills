@@ -169,9 +169,9 @@ Use an installed `skill-creator` or start from an [existing small skill](docs/au
 
 ## Quality gates
 
-Use the [repository workflow](.github/workflows/validate.yml) for automated
-checks and the [behavioral scenarios](tests/behavioral/README.md) for live model
-evaluation.
+Run the [local checks](docs/authoring.md#validation) that cover your change.
+Use the [behavioral scenarios](tests/behavioral/README.md) for live model evaluation.
+There is no hosted pipeline.
 
 ## Go deeper
 

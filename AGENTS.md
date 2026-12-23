@@ -14,7 +14,8 @@ structure, and tests carry the meaning.
 Run the smallest set of project checks that covers changed behavior and
 affected contracts. For documentation-only changes, inspect the diff and
 check changed links. Report the commands, results, and any required checks
-still pending. [Repository checks](.github/workflows/validate.yml)
+still pending. Checks run locally; there is no hosted pipeline.
+[Local checks](docs/authoring.md#validation)
 
 ## Merged branches
 
