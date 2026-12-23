@@ -4,7 +4,7 @@
       {
         "hooks": [
           {
-            "command": "\"<VAULT_PYTHON>\" -B \"<CODEX_HOME>\\hooks\\queue-vault-review.py\"",
+            "command": "\"<VAULT_PYTHON>\" -B \"<PROFILE_HOME>/hooks/queue-vault-review.py\"",
             "timeout": 3,
             "type": "command"
           }
@@ -15,7 +15,7 @@
       {
         "hooks": [
           {
-            "command": "powershell.exe -NoProfile -NonInteractive -Command \"Write-Output 'For this new Codex chat, once the first substantive request establishes a clear subject, use the Codex app title tool to give the current chat a short, specific title with one relevant leading emoji. Keep private details and secrets out. If the subject or title tool is unavailable, continue the user task normally.'\"",
+            "command": "powershell.exe -NoProfile -NonInteractive -Command \"Write-Output 'For this new chat, once the first substantive request establishes a clear subject, use the available chat or session title tool to give the current chat a short, specific title with one relevant leading emoji. Keep private details and secrets out. If the subject or title tool is unavailable, continue the user task normally.'\"",
             "statusMessage": "Loading Chat Janitor naming guidance",
             "type": "command"
           }
@@ -27,7 +27,7 @@
       {
         "hooks": [
           {
-            "command": "C:\\Windows\\System32\\cmd.exe /d /c \"echo Before finishing, complete clear and authorized work. When a useful decision remains, infer likely next actions from the current goal and state. Offer up to three options labeled A, B, and C. Put the recommendation first and say what each option would accomplish. Treat a single-letter reply as a choice if it matches the latest applicable menu, regardless of case. Handle free-text replies normally.\"",
+            "command": "powershell.exe -NoProfile -NonInteractive -Command \"Write-Output 'Before finishing, complete clear and authorized work. When a useful decision remains, infer likely next actions from the current goal and state. Offer up to three options labeled A, B, and C. Put the recommendation first and say what each option would accomplish. Treat a single-letter reply as a choice if it matches the latest applicable menu, regardless of case. Handle free-text replies normally.'\"",
             "timeout": 5,
             "type": "command"
           }

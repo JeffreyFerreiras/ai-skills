@@ -1,4 +1,4 @@
-"""Queue session IDs for the scheduled Codex vault review."""
+"""Queue session IDs for the scheduled vault review."""
 
 import json
 import sys
