@@ -34,15 +34,15 @@ ownership and independent review to their own workflows.
 | Discovery, mechanical edits, routine implementation, tests or scoped research | `opencode/muse-ember-1.1-free`, then `opencode-go/muse-ember-1.1` | 120 s |
 | Complex implementation step | `opencode/deepseek-v4.1-flash-free`, then `opencode-go/deepseek-v4.1-flash` | 180 s |
 | Subtle bug, difficult diagnosis or other difficult reasoning | `opencode-go/minimax-m4` at `max` | 480 s |
-| Bounded architecture or cross-component question | Native balanced tier at `high` | 480 s |
-| Critical decision support or two rejected submissions | Native top tier at `xhigh` | 480 s |
+| Bounded architecture or cross-component question | Native balanced tier | 480 s |
+| Critical decision support or two rejected submissions | Native top tier | 480 s |
 
-The native tiers are model families on the current host:
+The native tiers set the model family and effort on the current host:
 
 | Tier | Codex | Claude |
 | --- | --- | --- |
-| Balanced | Latest compatible Sol | Latest compatible Opus |
-| Top | Latest compatible Astra | Latest compatible Opus, at the higher effort |
+| Balanced | Latest compatible Sol at `high` | Latest compatible Opus at `medium` |
+| Top | Latest compatible Astra at `xhigh` | Latest compatible Opus at `high` |
 
 Use Claude Fable only when the user selects it.
 
@@ -63,7 +63,7 @@ Skip the pool on a confirmed shared limit.
 **Other routes.** Other OpenCode routes require the user to select them. Muse Spark
 defaults to at least `xhigh`. Native agents need authorized, verified included
 access. Codex agents default to at least `high`, and Claude agents use the effort in
-the task table. For any other pin without an effort, use a supported route default.
+the tier table. For any other pin without an effort, use a supported route default.
 Never infer capability or speed from a label alone.
 
 ## Execute

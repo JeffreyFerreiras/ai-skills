@@ -352,7 +352,7 @@ pub fn claude_current() {
     options.sort_by(|a, b| a.0.cmp(&b.0));
     assert_eq!(options, [PyString::from("opus"), PyString::from("sonnet")]);
     for (key, model, effort) in [
-        ("supervisor_recommendation", "opus", "high"),
+        ("supervisor_recommendation", "opus", "medium"),
         ("publication_assignment", "sonnet", "low"),
     ] {
         let mut expected = pair(model, effort);
@@ -362,6 +362,8 @@ pub fn claude_current() {
     for (key, model, effort) in [
         ("impact_mapper", "sonnet", "low"),
         ("senior_engineer", "opus", "medium"),
+        ("code_reviewer", "opus", "medium"),
+        ("security_reviewer", "opus", "medium"),
     ] {
         let selected = assignment(&plan, key);
         assert!(selected["model"].is_text(model));

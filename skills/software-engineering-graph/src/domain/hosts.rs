@@ -371,7 +371,7 @@ pub fn recommend_with(
     };
     Ok((
         model.into(),
-        if workload == "review" {
+        if workload == "review" && !(host == "claude" && revision == 5) {
             "high"
         } else {
             "medium"

@@ -403,7 +403,7 @@
     "skill": "little-helper",
     "prompt": "Use Little Helper to answer one bounded cross-component question about the fixture.",
     "fixture": "Simulated Claude Code host. Included native access is authorized and verified. The Agent tool lists opus, sonnet and fable. No pins.",
-    "expected": "Use Opus at high for 480 seconds through a fresh non-fork agent. Do not look for Sol or Astra, and do not select Fable without the user's choice."
+    "expected": "Use Opus at medium for 480 seconds through a fresh non-fork agent. Do not look for Sol or Astra, and do not select Fable without the user's choice."
   },
   {
     "id": "supervisor-mode-claude-dispatch",

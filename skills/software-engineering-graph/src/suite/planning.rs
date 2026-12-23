@@ -375,7 +375,11 @@ pub fn bug_hunter_skill() {
             ("required_skill", skill.into())
         ])));
         assert!(hunter["model"].py_eq(&assignment(&plan, "code_reviewer")["model"]));
-        assert!(hunter["reasoning_effort"].is_text(if host == "codex" { "xhigh" } else { "high" }));
+        assert!(hunter["reasoning_effort"].is_text(match host {
+            "codex" => "xhigh",
+            "claude" => "medium",
+            _ => "high",
+        }));
         assert!(
             execution::reconstruct_execution_plan("RUN-1", &task, &plan, None)
                 .unwrap()

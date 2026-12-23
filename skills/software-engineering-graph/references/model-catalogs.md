@@ -30,7 +30,8 @@ exposes it.
 The explicit `codex-astra` catalog retains Sol `low` for impact mapping, naming,
 helpers and publication, Astra `medium` for core roles and testing, and Astra `high` for review.
 Claude uses the latest Sonnet at `low` for impact mapping, naming, helpers and publication,
-the latest Opus at `medium` for core roles and testing, and the latest Opus at `high` for review. Cursor retains
+and the latest Opus at `medium` for core roles, testing and review. Raise a review to `high` with an
+override when it supports a critical decision. Cursor retains
 Gemini 3.8 Flash `low` and Grok 4.7 `medium`/`high` for the same respective groups.
 
 For either Codex catalog, the preview also offers `opencode-go/muse-spark-1.3-contributor`
@@ -222,8 +223,8 @@ digests, approvals, and dispatch routes. The explicit Astra catalog stays at rev
 Claude revision 4 upgrades recommendations to Sonnet 5.5 and Opus 5.5. Cursor revision 5 adds
 both as explicit alternatives while retaining its recommendations. Earlier Claude and Cursor
 plans retain their options, assignments, and digests.
-Claude revision 5 replaces exact versions with the family names `sonnet` and `opus` at the same
-efforts, and no longer offers Fable. Revision 4 plans retain their options, assignments, and digests.
+Claude revision 5 replaces exact versions with the family names `sonnet` and `opus`, lowers the
+review recommendation from `high` to `medium`, and no longer offers Fable. Revision 4 plans retain their options, assignments, and digests.
 Conditional reviewer fan-out with `opus` or Opus 5.5 supports high/xhigh/max at weights 3/4/5.
 Conditional reviewer fan-out also permits GPT-6.1 Sol at high/xhigh/max with the existing
 3/4/5 dispatch weights. Its assignments remain separately selected in the runtime-home policy,
@@ -252,7 +253,7 @@ do not establish savings or quality. See the official
 The Claude Code agent tool was observed on December 23, 2026 to accept the family names `opus` and
 `sonnet`. The [Claude effort](https://platform.claude.com/docs/en/build-with-claude/effort) page lists
 low/medium/high/xhigh/max for the current models in both families and advises retesting effort after
-an upgrade. The efforts here carry over from revision 4 and have not been measured on newer models.
+an upgrade. The `medium` review default is a user preference. These efforts have not been measured on newer models.
 Verify native Claude account access for the selected pair before dispatch.
 
 Claude 5.5 IDs and low/medium/high/xhigh/max variants were observed October 5, 2026 in
