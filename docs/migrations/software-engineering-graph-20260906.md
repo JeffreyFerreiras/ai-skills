@@ -22,6 +22,6 @@ Merge the ai-skills import PR first. Only then merge the external repository's r
 
 ## Validation and installation
 
-CI runs the graph's documented focused acceptance suite from `skills/software-engineering-graph`, with bytecode disabled, and runs graph hygiene last. Repository validation checks the imported skill's metadata, references, and Python syntax.
+Contributors run the graph's documented focused acceptance suite locally from `skills/software-engineering-graph`, with bytecode disabled, and runs graph hygiene last. Repository validation checks the imported skill's metadata, references, and Python syntax.
 
 Use the normal sync-agent-skills workflow against this repository for future installations. This migration does not synchronize existing installations. An old external resolver against the redirect repository will fail its required-file check instead of replacing an installed engine with a pointer.
