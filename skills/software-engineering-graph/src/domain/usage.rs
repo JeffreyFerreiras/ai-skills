@@ -45,7 +45,10 @@ pub const DIAGNOSTICS: [&str; 18] = [
 ];
 
 pub fn valid_model(model: &str, known: &BTreeSet<String>) -> bool {
-    known.contains(model) || (model.len() <= 128 && super::model_families::native(model))
+    known.contains(model)
+        || (model.len() <= 128
+            && (super::model_families::native(model)
+                || super::model_families::reported_claude(model)))
 }
 
 pub fn known_models() -> &'static BTreeSet<String> {

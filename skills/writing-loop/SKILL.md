@@ -20,14 +20,18 @@ deliverable runs through the loop; the machinery around it does not.
 
 ## Set up
 
-For new native assignments, check the live host catalog (`list_agent_models`
-on Codex). Choose the newest compatible model for the role, tools and effort.
-Honor user pins and required families. Compare versions numerically within
-a family. If a preset or inherited default cannot guarantee that choice,
-use a configurable agent with the exact ID, effort and original role limits.
-On Codex use `fork_turns: "none"` for overrides. If you cannot verify or
-honor the selection, report the limitation and follow the workflow's
-fallback rules. Never silently downgrade.
+Give each new native agent the newest model that supports its role, tools and
+effort. Honor any model, effort or family the user named. Choose from what this
+host lists: a catalog tool such as Codex's `list_agent_models`, or the model
+options on the agent tool, as in Claude Code. A listed family alias such as
+`opus` is a valid choice unless the user pinned an exact version. Compare
+versions numerically within a family.
+
+If a preset or inherited default would use an older model, set the model and
+effort on a configurable agent and keep the role's limits. Start it without this
+conversation's history: `fork_turns: "none"` on Codex, or any agent type except
+`fork` in Claude Code. If the host cannot confirm or honor the choice, say so
+and follow this workflow's fallback rules. Never downgrade silently.
 
 Identify the audience, purpose, deliverable, sources, and constraints from the
 request. Resolve routine choices directly. Ask only when missing context would

@@ -67,7 +67,7 @@ the roles the work needs:
   The Supervisor cannot accept delivery without all four independent reviews.
   The naming-only reviewer defaults to Muse Spark 1.3 `xhigh` on Codex revisions 11 through 13,
   the latest available Sol `low` on `codex-astra`,
-  Sonnet 5.5 `low` on Claude, or Gemini 3.8 Flash `low` on Cursor. Model overrides remain available.
+  the latest Sonnet `low` on Claude, or Gemini 3.8 Flash `low` on Cursor. Model overrides remain available.
   The bug hunter retains the review model recommendation, uses its assigned skill in place, and cannot
   spawn nested reviewers. Verify the required skill source before dispatch; missing content makes
   its review incomplete. Local built-in files do not prove exposure or enforcement in another host.

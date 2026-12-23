@@ -4,25 +4,80 @@ description: Run an eight-role independent read-only review panel with merged ev
 ---
 # Review panel
 
-For new native assignments, check the live host catalog (`list_agent_models`
-on Codex). Choose the newest compatible model for the role, tools and effort.
-Honor user pins and required families. Compare versions numerically within
-a family. If a preset or inherited default cannot guarantee that choice,
-use a configurable agent with the exact ID, effort and original role limits.
-On Codex use `fork_turns: "none"` for overrides. If you cannot verify or
-honor the selection, report the limitation and follow the workflow's
-fallback rules. Never silently downgrade.
+Use this for an explicit panel request or an authorized workflow's review stage.
+The panel is read-only. It grants no repair, publication, profile change or extra
+approval gate. Only a separately authorized verifier may run focused checks, in
+disposable locations.
 
-Use only for an explicit panel or an authorized workflow's review stage. Review is read-only. It grants no repair, publication, profile changes or extra approval gate. Only a separately authorized verifier may run focused checks in disposable locations.
+The Supervisor verifies and reconciles evidence. It never votes or repairs. Unless
+the user narrows the scope, assign eight fresh independent reviewers: code quality,
+architecture, naming, bug hunting, regression, logic, counterexamples and validation
+audit. Read [role contracts](references/reviewer-contracts.md) and
+[persistence](references/persistence.md). Before using OpenCode workers, also read
+[dispatch](references/opencode-dispatch.md).
 
-The Supervisor verifies and reconciles evidence, never votes or repairs. Unless the user narrows scope, assign eight fresh independent reviewers for code quality, architecture, naming, bug hunting, regression, logic, counterexamples and validation audit. Read [role contracts](references/reviewer-contracts.md), [persistence](references/persistence.md) and, before external dispatch, [dispatch](references/opencode-dispatch.md).
+## Choose the models
 
-Freeze workspace, base, head, review revision, scope, allowed paths, tree status and hashes of mutable evidence. Bind any separate integration target to its live resolved commit as a named input. Share only the same frozen identity, intent and raw evidence with first-pass reviewers. Exclude author arguments, existing findings and preferred outcomes. Set boundaries, focus, stop and report requirements. Prohibit further delegation unless authorized. Prompt limits are cooperative.
+Give each new native agent the newest model that supports its role, tools and
+effort. Honor any model, effort or family the user named. Choose from what this
+host lists: a catalog tool such as Codex's `list_agent_models`, or the model
+options on the agent tool, as in Claude Code. A listed family alias such as
+`opus` is a valid choice unless the user pinned an exact version. Compare
+versions numerically within a family.
 
-Verify exact native or Muse selections against a trusted listing. Honor user pins, never substitute. Announce task, role, workspace, model and effort immediately before dispatch. Distinguish selections from trusted observations. Check shared resources, stagger after terminal database locks, retain logs, output and status. A timeout is unknown. Check the original worker and workspace before considering another execution.
+If a preset or inherited default would use an older model, set the model and
+effort on a configurable agent and keep the role's limits. Start it without this
+conversation's history: `fork_turns: "none"` on Codex, or any agent type except
+`fork` in Claude Code. If the host cannot confirm or honor the choice, say so
+and follow this workflow's fallback rules. Never downgrade silently.
 
-Only the Supervisor writes the external record via scripts/review_state.py. Keep initial reports immutable. A missing role needs a recorded reason and remains uncovered. Reopen before lock only with a reason after settlement. Lock once all roles have reported or are explicitly unknown, before any disposition, reply, verification or follow-up. Record requests before sending only requested and explicitly related findings with evidence, disposition and reason. Record stances. Disputes reopen findings as unresolved. A request needs a linked reply or explicit unresolved reason. Pending requests block verification and closure.
+Never replace a user's pinned model, native or Muse. A role with no usable reviewer
+stays uncovered, and the other roles continue.
 
-Before decisions or reuse, recheck identity, scope, mutable hashes and live integration resolution. On change, invalidate every finding, reset fixes to open, preserve IDs and history, stop decisions and closure, and start a fresh review. Block if unverifiable.
+## Freeze the target
 
-Merge by proven cause. Report accepted, rejected, unresolved and out-of-scope findings, dissent, actual role coverage, gaps, checks and exact target. Silence never implies approval. Recommend next steps and state residual risk.
+Record the workspace, base, head, review revision, scope, allowed paths, tree status
+and hashes of mutable evidence. If there is a separate integration target, resolve
+it to its live commit and add that as a named input.
+
+Give every first-pass reviewer the same frozen identity, intent and raw evidence.
+Leave out author arguments, existing findings and preferred outcomes. State the
+boundaries, focus, stop conditions and report format, and prohibit further
+delegation unless authorized. Prompt limits rely on cooperation.
+
+## Run the reviewers
+
+Announce each task, role, workspace, model and effort just before dispatch. Keep
+the selected settings separate from those the host confirms. Check for shared
+resources, and stagger starts after a database lock ends a worker. Keep logs,
+output and status.
+
+Treat a timeout as an unknown outcome. Check the original worker and workspace
+before considering another run.
+
+## Record and reconcile
+
+Only the Supervisor writes the external record, through `scripts/review_state.py`.
+
+1. Store each initial report unchanged. A missing role needs a recorded reason and
+   stays uncovered. Before the lock, reopen a role only after its worker has
+   settled, and record why.
+2. Lock once every role has reported or is explicitly unknown. Dispositions,
+   replies, verification and follow-ups come after the lock.
+3. Record a follow-up request before sending it. Send only the requested and
+   explicitly related findings, with evidence, disposition and reason.
+4. Record each reviewer's stance. A dispute reopens its finding as unresolved.
+5. Close a request with a linked reply or an explicit unresolved reason. Pending
+   requests hold up verification and closure.
+
+Before deciding or reusing results, recheck the identity, scope, mutable hashes and
+live integration target. If any changed, mark every finding stale, reset fixes to
+open, keep IDs and history, and start a fresh review. If the target cannot be
+verified, withhold the decision and say what is missing.
+
+## Report
+
+Merge findings by proven cause. Report accepted, rejected, unresolved and
+out-of-scope findings, dissent, actual role coverage, gaps, checks and the exact
+target. Silence never implies approval. Recommend next steps and state the
+remaining risk.

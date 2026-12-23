@@ -5,7 +5,7 @@
 The graph recommends assignments; it does not require its preferred models. Select the actual
 harness catalog: `codex` (default Sol/Muse preference), `codex-astra` (explicit Astra preference),
 `claude`, or `cursor`. Both Codex catalogs use revision 13.
-Claude uses revision 4 and
+Claude uses revision 5 and
 Cursor uses revision 5. Verify the selected pair against the host's current exposed capabilities; catalog
 entries do not establish account access.
 
@@ -18,14 +18,19 @@ missing or stale cache and repeat the preview if they differ. If you cannot veri
 selection, stop. Use exact IDs for overrides, approvals and dispatch.
 Reconstruct existing plans from their recorded options. Never upgrade an approved assignment.
 
+On Claude, assignments name the family: `opus` or `sonnet`. Claude Code resolves the name to its
+current version at dispatch, so a new release needs no catalog update. Approval covers the family
+and effort. Tell the user this when presenting the plan, and report the exact version when the host
+exposes it.
+
 | Catalog | Impact, naming, testing | Design, implementation, other reviews | Direct helpers and publication | External economy option |
 | --- | --- | --- | --- | --- |
 | codex | Muse Spark 1.3 / xhigh | latest available Sol / xhigh | latest available Sol / low | Muse Spark 1.3 / xhigh |
 
 The explicit `codex-astra` catalog retains Sol `low` for impact mapping, naming,
 helpers and publication, Astra `medium` for core roles and testing, and Astra `high` for review.
-Claude retains Sonnet 5.5 `low` for impact mapping, naming, helpers and publication,
-Opus 5.5 `medium` for core roles and testing, and Opus 5.5 `high` for review. Cursor retains
+Claude uses the latest Sonnet at `low` for impact mapping, naming, helpers and publication,
+the latest Opus at `medium` for core roles and testing, and the latest Opus at `high` for review. Cursor retains
 Gemini 3.8 Flash `low` and Grok 4.7 `medium`/`high` for the same respective groups.
 
 For either Codex catalog, the preview also offers `opencode-go/muse-spark-1.3-contributor`
@@ -74,7 +79,7 @@ Each can have its own override. Bug hunting requires `review-bugbot` on Cursor, 
 on Codex, or the separately installed `bug-hunter-review` on Claude.
 Verify the selected skill source; skill selection does not change the approved model or effort.
 The naming default is Muse Spark 1.3 / xhigh on Codex revisions 11 through 13,
-the latest compatible Sol / low on `codex-astra` revision 13, Sonnet 5.5 / low
+the latest compatible Sol / low on `codex-astra` revision 13, the latest Sonnet / low
 on Claude, and Gemini 3.8 Flash / low on Cursor.
 The other three retain the review recommendation.
 Present all four focuses, models, and efforts
@@ -98,7 +103,7 @@ Supervisor recommendation because the CLI cannot switch the primary thread.
 The preview lists `model_options` for deliberate selection. The supported set is separate from
 the recommendation matrix, so Astra, Sol, and GPT-6 Luna remain selectable without changing
 the default Sol/Muse recommendations. Cursor also offers Gemini, Composer, Sonnet, Opus, and Fable
-alternatives. Claude offers Sonnet, Opus, and Fable. Every GPT-5.6 variant is retired for new
+alternatives. Claude offers `sonnet` and `opus`. Every GPT-5.6 variant is retired for new
 selections, allowances, conditional review requests, and native launches, even when a runtime exposes it.
 The frozen legacy matrix is not a fallback around retirement. Do not map an effort the
 selected model does not expose: Grok 4.7 stops
@@ -216,8 +221,10 @@ implementation and other reviews. It preserves revision 10 options and earlier p
 digests, approvals, and dispatch routes. The explicit Astra catalog stays at revision 10.
 Claude revision 4 upgrades recommendations to Sonnet 5.5 and Opus 5.5. Cursor revision 5 adds
 both as explicit alternatives while retaining its recommendations. Earlier Claude and Cursor
-plans retain their options, assignments, and digests. Fable remains `claude-fable-5-1`.
-Opus 5.5 conditional reviewer fan-out supports high/xhigh/max at weights 3/4/5.
+plans retain their options, assignments, and digests.
+Claude revision 5 replaces exact versions with the family names `sonnet` and `opus` at the same
+efforts, and no longer offers Fable. Revision 4 plans retain their options, assignments, and digests.
+Conditional reviewer fan-out with `opus` or Opus 5.5 supports high/xhigh/max at weights 3/4/5.
 Conditional reviewer fan-out also permits GPT-6.1 Sol at high/xhigh/max with the existing
 3/4/5 dispatch weights. Its assignments remain separately selected in the runtime-home policy,
 not through graph-node overrides. Old policy records and completed fanout requests remain
@@ -241,6 +248,12 @@ do not establish savings or quality. See the official
 [API pricing](https://developers.openai.com/api/docs/pricing).
 
 ## Source and evaluation scope
+
+The Claude Code agent tool was observed on December 23, 2026 to accept the family names `opus` and
+`sonnet`. The [Claude effort](https://platform.claude.com/docs/en/build-with-claude/effort) page lists
+low/medium/high/xhigh/max for the current models in both families and advises retesting effort after
+an upgrade. The efforts here carry over from revision 4 and have not been measured on newer models.
+Verify native Claude account access for the selected pair before dispatch.
 
 Claude 5.5 IDs and low/medium/high/xhigh/max variants were observed October 5, 2026 in
 `opencode models opencode --verbose`. Use `claude-sonnet-5-5` and `claude-opus-5-5` for

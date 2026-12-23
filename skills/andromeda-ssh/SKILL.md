@@ -21,7 +21,7 @@ Treat Andromeda as a remote Ubuntu Linux host reached from Windows PowerShell.
 1. For a read-only request, connect and inspect directly.
 2. Before a state-changing command, resolve the exact remote target and inspect its current state when practical.
 3. Use ordinary user privileges unless the operation requires root.
-4. For root access, try non-interactive sudo first with `sudo -n`. If it fails, read the password from `$env:ANDROMEDA_SUDO_PASSWORD` and pipe it to remote `sudo -S -p ''`. If the variable is absent, tell the user to set it and restart Codex so the process inherits it; do not ask them to paste the password into chat.
+4. For root access, try non-interactive sudo first with `sudo -n`. If it fails, read the password from `$env:ANDROMEDA_SUDO_PASSWORD` and pipe it to remote `sudo -S -p ''`. If the variable is absent, tell the user to set it and restart the agent app so the process inherits it; do not ask them to paste the password into chat.
 5. After any change, verify the resulting file, service, schedule, permissions, or other relevant state.
 6. Report the outcome and any time-sensitive context, especially the remote timezone for schedules.
 

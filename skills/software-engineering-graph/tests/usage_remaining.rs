@@ -547,6 +547,10 @@ fn test_selected_model_options_remain_recognizable_in_usage_context() {
         "gpt-8.1.2-astra",
         "claude-sonnet-5-5",
         "claude-opus-5-5",
+        "claude-sonnet-7-42",
+        "claude-opus-8",
+        "sonnet",
+        "opus",
     ] {
         let sample = Value::object([("model", model.into()), ("effort", "medium".into())]);
         assert!(Context::from_value(&sample, known)

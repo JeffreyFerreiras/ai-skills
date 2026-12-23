@@ -5,49 +5,142 @@ description: Delegate one tiny, precisely specified job. Select a model by task,
 
 # Little Helper
 
-Delegate one precisely scoped, safely interruptible job. The parent plans and verifies it. Never dispatch merely because this skill is being edited. Exclude independent review and Laya. Narrow broad work before increasing model capability.
+Delegate one precisely scoped job that can be interrupted safely. The parent plans
+it and verifies the result. Do not use this for independent review or Laya, and do
+not dispatch merely because this skill is being edited. Narrow broad work before
+choosing a stronger model.
 
 ## Select
 
-Use a separate session and the applicable runtime below. An enclosing workflow owns its routing, deadline and repair rules. Check the intended workspace's CLI version, model listing and detailed metadata, availability, tools, limits, effort syntax, prices, regions and data terms for everything the worker could access. Verify missing evidence with the provider. Never change global settings or credentials. Reject every GPT-5.6 variant.
+Use a separate session. If another workflow called this one, its routing, deadline
+and repair rules win.
 
-Honor explicit model, runtime, provider and effort choices independently, including user exceptions to effort floors. Require supported variants. Never silently substitute for an exact-only request. For Muse Spark without an exact ID, prefer opencode-go/muse-spark-1.3-contributor then another eligible listed Spark. Report blockers.
+Before dispatch, check these for the intended workspace: CLI version, model listing
+and metadata, availability, tools, limits, effort syntax, prices, regions, and data
+terms for everything the worker could access. Verify missing evidence with the
+provider. Never change global settings or credentials. Reject every GPT-5.6 variant.
 
-For automatic selection, start at the most demanding applicable task type. Consider only that model or stronger ones. Preserve the narrow job scope. Leave broad implementation, design ownership and independent review to their governing workflows.
+Honor explicit model, runtime, provider and effort choices independently, including
+user exceptions to effort floors. Require a supported variant, and never substitute
+silently for an exact-only request. For Muse Spark without an exact ID, prefer
+`opencode-go/muse-spark-1.3-contributor`, then another eligible listed Spark.
+
+For automatic selection, start at the most demanding task type that applies and
+consider only that model or stronger ones. Leave broad implementation, design
+ownership and independent review to their own workflows.
 
 | Task | Model order within the task type | Standalone packet limit |
 | --- | --- | --- |
 | Discovery, mechanical edits, routine implementation, tests or scoped research | `opencode/muse-ember-1.1-free`, then `opencode-go/muse-ember-1.1` | 120 s |
 | Complex implementation step | `opencode/deepseek-v4.1-flash-free`, then `opencode-go/deepseek-v4.1-flash` | 180 s |
 | Subtle bug, difficult diagnosis or other difficult reasoning | `opencode-go/minimax-m4` at `max` | 480 s |
-| Bounded architecture or cross-component question | Latest compatible native Sol at `high` | 480 s |
-| Critical decision support or two rejected submissions | Latest compatible native Astra at `xhigh` | 480 s |
+| Bounded architecture or cross-component question | Native balanced tier at `high` | 480 s |
+| Critical decision support or two rejected submissions | Native top tier at `xhigh` | 480 s |
 
-Check the free route first within the selected model, then its eligible Go equivalent, then stronger models in table order. For free routes, verify zero input, output and applicable cache charges, regional availability and [current data terms](https://opencode.ai/docs/console/models/#privacy). Both offers are temporary. Muse Free retains data for 30 days and has regional limits. DeepSeek Free has zero retention. Neither uses requests for training. Skip all routes incompatible with the task's data. Default free effort to at least `high`, using `max` for complex work, ambiguity or when only max has sufficient evidence.
+The native tiers are model families on the current host:
 
-Explain any authorized Go fallback. Default the three listed Go routes to `max`. For other explicit pins without a requested effort, use a supported route default. Skip a pool on a confirmed shared limit. Use Go only when current evidence confirms included usage with no paid overflow. Other OpenCode routes require user selection. Muse Spark defaults to at least xhigh. Native Codex requires authorized, verified included access and defaults to at least high. Never infer capability or speed from labels alone.
+| Tier | Codex | Claude |
+| --- | --- | --- |
+| Balanced | Latest compatible Sol | Latest compatible Opus |
+| Top | Latest compatible Astra | Latest compatible Opus, at the higher effort |
+
+Use Claude Fable only when the user selects it.
+
+Within the selected model, check the free route first, then its eligible Go
+equivalent, then stronger models in table order.
+
+**Free routes.** Verify zero input, output and applicable cache charges, regional
+availability and [current data terms](https://opencode.ai/docs/console/models/#privacy).
+Both offers are temporary. Muse Free retains data for 30 days and has regional
+limits. DeepSeek Free has zero retention. Neither uses requests for training. Skip
+every route whose terms conflict with the task's data. Default to at least `high`,
+and to `max` for complex work, ambiguity or when only `max` has enough evidence.
+
+**Go routes.** Use Go only when current evidence confirms included usage with no
+paid overflow, and explain the fallback. Default the three listed routes to `max`.
+Skip the pool on a confirmed shared limit.
+
+**Other routes.** Other OpenCode routes require the user to select them. Muse Spark
+defaults to at least `xhigh`. Native agents need authorized, verified included
+access. Codex agents default to at least `high`, and Claude agents use the effort in
+the task table. For any other pin without an effort, use a supported route default.
+Never infer capability or speed from a label alone.
 
 ## Execute
 
-For new native assignments, check the live host catalog (`list_agent_models`
-on Codex). Choose the newest compatible model for the role, tools and effort.
-Honor user pins and required families. Compare versions numerically within
-a family. If a preset or inherited default cannot guarantee that choice,
-use a configurable agent with the exact ID, effort and original role limits.
-On Codex use `fork_turns: "none"` for overrides. If you cannot verify or
-honor the selection, report the limitation and follow the workflow's
-fallback rules. Never silently downgrade.
+Give each new native agent the newest model that supports its role, tools and
+effort. Honor any model, effort or family the user named. Choose from what this
+host lists: a catalog tool such as Codex's `list_agent_models`, or the model
+options on the agent tool, as in Claude Code. A listed family alias such as
+`opus` is a valid choice unless the user pinned an exact version. Compare
+versions numerically within a family.
 
-Record a scoped baseline. Send only the objective, one to five steps, workspace, permitted paths and actions, exclusions, deliverable, focused acceptance check, model and effort rationale, price evidence, start, absolute deadline, stop conditions and report format. Preserve others' edits. Forbid subdelegation, extra research, scope expansion, background work, unrequested retries, commits, pushes and publishing.
+If a preset or inherited default would use an older model, set the model and
+effort on a configurable agent and keep the role's limits. Start it without this
+conversation's history: `fork_turns: "none"` on Codex, or any agent type except
+`fork` in Claude Code. If the host cannot confirm or honor the choice, say so
+and follow this workflow's fallback rules. Never downgrade silently.
 
-Use a fresh private session. Run opencode run in the intended workspace with --model provider/model#variant on v2, or verified --variant syntax on older versions. Use --agent build unless specified, --auto unless manual approval was requested, and --format json. Pass the packet as data. Native launches use spawn_agent with fork_turns none. Reuse only a trusted terminal idle session for related work with matching runtime, model, effort and compatible scope. Recheck free pricing and supply a new packet. Use the exact session ID or native followup_task. Never reuse abandoned or uncertain work.
+Record a scoped baseline, then send a packet with only:
 
-Set the packet deadline from its task type immediately before first dispatch. Include startup and availability retries. Respect any tighter user or workflow deadline. Monitor only progress and real clock time. Bound process trees and waits by remaining time, interrupting early when necessary. At expiry mark ABANDONED_TIMEOUT, stop the identified process tree or native agent and verify termination. Report possible effects and unknown state. Reject late results.
+- the objective, one to five steps, and the workspace
+- permitted paths and actions, exclusions and stop conditions
+- the deliverable, one focused acceptance check and the report format
+- the model and effort rationale, and price evidence
+- the start time and absolute deadline
 
-Only a confirmed availability failure permits one automatic retry after exit and absence of effects are verified. Skip failed routes until confirmed recovery, respecting failure scope. Use the same job, fresh session, original deadline and route order. Preflight exclusions do not consume retries. Stop on timeouts, uncertain state, permission failures or unsafe effects.
+Tell the worker to preserve others' edits. Forbid subdelegation, extra research,
+scope expansion, background work, unrequested retries, commits, pushes and publishing.
 
-Confirm timely terminal completion, exit status and events. If a submission fails its original check, verify that the work caused the failure and that the diff or read-only deliverable is safe to hand off. Preserve useful edits. For the first rejection, assign a fresh correction packet to the next eligible stronger family after the actual worker (Muse, DeepSeek, M4, Sol, Astra). Never count switching the same model from free to Go as escalation. For the second rejection, go directly to Astra. Stop after an Astra rejection or when no eligible stronger model remains.
+For OpenCode, start a fresh private session with `opencode run` in the intended
+workspace. Use `--model provider/model#variant` on v2, or verified `--variant` syntax
+on older versions. Use `--agent build` unless another is specified, `--auto` unless
+the user asked for manual approval, and `--format json`. Pass the packet as data.
+For a native agent, use the host's agent tool (`spawn_agent` on Codex, `Agent` in
+Claude Code).
 
-Send the failing evidence and current state with the original scope and check. Allow at most two correction packets per deliverable, one rejection per submission. Use the new family's packet limit without reducing the task's class. Preserve any outer deadline, tighter repair budget, pin, fixed assignment or writer lock. Return failures to a required owner instead of switching. Report total elapsed time and corrections. Never escalate unrelated failures, uncertain outcomes or a changed brief.
+Reuse a session only when it is idle, its last work finished cleanly, and its
+runtime, model, effort and scope match the related job. Recheck free pricing and send
+a new packet to the exact session ID or through the host's follow-up tool
+(`followup_task` on Codex, `SendMessage` in Claude Code). Never reuse abandoned or
+uncertain work.
 
-Accept timely terminal output only after checking events, exit, result and scoped diff or unchanged baseline. Report model, effort, prices for free routes, fallback cause, session, terminal status, result, changed paths, validation and blockers. Prefer standard speed unless Fast is requested. Inherit configured speed and disclose unavailable controls if no selector exists.
+## Keep the deadline
+
+Set the deadline from the task type just before the first dispatch. It includes
+startup and availability retries. Respect any tighter user or workflow deadline.
+Limit waits and process trees to the time left. At expiry, mark
+`ABANDONED_TIMEOUT`, stop the identified process tree or native agent and verify
+that it ended. Report possible effects and unknown state, and reject late results.
+
+Retry automatically once, and only for a confirmed availability failure after the
+worker has exited with no effects. Use the same job, a fresh session, the original
+deadline and the route order. A route excluded before dispatch does not use the
+retry. Skip failed routes until recovery is confirmed. Do not retry timeouts,
+uncertain state, permission failures or unsafe effects.
+
+## Correct rejected work
+
+If a submission fails its original check, first verify that the work caused the
+failure and that the diff or deliverable is safe to hand off. Keep useful edits.
+
+1. After the first rejection, send a fresh correction packet to the next eligible
+   stronger step after the actual worker: Muse, DeepSeek, M4, balanced tier, top
+   tier. Moving the same model from free to Go is not an escalation.
+2. After the second rejection, go straight to the top tier.
+3. Stop after a top-tier rejection or when nothing stronger is eligible.
+
+Each packet carries the failing evidence and current state with the original scope
+and check. Count one rejection per submission and allow at most two corrections per
+deliverable. Use the new model's time limit without lowering the task's class. Keep
+any outer deadline, tighter repair budget, pin, fixed assignment or writer lock, and
+return the failure to a required owner instead of switching. Do not escalate
+unrelated failures, uncertain outcomes or a changed brief.
+
+## Accept and report
+
+Accept output only when it finished on time and you have checked its events, exit
+status, result, and scoped diff or unchanged baseline. Report the model, effort,
+free-route prices, fallback cause, session, status, result, changed paths,
+validation, corrections, total elapsed time and blockers. Use standard speed unless
+the user asks for Fast. If the host has no speed control, say so.

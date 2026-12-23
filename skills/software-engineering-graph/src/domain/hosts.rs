@@ -17,6 +17,12 @@ pub const MUSE_DEFAULT_NODES: &[&str] = &[
     "test_engineer",
 ];
 pub const HOSTS: &[&str] = &["claude", "codex", "codex-astra", "cursor"];
+const FANOUT_REASONING_MODELS: &[&str] = &[
+    "opus",
+    "claude-opus-5-5",
+    "gpt-6.1-sol",
+    "gpt-6-sol",
+];
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Row {
@@ -28,7 +34,7 @@ pub struct Row {
 }
 pub fn current_revision(host: &str) -> DomainResult<i64> {
     match host {
-        "claude" => Ok(4),
+        "claude" => Ok(5),
         "codex" | "codex-astra" => Ok(13),
         "cursor" => Ok(5),
         _ => Err("HOST_UNSUPPORTED".into()),
@@ -36,11 +42,18 @@ pub fn current_revision(host: &str) -> DomainResult<i64> {
 }
 pub fn supported_revisions(host: &str) -> &'static [i64] {
     match host {
-        "claude" => &[1, 3, 4],
+        "claude" => &[1, 3, 4, 5],
         "codex" => &[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
         "codex-astra" => &[2, 3, 4, 5, 6, 7, 8, 9, 10, 13],
         "cursor" => &[2, 3, 4, 5],
         _ => &[],
+    }
+}
+fn claude_recommendations(revision: i64) -> (&'static str, &'static str) {
+    match revision {
+        5 => ("sonnet", "opus"),
+        4 => ("claude-sonnet-5-5", "claude-opus-5-5"),
+        _ => ("claude-sonnet-5", "claude-opus-5"),
     }
 }
 pub fn is_retired_model(model: &str) -> bool {
@@ -203,13 +216,19 @@ pub fn options_for(
             }
         }
         "claude" => {
-            for model in ["claude-sonnet-5", "claude-opus-5", "claude-fable-5-1"] {
+            let models: &[&str] = match revision {
+                5 => &["sonnet", "opus"],
+                4 => &[
+                    "claude-sonnet-5",
+                    "claude-opus-5",
+                    "claude-fable-5-1",
+                    "claude-sonnet-5-5",
+                    "claude-opus-5-5",
+                ],
+                _ => &["claude-sonnet-5", "claude-opus-5", "claude-fable-5-1"],
+            };
+            for &model in models {
                 result.insert(model, EFFORTS.to_vec());
-            }
-            if revision == 4 {
-                for model in ["claude-sonnet-5-5", "claude-opus-5-5"] {
-                    result.insert(model, EFFORTS.to_vec());
-                }
             }
         }
         "cursor" => {
@@ -305,9 +324,6 @@ pub fn recommend_with(
         ));
     }
     if workload == "helper" {
-        if host == "claude" && revision == 4 {
-            return Ok(("claude-sonnet-5-5".into(), "low".into()));
-        }
         if ["codex", "codex-astra"].contains(&host) {
             if [8, 9, 10, 11, 12].contains(&revision) {
                 return Ok(("gpt-6.1-sol".into(), "low".into()));
@@ -317,7 +333,7 @@ pub fn recommend_with(
             }
         }
         let (model, effort) = match host {
-            "claude" => ("claude-sonnet-5", "low"),
+            "claude" => (claude_recommendations(revision).0, "low"),
             "cursor" => ("gemini-3.8-flash", "low"),
             _ => (
                 if revision == 3 {
@@ -337,13 +353,11 @@ pub fn recommend_with(
     if host == "codex" && [11, 12].contains(&revision) {
         return Ok(("gpt-6.1-sol".into(), "xhigh".into()));
     }
-    let model = if host == "claude" && revision == 4 {
-        "claude-opus-5-5"
-    } else if host == "codex" && [7, 8, 9, 10].contains(&revision) {
+    let model = if host == "codex" && [7, 8, 9, 10].contains(&revision) {
         "gpt-6.1-sol"
     } else {
         match host {
-            "claude" => "claude-opus-5",
+            "claude" => claude_recommendations(revision).1,
             "cursor" => "grok-4.7",
             "codex" => {
                 if revision == 3 {
@@ -377,7 +391,7 @@ pub fn dispatch_weight_for(model: &str, effort: &str, historical: bool) -> Optio
     if is_retired_model(model) && !historical {
         return None;
     }
-    if ["claude-opus-5-5", "gpt-6.1-sol", "gpt-6-sol"].contains(&model) {
+    if FANOUT_REASONING_MODELS.contains(&model) {
         if let Some(weight) = reasoning_weight(effort) {
             return Some(weight);
         }
@@ -408,7 +422,7 @@ pub fn dispatch_weight_for(model: &str, effort: &str, historical: bool) -> Optio
 }
 pub fn supported_dispatch_weights() -> BTreeMap<(String, String), i64> {
     let mut result = BTreeMap::new();
-    for model in ["claude-opus-5-5", "gpt-6.1-sol", "gpt-6-sol"] {
+    for &model in FANOUT_REASONING_MODELS {
         for effort in ["high", "xhigh", "max"] {
             result.insert(
                 (model.into(), effort.into()),

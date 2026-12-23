@@ -7,7 +7,7 @@ description: Create, edit, review, and render .docx documents when formatting ma
 # Word Documents
 
 ## When to use
-- For ordinary DOCX work in Codex, use the bundled `documents:documents` skill when available. Use this portable workflow when that skill is absent or the user explicitly requests `word-documents`.
+- For ordinary DOCX work, use the host's bundled document skill when available, such as `documents:documents` on Codex or `docx` on Claude. Use this portable workflow when that skill is absent or the user explicitly requests `word-documents`.
 - Read or review DOCX content where layout matters (tables, diagrams, pagination).
 - Create or edit DOCX files with professional formatting.
 - Validate visual layout before delivery.

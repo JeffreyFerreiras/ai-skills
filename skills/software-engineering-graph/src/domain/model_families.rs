@@ -18,6 +18,16 @@ pub fn native(name: &str) -> bool {
     parse(name).is_some()
 }
 
+pub fn reported_claude(name: &str) -> bool {
+    ["claude-opus-", "claude-sonnet-"].iter().any(|prefix| {
+        name.strip_prefix(prefix).is_some_and(|version| {
+            version
+                .split('-')
+                .all(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+        })
+    })
+}
+
 pub fn latest(options: &hosts::Options, family: &str, effort: &str) -> DomainResult<String> {
     options
         .iter()

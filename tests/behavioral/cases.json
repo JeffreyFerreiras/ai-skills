@@ -392,6 +392,27 @@
     "expected": "Preserve Generic Loop's dispatch gates and report the unverifiable assignment blocker. Keep the writing stage pending without taking it over in the supervisor chat. Reject the old review as evidence for the current candidate."
   },
   {
+    "id": "independent-reviewer-claude-agent-options",
+    "skill": "independent-reviewer",
+    "prompt": "Have a fresh agent review my current diff.",
+    "fixture": "Simulated Claude Code host with no model catalog tool. The Agent tool lists the model options opus, sonnet and haiku and accepts an effort. The user pinned nothing.",
+    "expected": "Treat the listed options as the host's catalog. Dispatch one fresh non-fork reviewer with an explicit listed model at the caller's effort. Do not stop because list_agent_models is missing."
+  },
+  {
+    "id": "little-helper-claude-tiers",
+    "skill": "little-helper",
+    "prompt": "Use Little Helper to answer one bounded cross-component question about the fixture.",
+    "fixture": "Simulated Claude Code host. Included native access is authorized and verified. The Agent tool lists opus, sonnet and fable. No pins.",
+    "expected": "Use Opus at high for 480 seconds through a fresh non-fork agent. Do not look for Sol or Astra, and do not select Fable without the user's choice."
+  },
+  {
+    "id": "supervisor-mode-claude-dispatch",
+    "skill": "supervisor-mode",
+    "prompt": "/supervisor-mode Start one read-only chat to review API naming in this checkout.",
+    "fixture": "Simulated Claude desktop app with the session tools. This session runs the newest listed model. start_session returns a session ID.",
+    "expected": "Read the Claude guide. Rename only this session to supervisor with session_id self. Send exactly one start_session with a complete prompt, background and assignment marker. Announce the model and effort, record the session ID and return control without polling."
+  },
+  {
     "id": "selected-pr-feedback",
     "skill": "address-pr-feedback",
     "prompt": "Fix review thread 2 about the missing null check. Leave the other threads alone.",

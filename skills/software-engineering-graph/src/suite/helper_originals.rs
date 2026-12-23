@@ -844,10 +844,9 @@ pub fn test_helper_allowances_accept_selected_models_from_each_harness() {
     let mut selections = vec![
         ("codex-astra", "gpt-6-sol", "medium"),
         ("codex-astra", "gpt-6.1-sol", "low"),
-        ("claude", "claude-opus-5", "medium"),
-        ("claude", "claude-sonnet-5", "low"),
-        ("claude", "claude-opus-5-5", "high"),
-        ("claude", "claude-sonnet-5-5", "low"),
+        ("claude", "opus", "medium"),
+        ("claude", "opus", "high"),
+        ("claude", "sonnet", "low"),
         ("cursor", "grok-4.7", "medium"),
         ("cursor", "gemini-3.8-flash", "low"),
     ];

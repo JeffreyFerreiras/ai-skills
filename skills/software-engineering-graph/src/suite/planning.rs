@@ -487,7 +487,7 @@ pub fn current_recommendations() {
     for (host, core, scout) in [
         ("codex-astra", "gpt-6.3-astra", "gpt-6.2-sol"),
         ("codex", "gpt-6.2-sol", "gpt-6.2-sol"),
-        ("claude", "claude-opus-5-5", "claude-sonnet-5-5"),
+        ("claude", "opus", "sonnet"),
         ("cursor", "grok-4.7", "gemini-3.8-flash"),
     ] {
         let task = fixture.default_v2();
@@ -725,6 +725,14 @@ pub const CASES: &[(&str, fn())] = &[
     (
         "test_claude_55_options_preserve_previous_catalog_digests",
         history::claude_previous_options,
+    ),
+    (
+        "test_claude_family_options_preserve_revision_four_plans",
+        history::claude_revision_four_record,
+    ),
+    (
+        "test_claude_exact_versions_and_fable_are_not_selectable",
+        history::claude_exact_versions_and_fable_are_not_selectable,
     ),
     (
         "test_historical_missing_host_keeps_codex_catalog",
