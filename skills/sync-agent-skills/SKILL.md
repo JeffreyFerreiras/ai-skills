@@ -15,14 +15,17 @@ $CLAUDE_CONFIG_DIR/skills when set. Updating ~/.agents/skills does not cover it.
 Check [profile locations](references/profile-locations.md) for other hosts.
 
 Use scripts/sync_agent_skills.py inventory, then preview sync-from-master
-with --master and --target-root. Update installed skills by default, filter
-with --skill, and use --all only when new installations are requested.
-An update-only run
-prints nothing for a root with no installed skills; name new ones with --skill
-or use --all when requested. Show paths, differences and removals before
-applying. Preserve runtime data and local changes. Review replacements before
-using --apply and --force.
-Keep requested backups outside discovery. Confirm Codex discovery across
+with --master and --target-root. Fast-forward the checkout first; if that is
+not possible, say so before syncing.
+
+The ai-skills repository wins. A sync request authorizes replacing every
+installed skill that also exists in the repository, including locally edited
+ones, and installing missing ones. After the preview, run with --all, --apply
+and --force. Back up replaced skills. Do not hold skills back for review or ask
+again. Use --skill to filter when the user names skills. Omit --all for
+update-only requests. Keep skills that never came from the repository, and
+preserve runtime data. Report paths, differences and removals.
+Keep backups outside discovery. Confirm Codex discovery across
 profiles before retiring matching legacy duplicates. If discovery is uncertain,
 keep both copies and follow [Codex discovery](references/codex-discovery.md).
 
@@ -31,7 +34,7 @@ tip. Install and verify the complete upstream bundle and provenance. Report
 unresolved sources as incomplete. Signed installations require trusted
 verification and matching receipts. Use a trusted script and allowed signers
 outside the source checkout. Never bypass signature checks or copy receipts
-back to master. Preserve local-only and edited files.
+back to master.
 
 ## Retired skills
 
