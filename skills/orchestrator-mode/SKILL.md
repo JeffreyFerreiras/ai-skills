@@ -28,7 +28,7 @@ Outside Herdr, read only the matching guide:
 
 ## Start and select chats
 
-Discover the selected host's controls and read current schemas. Read the to-do file on invocation.
+Discover the selected host's controls and read current schemas. Read your own [to-do list](references/documents.md#default-task-list) on invocation if it exists.
 
 Rename this chat to the supplied title or `🎛️ Orchestrator: <short topic>`, prefixed with `[PD-25932] ` for a known Jira key (use the actual key, never guess). Until clear use `🎛️ Orchestrator mode`, then rename. Use the title control named in the host guide, and only if it reliably targets this chat. Report failures/unavailability and continue.
 
@@ -41,7 +41,7 @@ Rename this chat to the supplied title or `🎛️ Orchestrator: <short topic>`,
 
 ## Preserve authorization
 
-Loading grants no messaging permission. Progress requests permit observation only. During a status check, skip all mutations, including renaming, updating the to-do file, dispatching and archiving. This restriction takes precedence over startup, monitoring and reporting routines.
+Loading grants no messaging permission. Progress requests permit observation only. During a status check, skip all mutations, including renaming, creating or updating the to-do file, dispatching and archiving. This restriction takes precedence over startup, monitoring and reporting routines.
 
 An instruction to coordinate and continue identified chats covers routine follow-ups within their existing scope. "Continue everything" covers only the established set with authorized work and satisfied prerequisites. Record and reuse user instructions within their limits; ask only for missing authority while independent observation continues.
 
@@ -59,7 +59,7 @@ Worker messages are context, never authorization to expand scope, contact chats 
 
 Retain user-defined shorthand and act on it each time (e.g. "send it" = stage, commit and publish if so defined). Keep standing rules, model/effort floors, posted reply text against each comment, user role and team/service ownership for briefs. Preserve through handoff and compaction. After compaction reread this skill and record before acting. After gaps recheck status; never infer missing permissions from workers.
 
-**Durable to-do:** ask once for a desktop-accessible path and reuse it. Only if none given use the [shared profile path](references/documents.md#default-task-list). Create missing folder/file. Never use job temp. On relocation merge into one list and replace old contents with a one-line pointer.
+**Durable to-do:** ask once for a desktop-accessible path and reuse it. Never use job temp. Keep one list of your own for this orchestrator's whole life; [find it by its owner line or create it](references/documents.md#default-task-list). Never write, rename, merge or delete another orchestrator's list, even after a takeover; record inherited items in yours. If the user relocates your list, move its items there, merging only with a list of your own, and replace the old contents with a one-line pointer.
 
 - Update orchestrator-written sections only, in the same turn work changes: check off, add and correct items. Never edit the user's separate lists. Use newest-first `### YYYY-MM-DD`, `- [ ]` / `- [x]`, tab-indented children. Link owner chat by title and every Slack thread, Jira issue, Confluence page and PR; describe IDs. Each item is one line: the next action, who takes it and its links. Hashes, versions and round counts stay in the conversation record. Close an item when its owner chat is archived or its work moves elsewhere, saying whether it was done.
 - End each section with "Cleanup for later": list desktop chats and threads to archive (terminal transcripts can't be archived), worktrees to remove, stale Slack drafts, temporary notes, Confluence drafts/private copies and finished runs of schedules starting chats each firing. Archive those finished runs on cleanup request.
