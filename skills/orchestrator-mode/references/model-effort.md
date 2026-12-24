@@ -14,7 +14,8 @@ Exclude every GPT-5.6 variant from all assignments, including pins. If a pin
 selects an excluded model, report the conflict and stop without substitution.
 An exact user pin overrides the defaults below and disables substitution. Verify
 its availability, data terms and runtime. For a pin with no default effort,
-prefer `xhigh` when supported unless the user selects another effort.
+prefer `xhigh` when supported unless the user selects another effort. Opus on
+Claude instead defaults to `medium`, or `high` for critical decisions.
 
 1. Set the capability floor for each piece before considering price using the
    [capability floor](#capability-floor). Consider ambiguity, dependent
@@ -40,7 +41,8 @@ prefer `xhigh` when supported unless the user selects another effort.
    Native tiers set the model family and effort on the worker's host. Balanced is
    the latest compatible Sol at `high` on Codex, or Opus at `medium` on Claude.
    Top is the latest compatible Astra at `xhigh` on Codex, or Opus at `high` on
-   Claude. Use Claude Fable only when the user selects it.
+   Claude. On Cursor, use the Codex families and efforts when the live listing has
+   them, otherwise pause. Use Claude Fable only when the user selects it.
 
    Independent reviewers run in a fresh non-author chat on every route.
 

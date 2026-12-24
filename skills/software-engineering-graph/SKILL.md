@@ -46,7 +46,8 @@ Preview with graphctl plan. Present sequence, route, size, relevant and omitted
 roles, alternatives, verified host and exact model and effort for all possible
 assignments including conditional ones, and the bounded helper allowance.
 Resolve each family to the newest supported version for the chosen effort.
-Honor exact pins. Never launch retired GPT-5.6 variants or silently substitute.
+Honor exact pins. New Claude plans instead assign the family names `opus` and
+`sonnet`; report a pin to an exact Claude version or Fable as unsupported. Never launch retired GPT-5.6 variants or silently substitute.
 Follow [economy-helpers](references/economy-helpers.md) and [opencode-dispatch](references/opencode-dispatch.md) before
 their respective paths. Report unverified Supervisor settings as advisory.
 
