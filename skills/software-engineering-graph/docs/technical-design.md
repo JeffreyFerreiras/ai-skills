@@ -66,7 +66,8 @@ fixed research, publication, and economy fanout. Revision 9 preserves those defa
 OpenCode Muse Spark 1.3 as a selectable Codex-catalog alternative with explicit CLI dispatch
 metadata. Cursor revision 4 removes its GPT-5.6 option;
 Claude revision 4 upgrades Sonnet and Opus recommendations to 5.5; Cursor revision 5 adds
-the same models as alternatives. `hosts.rs` keeps the
+the same models as alternatives. Claude revision 5 replaces exact versions with the `sonnet` and
+`opus` family names and lowers the review recommendation to medium. `hosts.rs` keeps the
 original `HOST_MATRIX` unchanged for historical reconstruction, maintains supported model/effort options,
 and supplies helper/core/review recommendations. `execution.rs` selects the correct revision and
 applies task-bound `model_overrides` before deriving dispatch IDs and the canonical plan digest.
@@ -92,8 +93,8 @@ simplification, other reviews, specialists, and the Supervisor recommendation us
 xhigh. Publication, direct helpers, and economy fanout retain Sol low. Approved Muse assignments
 carry `dispatch_runtime: opencode-cli`; native role pins cannot substitute for that route.
 The explicit Astra catalog prefers the latest compatible Astra. Sol and Luna remain supported
-alternatives. Every GPT-5.6 variant is retired for new selections and native launches. Claude uses Sonnet
-5.5 low helpers and Opus 5.5 medium core/high review.
+alternatives. Every GPT-5.6 variant is retired for new selections and native launches. Claude uses the
+latest Sonnet for low helpers and the latest Opus at medium for core work and review.
 Cursor uses Gemini 3.8 Flash low helpers and Grok 4.7
 medium core/high review. See [model catalogs](../references/model-catalogs.md) for all supported
 options, exact sources, native role configuration, and runtime verification limits.
@@ -101,7 +102,7 @@ options, exact sources, native role configuration, and runtime verification limi
 Missing revisions and explicit Claude revision 1 / Codex-Astra-Cursor revision 2 retain exact old
 defaults, bytes, digests and approvals. Codex revisions 3 through 7 and Cursor revision 3 retain their prior recommendations
 and options. The engine accepts each known revision explicitly; unknown or malformed revisions fail
-closed. New Codex and Astra revision 13, Claude revision 4, and Cursor revision 5 plans require a supporting engine. Catalog
+closed. New Codex and Astra revision 13, Claude revision 5, and Cursor revision 5 plans require a supporting engine. Catalog
 changes must not silently alter reconstruction of prior plans.
 Historical core envelopes are reconstructed for audit, not execution authority. The engine has no
 model executor; the Supervisor refuses another GPT-5.6 launch and obtains a separately approved

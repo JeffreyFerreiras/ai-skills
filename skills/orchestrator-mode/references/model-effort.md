@@ -14,7 +14,8 @@ Exclude every GPT-5.6 variant from all assignments, including pins. If a pin
 selects an excluded model, report the conflict and stop without substitution.
 An exact user pin overrides the defaults below and disables substitution. Verify
 its availability, data terms and runtime. For a pin with no default effort,
-prefer `xhigh` when supported unless the user selects another effort.
+prefer `xhigh` when supported unless the user selects another effort. Opus on
+Claude instead defaults to `medium`, or `high` for critical decisions.
 
 1. Set the capability floor for each piece before considering price using the
    [capability floor](#capability-floor). Consider ambiguity, dependent
@@ -33,9 +34,15 @@ prefer `xhigh` when supported unless the user selects another effort.
    | --- | --- | --- | --- |
    | Routine | Discovery, mechanical edits, routine implementation, tests and scoped research | `opencode/muse-ember-1.1-free` | `opencode-go/muse-ember-1.1` |
    | Complex | Complex implementation or independent review | `opencode/deepseek-v4.1-flash-free` | `opencode-go/deepseek-v4.1-flash` |
-   | Difficult | Subtle bugs, competing diagnoses or difficult reasoning | `opencode-go/minimax-m4` at `max` | Sol |
-   | Difficult | Architecture or cross-component reasoning | Latest compatible native Sol at `high` | Astra |
-   | Difficult | Critical decisions or two failed acceptance checks on successive submissions | Latest compatible native Astra at `xhigh` | Pause |
+   | Difficult | Subtle bugs, competing diagnoses or difficult reasoning | `opencode-go/minimax-m4` at `max` | Balanced native tier |
+   | Difficult | Architecture or cross-component reasoning | Balanced native tier | Top native tier |
+   | Difficult | Critical decisions or two failed acceptance checks on successive submissions | Top native tier | Pause |
+
+   Native tiers set the model family and effort on the worker's host. Balanced is
+   the latest compatible Sol at `high` on Codex, or Opus at `medium` on Claude.
+   Top is the latest compatible Astra at `xhigh` on Codex, or Opus at `high` on
+   Claude. On Cursor, use the Codex families and efforts when the live listing has
+   them, otherwise pause. Use Claude Fable only when the user selects it.
 
    Independent reviewers run in a fresh non-author chat on every route.
 
@@ -77,9 +84,10 @@ errors.
 
 Count one rejection per submission. Availability failures are not rejections.
 After the first rejection, move from the actual model to the next eligible
-family in the table, skipping the same model's other provider. After the second,
-go to Astra at `xhigh` unless the user chose another effort. Stop after any
-Astra rejection or when no stronger eligible model remains. Allow at most two
+stronger step in the table, skipping the same model's other provider. Balanced to
+top is a step even when both tiers use one family, as with Opus on Claude. After the second,
+go to the top native tier at its listed effort unless the user chose another effort. Stop
+after any top-tier rejection or when no stronger eligible step remains. Allow at most two
 correction briefs per deliverable. Do not escalate on a changed brief, broken
 fixture, unrelated failure or unverified result.
 Before correction have an independent worker verify the failure and safe handoff.

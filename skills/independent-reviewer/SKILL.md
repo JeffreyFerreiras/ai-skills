@@ -11,13 +11,16 @@ The reviewer gives a read-only assessment; this skill does not authorize repairs
 1. Resolve the review target from the user's request. If none is named, use the changes from the
    active task. Check repository instructions and status, identify the exact diff, commit range, or
    artifact, and exclude unrelated changes. Wait until the author has stopped editing before review.
-2. Check the live host catalog (`list_agent_models` on Codex). Use the newest model that supports
-   the review tools and effort. Honor user model and effort pins independently.
-   For a requested family, compare compatible versions numerically. Default to
-   the caller's effort. Spawn one fresh reviewer with `fork_turns: "none"`,
-   the selected `model` and `reasoning_effort` on a configurable agent.
-   Avoid fixed roles or inheritance that would change either setting.
-   If selection cannot be verified or honored, report the limitation and
+2. Choose the newest model that supports the review tools and effort from what this host lists:
+   a catalog tool such as Codex's `list_agent_models`, or the model options on the agent tool, as
+   in Claude Code. A listed family alias such as `opus` is a valid choice unless the user pinned an
+   exact version. Honor user model and effort pins independently. For a requested family, compare
+   compatible versions numerically. On Claude, use Fable only when the user selects it, and default
+   Opus to `medium` effort. Otherwise default to the caller's effort.
+   Spawn one fresh reviewer on a configurable agent with that model and effort, and without this
+   conversation's history: `fork_turns: "none"` on Codex, or any agent type except `fork` in
+   Claude Code. Avoid fixed roles or inheritance that would change either setting.
+   If the host lists no models or cannot honor the choice, report the limitation and
    state that independent review did not occur.
 3. Give the reviewer the target location and scope, intended behavior or acceptance criteria,
    relevant repository constraints, and available validation results. Do not supply the author's

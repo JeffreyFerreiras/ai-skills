@@ -252,7 +252,7 @@ pub fn alternative_models() {
     let fixture = TaskFixture::new();
     for (host, model, effort) in [
         ("cursor", "gemini-3.8-flash", "medium"),
-        ("claude", "claude-sonnet-5", "high"),
+        ("claude", "sonnet", "high"),
         ("codex-astra", "gpt-6-sol", "medium"),
     ] {
         let mut task = fixture.default_v2();
@@ -342,18 +342,28 @@ pub fn legacy_host_mappings() {
 pub fn claude_current() {
     let fixture = TaskFixture::new();
     let plan = build(&fixture.default_v2(), "claude", None);
-    assert_eq!(plan["catalog_revision"].as_i64(), Some(4));
+    assert_eq!(plan["catalog_revision"].as_i64(), Some(5));
+    let mut options: Vec<_> = plan["model_options"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(name, _)| name.clone())
+        .collect();
+    options.sort_by(|a, b| a.0.cmp(&b.0));
+    assert_eq!(options, [PyString::from("opus"), PyString::from("sonnet")]);
     for (key, model, effort) in [
-        ("supervisor_recommendation", "claude-opus-5-5", "high"),
-        ("publication_assignment", "claude-sonnet-5-5", "low"),
+        ("supervisor_recommendation", "opus", "medium"),
+        ("publication_assignment", "sonnet", "low"),
     ] {
         let mut expected = pair(model, effort);
         expected.set("dispatch_model", model.into());
         assert!(plan[key].py_eq(&expected));
     }
     for (key, model, effort) in [
-        ("impact_mapper", "claude-sonnet-5-5", "low"),
-        ("senior_engineer", "claude-opus-5-5", "medium"),
+        ("impact_mapper", "sonnet", "low"),
+        ("senior_engineer", "opus", "medium"),
+        ("code_reviewer", "opus", "medium"),
+        ("security_reviewer", "opus", "medium"),
     ] {
         let selected = assignment(&plan, key);
         assert!(selected["model"].is_text(model));
@@ -383,7 +393,11 @@ pub fn claude_previous_options() {
             for effort in ["low", "medium", "high", "xhigh", "max"] {
                 let mut task = fixture.default_v2();
                 overrides(&mut task, &["tech_lead"], model, effort);
-                let plan = build(&task, host, None);
+                let plan = if host == "claude" {
+                    rebuild(&task, host, Some(4), None)
+                } else {
+                    build(&task, host, None)
+                };
                 assert!(assignment(&plan, "tech_lead")["model"].is_text(model));
                 assert!(
                     execution::reconstruct_execution_plan("RUN-1", &task, &plan, None)
@@ -559,5 +573,52 @@ pub fn catalog_markers() {
             execution::reconstruct_execution_plan("RUN-1", &fixture.default_task(), &record, None)
                 .unwrap();
         assert!(revised.py_eq(&build(&fixture.default_task(), host, None)));
+    }
+}
+
+pub fn claude_revision_four_record() {
+    let fixture = TaskFixture::new();
+    let previous = rebuild(&fixture.default_v2(), "claude", Some(4), None);
+    assert!(previous["plan_digest"]
+        .is_text("d0091f9c365972b53fc896033cf5b8edee5a3ad3c820ebdc404eb073af32c725"));
+    assert!(assignment(&previous, "senior_engineer")["model"].is_text("claude-opus-5-5"));
+    assert!(assignment(&previous, "impact_mapper")["model"].is_text("claude-sonnet-5-5"));
+    for model in ["sonnet", "opus"] {
+        assert!(previous["model_options"].get(model).is_none());
+        for effort in ["low", "medium", "high", "xhigh", "max"] {
+            let mut task = fixture.default_v2();
+            overrides(&mut task, &["tech_lead"], model, effort);
+            let plan = build(&task, "claude", None);
+            assert!(assignment(&plan, "tech_lead")["model"].is_text(model));
+            assert!(
+                execution::reconstruct_execution_plan("RUN-1", &task, &plan, None)
+                    .unwrap()
+                    .py_eq(&plan)
+            );
+            assert_eq!(
+                execution::reconstruct_execution_plan("RUN-1", &task, &previous, None).unwrap_err(),
+                "MODEL_ASSIGNMENT_INVALID"
+            );
+        }
+    }
+}
+
+pub fn claude_exact_versions_and_fable_are_not_selectable() {
+    let fixture = TaskFixture::new();
+    for (model, effort) in [
+        ("claude-opus-5", "medium"),
+        ("claude-opus-5", "high"),
+        ("claude-sonnet-5", "low"),
+        ("claude-opus-5-5", "high"),
+        ("claude-opus-5-6", "high"),
+        ("fable", "high"),
+        ("claude-fable-5-1", "high"),
+    ] {
+        let mut task = fixture.default_v2();
+        overrides(&mut task, &["tech_lead"], model, effort);
+        assert_eq!(
+            execution::build_execution_plan("RUN-1", &task, None, "claude").unwrap_err(),
+            "MODEL_ASSIGNMENT_INVALID"
+        );
     }
 }

@@ -1,5 +1,7 @@
 # Claude desktop
 
+Rename this chat with `set_session_title` and `session_id: "self"`.
+
 List projects by host and match the exact workspace before starting visible
 chats. Keep host ID, chat ID and cursor together. Search for chat creation
 again with a larger limit if missing, then apply the

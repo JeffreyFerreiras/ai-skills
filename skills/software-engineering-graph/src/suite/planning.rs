@@ -375,7 +375,11 @@ pub fn bug_hunter_skill() {
             ("required_skill", skill.into())
         ])));
         assert!(hunter["model"].py_eq(&assignment(&plan, "code_reviewer")["model"]));
-        assert!(hunter["reasoning_effort"].is_text(if host == "codex" { "xhigh" } else { "high" }));
+        assert!(hunter["reasoning_effort"].is_text(match host {
+            "codex" => "xhigh",
+            "claude" => "medium",
+            _ => "high",
+        }));
         assert!(
             execution::reconstruct_execution_plan("RUN-1", &task, &plan, None)
                 .unwrap()
@@ -487,7 +491,7 @@ pub fn current_recommendations() {
     for (host, core, scout) in [
         ("codex-astra", "gpt-6.3-astra", "gpt-6.2-sol"),
         ("codex", "gpt-6.2-sol", "gpt-6.2-sol"),
-        ("claude", "claude-opus-5-5", "claude-sonnet-5-5"),
+        ("claude", "opus", "sonnet"),
         ("cursor", "grok-4.7", "gemini-3.8-flash"),
     ] {
         let task = fixture.default_v2();
@@ -719,12 +723,20 @@ pub const CASES: &[(&str, fn())] = &[
         history::legacy_host_mappings,
     ),
     (
-        "test_claude_catalog_recommends_exact_models_and_efforts",
+        "test_claude_catalog_recommends_family_names_and_efforts",
         history::claude_current,
     ),
     (
         "test_claude_55_options_preserve_previous_catalog_digests",
         history::claude_previous_options,
+    ),
+    (
+        "test_claude_family_options_preserve_revision_four_plans",
+        history::claude_revision_four_record,
+    ),
+    (
+        "test_claude_exact_versions_and_fable_are_not_selectable",
+        history::claude_exact_versions_and_fable_are_not_selectable,
     ),
     (
         "test_historical_missing_host_keeps_codex_catalog",

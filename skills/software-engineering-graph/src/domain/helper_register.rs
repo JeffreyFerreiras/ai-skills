@@ -329,16 +329,18 @@ pub fn validate_plan_allowance(
 ) -> HelperResult<Value> {
     let host_name = host.and_then(Value::text).unwrap_or_default();
     let codex = matches!(host_name.as_str(), "codex" | "codex-astra");
-    let bound = plan.filter(|_| codex);
+    let claude = host_name == "claude";
+    let bound = plan.filter(|_| codex || claude);
     let revision = bound
         .and_then(|p| p["catalog_revision"].as_i64())
         .or_else(|| {
-            if !historical {
+            if !historical && !(claude && bound.is_some()) {
                 return None;
             }
             match host_name.as_str() {
                 "codex" | "codex-astra" => Some(7),
-                "cursor" | "claude" => Some(3),
+                "claude" => Some(4),
+                "cursor" => Some(3),
                 _ => None,
             }
         });

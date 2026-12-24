@@ -270,7 +270,7 @@ fn test_low_astra_and_medium_sol_delegation_remain_unsupported() {
 #[test]
 fn test_current_delegation_models_schema_and_runtime_agree_on_effort_weights() {
     let schema = repository_schema();
-    for model in ["gpt-6.1-sol", "claude-opus-5-5"] {
+    for model in ["gpt-6.1-sol", "claude-opus-5-5", "opus"] {
         assert_model_weights(&schema, model, &[("high", 3), ("xhigh", 4), ("max", 5)]);
     }
 }

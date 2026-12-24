@@ -104,6 +104,14 @@
     {
       "host": "claude",
       "cache": 0,
+      "stored": {
+        "host": "claude",
+        "catalog_revision": 4,
+        "code_review_panel_version": 1,
+        "simplification_review_version": 1,
+        "capability_projection_version": 1,
+        "design_workflow_version": 1
+      },
       "digest": "eac3ed8821f641f4e09606ddfbd69d3b7d316e9304fa2c75115884ae88c88edf"
     },
     {

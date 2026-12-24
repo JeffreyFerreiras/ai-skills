@@ -67,7 +67,7 @@ the roles the work needs:
   The Supervisor cannot accept delivery without all four independent reviews.
   The naming-only reviewer defaults to Muse Spark 1.3 `xhigh` on Codex revisions 11 through 13,
   the latest available Sol `low` on `codex-astra`,
-  Sonnet 5.5 `low` on Claude, or Gemini 3.8 Flash `low` on Cursor. Model overrides remain available.
+  the latest Sonnet `low` on Claude, or Gemini 3.8 Flash `low` on Cursor. Model overrides remain available.
   The bug hunter retains the review model recommendation, uses its assigned skill in place, and cannot
   spawn nested reviewers. Verify the required skill source before dispatch; missing content makes
   its review incomplete. Local built-in files do not prove exposure or enforcement in another host.
@@ -156,7 +156,8 @@ Codex catalog revision 13 recommends the assignments below.
 The latest available Sol at `low` is the economy fanout and publication recommendation for Codex.
 Omitting `--host` selects `codex`. The Supervisor recommendation is Sol `xhigh`;
 consolidation stays in the primary thread. The explicit `codex-astra` catalog recommends
-the newest compatible Astra for core work and reviews. Claude revision 4 and Cursor revision 5 remain unchanged.
+the newest compatible Astra for core work and reviews. Claude revision 5
+recommends the latest Sonnet and Opus by family name. Cursor revision 5 is unchanged.
 An approved Muse assignment uses [OpenCode CLI dispatch](references/opencode-dispatch.md);
 it is not a native Codex agent. Native profiles omit model pins. Pass the resolved ID at dispatch and preserve approved Muse routes.
 
