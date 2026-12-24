@@ -129,7 +129,6 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [video-production-brief](skills/video-production-brief/SKILL.md) | Write an editable episode brief for handoff |
 | [video-production-drive-cleanup](skills/video-production-drive-cleanup/SKILL.md) | Archive and clean video Drive files safely |
 | [why](skills/why/SKILL.md) | Trace design decisions and tradeoffs to the project record |
-| [word-documents](skills/word-documents/SKILL.md) | Create and verify .docx files |
 | [writing-loop](skills/writing-loop/SKILL.md) | Refine prose with a reducer, editor, and English teacher |
 | [writing-reducer](skills/writing-reducer/SKILL.md) | Reduce wordiness and unnecessary explanations |
 <!-- skill-catalog:end -->
