@@ -63,6 +63,6 @@ The host supplies model dispatch for [graph delivery](../skills/software-enginee
 
 ## Portability stops at capabilities
 
-A shared `SKILL.md` format does not standardize SSH access, document renderers, model availability, subagent tools, account permissions, or cloud distribution. `andromeda-ssh` intentionally targets one host; `word-documents` has rendering requirements; delegation skills require host support.
+A shared `SKILL.md` format does not standardize SSH access, document renderers, model availability, subagent tools, account permissions, or cloud distribution. `andromeda-ssh` intentionally targets one host; delegation skills require host support.
 
 Plugins can package skills with other host extensions, but this repository is a skill library, not an installable cross-host plugin bundle. Do not infer marketplace support from the portable file format. See the [Vercel skills overview](https://vercel.com/blog/agent-skills-explained-an-faq) and each host's documentation for distribution options.
