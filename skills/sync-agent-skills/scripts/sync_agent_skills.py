@@ -39,6 +39,7 @@ INTERESTING_SUFFIXES = {
 
 AI_SKILLS_DEFAULT_REPO_URL = "https://github.com/JeffreyFerreiras/ai-skills.git"
 SKILL_SIGNATURE_RECEIPT = ".skill-signature.json"
+CACHE_DIRECTORY_SIGNATURE = b"Signature: 8a477f597d28d172789f06886806bc55"
 StreamDigests = tuple[tuple[str, str], ...]
 SkillTreeSignature = tuple[dict[str, tuple[str, int, StreamDigests]], dict[str, tuple[int, StreamDigests]]]
 
@@ -206,19 +207,41 @@ def print_inventory(records: list[dict[str, object]], as_json: bool) -> None:
                 print(f"  - {item['relative_path']} ({item['size']} bytes, {item['modified']})")
 
 
+def is_build_cache(path: Path) -> bool:
+    """Recognize Python bytecode folders and folders tagged under the Cache Directory Tagging standard."""
+    if not path.is_dir():
+        return False
+    if path.name == "__pycache__":
+        return True
+    tag = path / "CACHEDIR.TAG"
+    if not tag.is_file():
+        return False
+    with tag.open("rb") as handle:
+        return handle.read(len(CACHE_DIRECTORY_SIGNATURE)) == CACHE_DIRECTORY_SIGNATURE
+
+
 def paths_identical(source: Path, target: Path) -> bool:
+    """Compare contents, ignoring build caches that sync never copies."""
     if source.is_file() and target.is_file():
         return sha256_file(source) == sha256_file(target)
     if source.is_dir() and target.is_dir():
         comparison = filecmp.dircmp(source, target)
-        if comparison.left_only or comparison.right_only or comparison.funny_files:
+        if comparison.funny_files:
+            return False
+        if not all(is_build_cache(source / name) for name in comparison.left_only):
+            return False
+        if not all(is_build_cache(target / name) for name in comparison.right_only):
             return False
         # filecmp.dircmp only compares os.stat() signatures by default.
         # Check actual contents for differing files or subdirectories:
         for common_file in comparison.common_files:
             if sha256_file(source / common_file) != sha256_file(target / common_file):
                 return False
-        return all(paths_identical(source / child, target / child) for child in comparison.common_dirs)
+        return all(
+            is_build_cache(source / child) and is_build_cache(target / child)
+            or paths_identical(source / child, target / child)
+            for child in comparison.common_dirs
+        )
     return False
 
 
@@ -870,9 +893,10 @@ def find_receipt(path: Path, ancestors: frozenset[Path] = frozenset()) -> Path |
     return None
 
 
-def reject_receipt_copy(
+def names_to_omit(
     directory: str, names: list[str], omit_root: Path | None = None,
 ) -> list[str]:
+    """Omit build caches from a copy and reject installed signature receipts."""
     omitted = []
     for name in names:
         child = Path(directory) / name
@@ -883,6 +907,8 @@ def reject_receipt_copy(
             raise ValueError(f"Installed signature receipts cannot be copied by unsigned sync: {child}")
         if is_receipt_name(child.resolve().name):
             raise ValueError(f"Installed signature receipts cannot be copied by unsigned sync: {child}")
+        if is_build_cache(child):
+            omitted.append(name)
     return omitted
 
 
@@ -921,7 +947,7 @@ def copy_source(source: Path, target_root: Path, target_name: str | None, apply:
             exported = Path(temporary) / name
 
             def omit_receipt(directory: str, names: list[str]) -> list[str]:
-                return reject_receipt_copy(directory, names, omit_root=source)
+                return names_to_omit(directory, names, omit_root=source)
 
             shutil.copytree(source, exported, ignore=omit_receipt)
             result = copy_unsigned_content(exported, target_root, target, apply, force, backup_root, no_backup)
@@ -987,7 +1013,7 @@ def copy_unsigned_content(
             staging = Path(temporary)
             incoming = staging / "incoming"
             if source.is_dir():
-                shutil.copytree(source, incoming, ignore=reject_receipt_copy)
+                shutil.copytree(source, incoming, ignore=names_to_omit)
             else:
                 shutil.copy2(source, incoming)
             if receipt := find_receipt(incoming):
