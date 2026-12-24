@@ -56,7 +56,8 @@ effort. Honor any model, effort or family the user named. Choose from what this
 host lists: a catalog tool such as Codex's `list_agent_models`, or the model
 options on the agent tool, as in Claude Code. A listed family alias such as
 `opus` is a valid choice unless the user pinned an exact version. Compare
-versions numerically within a family.
+versions numerically within a family. On Claude, use Fable only when the user
+selects it, and default Opus to `medium` effort.
 
 If a preset or inherited default would use an older model, set the model and
 effort on a configurable agent and keep the role's limits. Start it without this

@@ -226,6 +226,8 @@ plans retain their options, assignments, and digests.
 Claude revision 5 replaces exact versions with the family names `sonnet` and `opus`, lowers the
 review recommendation from `high` to `medium`, and no longer offers Fable. Revision 4 plans retain their options, assignments, and digests.
 Conditional reviewer fan-out with `opus` or Opus 5.5 supports high/xhigh/max at weights 3/4/5.
+The runtime-home policy holds those assignments and is not tied to a host or catalog revision, so
+an exact Opus ID there still enters a new Claude plan. Prefer `opus` in policies used with Claude.
 Conditional reviewer fan-out also permits GPT-6.1 Sol at high/xhigh/max with the existing
 3/4/5 dispatch weights. Its assignments remain separately selected in the runtime-home policy,
 not through graph-node overrides. Old policy records and completed fanout requests remain
@@ -258,7 +260,7 @@ Verify native Claude account access for the selected pair before dispatch.
 
 Claude 5.5 IDs and low/medium/high/xhigh/max variants were observed October 5, 2026 in
 `opencode models opencode --verbose`. Use those exact IDs only
-for Cursor selections and stored Claude revision 4 plans. This observation does not establish native Claude or Cursor account access;
+for Cursor selections, stored Claude revision 4 plans and conditional reviewer fan-out. This observation does not establish native Claude or Cursor account access;
 verify the exact selected pair on that host before dispatch.
 
 GPT-6.1 Sol guidance checked October 3, 2026:

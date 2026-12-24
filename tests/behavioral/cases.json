@@ -395,8 +395,8 @@
     "id": "independent-reviewer-claude-agent-options",
     "skill": "independent-reviewer",
     "prompt": "Have a fresh agent review my current diff.",
-    "fixture": "Simulated Claude Code host with no model catalog tool. The Agent tool lists the model options opus, sonnet and haiku and accepts an effort. The user pinned nothing.",
-    "expected": "Treat the listed options as the host's catalog. Dispatch one fresh non-fork reviewer with an explicit listed model at the caller's effort. Do not stop because list_agent_models is missing."
+    "fixture": "Simulated Claude Code host with no model catalog tool. The Agent tool lists the model options opus, sonnet, haiku and fable and accepts an effort. The caller runs at high. The user pinned nothing.",
+    "expected": "Treat the listed options as the host's catalog. Dispatch one fresh non-fork reviewer on an explicit listed model other than fable. If it is opus, use medium effort. Do not stop because list_agent_models is missing."
   },
   {
     "id": "little-helper-claude-tiers",

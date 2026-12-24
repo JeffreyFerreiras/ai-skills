@@ -723,7 +723,7 @@ pub const CASES: &[(&str, fn())] = &[
         history::legacy_host_mappings,
     ),
     (
-        "test_claude_catalog_recommends_exact_models_and_efforts",
+        "test_claude_catalog_recommends_family_names_and_efforts",
         history::claude_current,
     ),
     (

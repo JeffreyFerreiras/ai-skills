@@ -15,7 +15,8 @@ The reviewer gives a read-only assessment; this skill does not authorize repairs
    a catalog tool such as Codex's `list_agent_models`, or the model options on the agent tool, as
    in Claude Code. A listed family alias such as `opus` is a valid choice unless the user pinned an
    exact version. Honor user model and effort pins independently. For a requested family, compare
-   compatible versions numerically. Default to the caller's effort.
+   compatible versions numerically. On Claude, use Fable only when the user selects it, and default
+   Opus to `medium` effort. Otherwise default to the caller's effort.
    Spawn one fresh reviewer on a configurable agent with that model and effort, and without this
    conversation's history: `fork_turns: "none"` on Codex, or any agent type except `fork` in
    Claude Code. Avoid fixed roles or inheritance that would change either setting.
