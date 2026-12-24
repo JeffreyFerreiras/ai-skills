@@ -296,6 +296,12 @@ class SignedSkillTests(unittest.TestCase):
         self.assertTrue((self.target / "obsolete.mp4").is_file())
 
 
+def write_build_cache(directory: Path, output: str = "output") -> None:
+    directory.mkdir(parents=True)
+    (directory / "CACHEDIR.TAG").write_bytes(sync_agent_skills.CACHE_DIRECTORY_SIGNATURE + b"\n")
+    (directory / "output.bin").write_text(output, encoding="utf-8")
+
+
 class SyncAgentSkillsTests(unittest.TestCase):
     def test_signed_archive_paths_reject_reserved_windows_names(self) -> None:
         signed_skills = load_sync_helper("signed_skills")
@@ -532,6 +538,38 @@ class SyncAgentSkillsTests(unittest.TestCase):
             self.assertEqual("new", (target / "SKILL.md").read_text(encoding="utf-8"))
             self.assertEqual(["source"], [item.name for item in target_root.iterdir()])
             self.assertFalse((target_root / ".sync-agent-skills-backups").exists())
+
+    def test_copy_skips_build_caches_and_keeps_untagged_folders(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source"
+            write_build_cache(source / "target")
+            (source / "__pycache__").mkdir()
+            (source / "assets" / "target").mkdir(parents=True)
+            (source / "assets" / "target" / "logo.txt").write_text("logo", encoding="utf-8")
+            (source / "SKILL.md").write_text("new", encoding="utf-8")
+            target = root / "installed" / "source"
+
+            sync_agent_skills.copy_source(source, target.parent, None, True, True)
+
+            self.assertEqual(["SKILL.md", "assets"], sorted(item.name for item in target.iterdir()))
+            self.assertTrue((target / "assets" / "target" / "logo.txt").is_file())
+            self.assertTrue((source / "target" / "output.bin").is_file())
+            repeat = sync_agent_skills.copy_source(source, target.parent, None, True, True)
+            self.assertEqual(["target already matches source"], repeat["actions"])
+
+    def test_comparison_ignores_caches_but_not_folders_that_replace_them(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source, target = Path(directory) / "source", Path(directory) / "target"
+            for skill in (source, target):
+                skill.mkdir()
+                (skill / "SKILL.md").write_text("same", encoding="utf-8")
+            write_build_cache(target / "target")
+            self.assertTrue(sync_agent_skills.paths_identical(source, target))
+            write_build_cache(source / "target", "other output")
+            self.assertTrue(sync_agent_skills.paths_identical(source, target))
+            (source / "target" / "CACHEDIR.TAG").write_text("not a cache tag", encoding="utf-8")
+            self.assertFalse(sync_agent_skills.paths_identical(source, target))
 
     def test_no_backup_restores_target_when_copy_fails(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

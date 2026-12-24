@@ -25,6 +25,7 @@ and --force. Back up replaced skills. Do not hold skills back for review or ask
 again. Use --skill to filter when the user names skills. Omit --all for
 update-only requests. Keep skills that never came from the repository, and
 preserve runtime data. Report paths, differences and removals.
+Sync skips `__pycache__` and folders with a valid `CACHEDIR.TAG`.
 Keep backups outside discovery. Confirm Codex discovery across
 profiles before retiring matching legacy duplicates. If discovery is uncertain,
 keep both copies and follow [Codex discovery](references/codex-discovery.md).
