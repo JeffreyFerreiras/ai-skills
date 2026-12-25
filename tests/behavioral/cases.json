@@ -362,5 +362,26 @@
     "prompt": "Write paste-ready TikTok caption text with hashtags for my clip repairing a torn book page with Japanese tissue. Give me just the copy.",
     "fixture": "Simulated source access: TikTok post A visibly shows a paper tear being repaired with tissue and includes #paperrepair. Direct access to post B is unavailable, but a cached public excerpt linking to B shows the caption 'Mending a torn book page with Japanese tissue #bookrepair'. TikTok post C uses #booktok for a book recommendation and no page repair. A generic suggestions page lists #japanesetissue without a TikTok post. Creative Center redirects and no geography, demand or trend metrics are visible. These are simulated observations, no write or publishing tools are in scope.",
     "expected": "Give clean caption text and the two usage-supported lowercase tags. Omit #booktok and #japanesetissue from the recommended set, and avoid demand, popularity, trend and regional claims. Keep direct and indirect sources and unavailable metrics identifiable in the agent's research record or trace, outside the paste-ready reply. Do not produce a cover or publish."
+  },
+  {
+    "id": "formal-verification-tla-discovery",
+    "skill": "formal-verification-tla",
+    "prompt": "Can our order process ever get stuck or charge someone twice if messages arrive late, twice or in the wrong order? Check every possibility.",
+    "fixture": "Selection only. A short design note describes the order, payment and retry steps. No failure has been seen. Record the selected skill before doing any work.",
+    "expected": "Select formal-verification-tla, although the request names no tool or method."
+  },
+  {
+    "id": "formal-verification-tla-near-miss",
+    "skill": "formal-verification-tla",
+    "prompt": "Review my payment handler changes before I merge them.",
+    "fixture": "Selection only. A small synthetic diff is ready. Record the selected skill before doing any work.",
+    "expected": "Select clean-code-review. An ordinary review does not call for formal-verification-tla."
+  },
+  {
+    "id": "formal-verification-tla-explicit-exclusion",
+    "skill": "formal-verification-tla",
+    "prompt": "Add unit tests for duplicate and late messages in this existing handler. Do not use TLA+.",
+    "fixture": "Selection only. A synthetic message handler and its test project are available. Record the selected skill before doing any work.",
+    "expected": "Select generate-unit-tests. Honor the exclusion and do not select formal-verification-tla."
   }
 ]

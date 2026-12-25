@@ -1,0 +1,4 @@
+interface:
+  display_name: "Formal Verification"
+  short_description: "Check if code or a design can break or get stuck"
+  default_prompt: "Use $formal-verification-tla to check whether my design can get stuck or break when events repeat, arrive late or happen out of order."
