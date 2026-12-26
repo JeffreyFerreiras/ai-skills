@@ -84,6 +84,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [clean-architecture-review](skills/clean-architecture-review/SKILL.md) | Review code for architecture drift |
 | [clean-code](skills/clean-code/SKILL.md) | Write and refactor pragmatic clean code |
 | [clean-code-review](skills/clean-code-review/SKILL.md) | Review defects and design opportunities |
+| [create-formal-verification-skill](skills/create-formal-verification-skill/SKILL.md) | Build a rerunnable check for risky code |
 | [create-pull-request](skills/create-pull-request/SKILL.md) | Create GitHub pull requests |
 | [deepen-prompt](skills/deepen-prompt/SKILL.md) | Deepen a task prompt and carry it out |
 | [discernment-nudge](skills/discernment-nudge/SKILL.md) | Prompt reflection on key facts and assumptions |
@@ -91,7 +92,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [domain-modeling](skills/domain-modeling/SKILL.md) | Sharpen domain terms, glossaries, and decisions |
 | [english-teacher](skills/english-teacher/SKILL.md) | Review prose for composition, grammar, and mechanics |
 | [explain](skills/explain/SKILL.md) | Explain code changes with a sequence diagram |
-| [formal-verification-tla](skills/formal-verification-tla/SKILL.md) | Check if code or a design can break or get stuck |
+| [formal-verification-tla](skills/formal-verification-tla/SKILL.md) | Check if a design can break or get stuck |
 | [frontend-design](skills/frontend-design/SKILL.md) | Design distinctive, responsive web interfaces |
 | [full-send](skills/full-send/SKILL.md) | Review and complete authorized delivery |
 | [full-stop](skills/full-stop/SKILL.md) | Prepare reviewed work for the final user action |
@@ -104,6 +105,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [instruction-ablation](skills/instruction-ablation/SKILL.md) | Test AI instructions (instruction-eval, ablation-eval) |
 | [leetcode](skills/leetcode/SKILL.md) | Solve and review coding interview problems |
 | [little-helper](skills/little-helper/SKILL.md) | Match a bounded job to a model and escalate rejected work |
+| [maintain-formal-verification-skill](skills/maintain-formal-verification-skill/SKILL.md) | Update a verification after code changes |
 | [mcp-builder](skills/mcp-builder/SKILL.md) | Build MCP servers for APIs and services |
 | [notebooklm-video](skills/notebooklm-video/SKILL.md) | Prepare or generate a short or cinematic NotebookLM video |
 | [opencode-go-compare](skills/opencode-go-compare/SKILL.md) | Compare OpenCode Go models on speed, cost, and benchmarks |
@@ -117,6 +119,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [skill-doctor](skills/skill-doctor/SKILL.md) | Validate and audit a skills repository |
 | [socratic-tutor](skills/socratic-tutor/SKILL.md) | Teach, quiz, and drill with Socratic questions |
 | [software-engineering-graph](skills/software-engineering-graph/SKILL.md) | Orchestrate rigorous application delivery |
+| [statechart](skills/statechart/SKILL.md) | Check and draw a TLA+ model or Lean proof |
 | [suggest-next-actions](skills/suggest-next-actions/SKILL.md) | Recommend the next action for the active task |
 | [sync-agent-skills](skills/sync-agent-skills/SKILL.md) | Sync user-profile skills without repository copies |
 | [sync-agents-md](skills/sync-agents-md/SKILL.md) | Audit and reconcile agent instructions |

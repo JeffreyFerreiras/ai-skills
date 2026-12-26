@@ -31,3 +31,6 @@
 /tools/system-design-video/scripts/cover_style.py text eol=lf
 /tools/system-design-video/scripts/production_context.py text eol=lf
 /tools/system-design-video/scripts/scene_bridge.py text eol=lf
+/skills/create-formal-verification-skill/** -text
+/skills/maintain-formal-verification-skill/** -text
+/skills/statechart/** -text

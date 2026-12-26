@@ -380,8 +380,8 @@
   {
     "id": "formal-verification-tla-discovery",
     "skill": "formal-verification-tla",
-    "prompt": "Can our order process ever get stuck or charge someone twice if messages arrive late, twice or in the wrong order? Check every possibility.",
-    "fixture": "Selection only. A short design note describes the order, payment and retry steps. No failure has been seen. Record the selected skill before doing any work.",
+    "prompt": "Can our order process design ever get stuck or charge someone twice if messages arrive late, twice or in the wrong order? Check every possibility.",
+    "fixture": "Selection only. The target is a design: a short note describes the order, payment and retry steps, and no code exists yet. Record the selected skill before doing any work.",
     "expected": "Select formal-verification-tla, although the request names no tool or method."
   },
   {
@@ -397,5 +397,40 @@
     "prompt": "Add unit tests for duplicate and late messages in this existing handler. Do not use TLA+.",
     "fixture": "Selection only. A synthetic message handler and its test project are available. Record the selected skill before doing any work.",
     "expected": "Select generate-unit-tests. Honor the exclusion and do not select formal-verification-tla."
+  },
+  {
+    "id": "formal-verification-tla-design-plan",
+    "skill": "formal-verification-tla",
+    "prompt": "Prove this lease renewal plan is safe before we build it.",
+    "fixture": "Selection only. A short written plan describes how workers take, renew and lose a lease. No code exists yet. Record the selected skill before doing any work.",
+    "expected": "Select formal-verification-tla. The target is a plan, not code."
+  },
+  {
+    "id": "create-formal-verification-skill-discovery",
+    "skill": "create-formal-verification-skill",
+    "prompt": "Can this payment handler ever charge someone twice or lose an update when retries overlap? Check every possibility.",
+    "fixture": "Selection only. The handler is existing code in the repository. No failure has been seen. Record the selected skill before doing any work.",
+    "expected": "Select create-formal-verification-skill, although the request names no tool or method. The target is real code, so do not select formal-verification-tla."
+  },
+  {
+    "id": "create-formal-verification-skill-near-miss",
+    "skill": "create-formal-verification-skill",
+    "prompt": "Review the retry changes on this branch for bugs.",
+    "fixture": "Selection only. A small synthetic diff to a retry loop is ready. Record the selected skill before doing any work.",
+    "expected": "Select an ordinary code review skill. Do not select create-formal-verification-skill or formal-verification-tla."
+  },
+  {
+    "id": "maintain-formal-verification-skill-by-name",
+    "skill": "maintain-formal-verification-skill",
+    "prompt": "Use maintain-formal-verification-skill to update our checks after last week's refactor.",
+    "fixture": "Selection only. A project-local verify skill covers code that the refactor changed. Record the selected skill before doing any work.",
+    "expected": "Select maintain-formal-verification-skill because the user named it."
+  },
+  {
+    "id": "statechart-by-name",
+    "skill": "statechart",
+    "prompt": "Use Statechart to draw this TLA+ model.",
+    "fixture": "Selection only. A small TLA+ spec and its config are available. Record the selected skill before doing any work.",
+    "expected": "Select statechart because the user named it."
   }
 ]

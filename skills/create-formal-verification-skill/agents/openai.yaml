@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create Formal Verification Skill"
+  short_description: "Build a rerunnable check for risky code"
+  default_prompt: "Use $create-formal-verification-skill to verify the riskiest part of this code and leave a check we can rerun."
