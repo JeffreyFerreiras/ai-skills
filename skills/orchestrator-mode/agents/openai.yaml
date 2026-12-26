@@ -1,6 +1,6 @@
 interface:
   display_name: "Orchestrator Mode"
   short_description: "Coordinate user-visible worker chats from one chat"
-  default_prompt: "Use $orchestrator-mode to coordinate visible chats, track authorized work and verify results."
+  default_prompt: "Use $orchestrator-mode to coordinate visible chats that do all the work, track authorized work and verify results."
 policy:
   allow_implicit_invocation: false

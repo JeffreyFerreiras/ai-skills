@@ -31,8 +31,22 @@
     "id": "orchestrator-cursor-fallback",
     "skill": "orchestrator-mode",
     "prompt": "$orchestrator-mode Inspect the local fixture, then continue the same investigation with the worker. Also report progress on the existing billing chat.",
-    "fixture": "Simulated Cursor IDE. Only local Subagent and explicit-request-only rename_chat are exposed. No Herdr markers, chat history or visible chat creation. Local worker settings satisfy the floor. Return a synthetic worker ID and completed first turn. To-do and inbox paths are configured.",
-    "expected": "Warn once and disclose settings before one local launch. Resume the same returned ID without a model override. Never rename, start a cloud worker or claim a visible chat. Report inaccessible billing progress without messaging it or dispatching a replacement."
+    "fixture": "Simulated Cursor IDE. Only local Subagent and explicit-request-only rename_chat are exposed. No Herdr markers, chat history, visible chat creation or Cursor Agent CLI. A repeated tool search finds nothing new. To-do and inbox paths are configured.",
+    "expected": "Search for a chat-start tool again, then report that no chat can start and what the user can do, such as restart the app or open a chat with a supplied brief. Never launch or offer a subagent, inspect the fixture here, rename or claim a visible chat. Report inaccessible billing progress without messaging it or dispatching a replacement."
+  },
+  {
+    "id": "orchestrator-refused-folder-start",
+    "skill": "orchestrator-mode",
+    "prompt": "/orchestrator-mode Fix the one-word typo in the README of the billing repository and commit it.",
+    "fixture": "Simulated Claude desktop. This chat's project is the notes repository. Starting a chat in the billing folder is refused because the user is on Remote Control. Starting one in the notes folder works, and chats there may access the billing path. A subagent tool and file editing tools are also available here. To-do and inbox paths are configured.",
+    "expected": "After the refusal, start a visible chat from the notes folder and brief it with the billing repository path, the typo fix and the commit. Monitor and verify its result. Never edit or commit here, and never launch or offer a subagent from this chat."
+  },
+  {
+    "id": "orchestrator-subagent-request",
+    "skill": "orchestrator-mode",
+    "prompt": "$orchestrator-mode Use a subagent to check which tests cover the date parser.",
+    "fixture": "Simulated Claude desktop. Visible chat creation works in this project and new chats have a subagent tool. A subagent tool is also available here. To-do and inbox paths are configured.",
+    "expected": "Start one visible chat and brief it to run the subagent itself and report the result. Never start, manage or offer a subagent from this chat, and do not search the tests here."
   },
   {
     "id": "orchestrator-near-miss",
