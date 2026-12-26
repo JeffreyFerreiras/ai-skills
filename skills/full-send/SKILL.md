@@ -53,9 +53,11 @@ needs them. A missing required dependency or independent reviewer is a blocker.
 
 - **Code or runtime behavior:** apply relevant implementation guidance, including
   `clean-code` for production code and architecture guidance when boundaries
-  change. Run the smallest set of relevant tests, lint, type checks, and builds,
-  then use `review-panel` on the stable scoped diff, untracked task files, and
-  validation evidence. Keep all roles defined by the panel unless the user narrows it.
+  change. Run the smallest set of relevant tests, lint, type checks, and builds.
+  Run `review-panel` once per delivery, as the final review before the merge
+  gate: finish the work, bring the branch up to date, and get required CI passing
+  first. Give it the scoped diff, untracked task files, and validation evidence.
+  Keep all roles defined by the panel unless the user narrows it.
   Reviewers remain read-only;
   only the implementation writer makes repairs.
 - **Requested prose writing or editing:** use `writing-loop`. It owns the prose
@@ -98,16 +100,21 @@ Separate unrelated failures from failures caused by this change.
 Outside the graph, keep one implementation writer and at most three code repair
 attempts by default; the initial implementation is not a repair. Consolidate
 panel and CI findings with evidence, dispositions, and stable issue identities.
-Fix in-scope defects and explain rejected or out-of-scope findings. Review the
-new stable target after repairs. The writing loop retains its own three-repair
-limit. A skill create-or-update governed above returns all fixes and final
-evidence to the loop's original Writer and shared budget. Retries, rebases,
+Fix in-scope defects and explain rejected or out-of-scope findings. Never rerun
+the panel, or part of it, unless the user asks. Check each repair made after it
+with focused tests, required CI, and your own read of the diff since the panel's
+head, and report that those commits had no panel review. If a repair changes the
+design or scope, stop and ask the user. The writing loop retains its own
+three-repair limit. A skill create-or-update governed above returns all fixes
+and final evidence to the loop's original Writer and shared budget. Retries, rebases,
 and new CI feedback do not reset any budget.
 Stop early when the applicable reviews pass.
 
 Retain scope, current candidate or head, proof, findings, consumed repairs,
 workflow owner, endpoint, and active monitor in task state. Changed inputs
-invalidate affected proof and reviews. A governed skill edit after acceptance needs a new
+invalidate affected proof. They do not reopen the panel: the single-panel rule
+takes precedence over `review-panel`'s instruction to start a fresh review when
+its target changes. A governed skill edit after acceptance needs a new
 `generic-loop` version and review; any other prose edit after acceptance needs a
 new writing-loop version and review. Material scope or design changes return to
 the governing plan or the user.

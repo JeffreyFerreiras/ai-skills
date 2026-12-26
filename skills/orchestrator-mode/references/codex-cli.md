@@ -4,7 +4,7 @@ Confirm an interactive CLI parent and its working directory. Prefer native visib
 threads with completion events. For a persisted CLI worker, verify the client
 can open the resulting session by ID and the parent can receive background
 command completion. A process handle alone is not a visible chat or a callback.
-If either is unavailable use the [chat-start fallback](../SKILL.md#start-and-select-chats).
+If either is unavailable follow the [chat-start rules](../SKILL.md#start-and-select-chats).
 
 1. Use the parent's working directory. Put the complete brief in a trusted,
    authorized inbox as `inventory-01.brief.md`. Use a new job name for every

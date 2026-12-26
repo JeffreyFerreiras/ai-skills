@@ -64,7 +64,7 @@ Claude instead defaults to `medium`, or `high` for critical decisions.
    substitute a weaker model.
    For Cursor match the full model ID including any effort and speed suffixes.
    Do not infer effort from a family name or use Auto to satisfy a floor.
-   Native subagents may inherit settings; verify required floors before launch.
+   A new chat may inherit settings; verify required floors before launch.
    Native Codex defaults to at least `high`, including pins, unless the user
    explicitly selects another effort.
 
