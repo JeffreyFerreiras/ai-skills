@@ -11,7 +11,7 @@ description: Write or refactor readable, maintainable production code. Use for f
 2. Identify the concrete readability, design, safety, or maintainability problem. Avoid broad rewrites without a demonstrated benefit.
 3. If that problem exposes material design pressure or a SOLID concern, use the optional Design Graph Check before implementation.
 4. Make the smallest cohesive change that improves the code while preserving public behavior unless a behavior change is requested. Add no code comments except documentation comments.
-5. Verify with the narrowest relevant tests, lint, type checks, or build commands.
+5. Verify with the narrowest relevant tests, lint, type checks, or build commands. If a project verification skill covers the changed code, run it and follow it. Fix real violations, and change a rule only when its requirement changed, never to get a pass. If your role may not edit that skill, report the needed model update as follow-up.
 6. Summarize the meaningful improvement and any remaining risk.
 
 ## Design Graph Check

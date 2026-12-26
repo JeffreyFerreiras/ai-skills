@@ -67,6 +67,13 @@ compatibility, observability, rollout, rollback, alternatives, and test strategy
 the approved design artifact. Assign inspection work within the task's approved finite allowance
 and the policy ceiling. A Supervisor follow-up cannot change a persisted budget by itself.
 
+When a mistake would harm money, permissions or shared data and the result depends on repeats,
+retries, overlapping requests or event order, the Tech Lead runs `formal-verification-tla` once
+before returning the design and fixes any violation in the design first. The design records the
+actions and rules, bounds and result as evidence for later code checks, or reports "not checked" as
+a gap if a tool is unavailable; this adds no agent, gate or ledger check. Repeat the check only when
+a fix or revision changes a checked rule or step.
+
 The Architect and required read-only specialists independently return `APPROVE`, `REVISE`, or
 `BLOCK`, with stable finding IDs and evidence. A blocking finding must identify the acceptance
 criterion, in-scope surface, and concrete impact. The Supervisor returns malformed results for
