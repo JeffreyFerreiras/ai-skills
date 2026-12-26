@@ -30,7 +30,7 @@ Git and PR mutations. The coordinator does not also commit or push. Do not use
 When a GitHub CLI-capable `babysit-pr` is available, invoke it with the exact
 PR, endpoint, review requirements, remaining repair budgets, and publication
 limits. It reports events; the delivery owner routes fixes to the existing
-writer and reviews the new candidate.
+writer and checks the repair under full-send's single-panel rule.
 Use `address-pr-feedback` with all actionable in-scope feedback selected by this
 delivery request. Draft explanations for rejected findings; do not post or resolve
 threads without the corresponding permission.
@@ -45,7 +45,8 @@ deadline. If those required reads are unavailable, report the blocker and pause.
 Follow the approved repair route for graph-owned work. Otherwise, use one repair
 route per changed item: governed skill edits return through the governing
 loop's original Writer and shared budget; ordinary code returns through focused
-checks and the code-review route; ordinary prose returns through `writing-loop`.
+checks and a read of the repair's diff, without a second panel; ordinary prose
+returns through `writing-loop`.
 Preserve issue identities and consumed repairs across pushes and monitoring
 restarts. An unexpected remote-head change requires reconciliation, not an
 automatic overwrite.
@@ -56,8 +57,9 @@ Immediately before readiness or merge, fetch the base and read the live PR.
 Bind the result to its exact head and base commits. Confirm all of these:
 
 - The PR is open, not a draft, on the intended base and task branch.
-- Current proof and applicable reviews cover the final candidate and relevant
-  base changes. Every material in-scope finding has an evidence-backed disposition.
+- Current proof covers the final candidate and relevant base changes. The one
+  panel run is complete, and any later commits passed full-send's repair check.
+  Every material in-scope finding has an evidence-backed disposition.
   No required thread or review remains unresolved.
 - Required CI checks pass for that head. Skipped, missing, pending, or
   inconclusive required results are not passes.
@@ -75,14 +77,14 @@ automatic merging.
 ## Complete the selected endpoint
 
 Full send merges only after the gate passes, using the allowed method and
-protection rules. Match the reviewed head at the merge boundary, such as
-`gh pr merge --match-head-commit <sha>`. Never use `--admin` or a protection
+protection rules. Match the head that passed the gate at the merge boundary,
+such as `gh pr merge --match-head-commit <sha>`. Never use `--admin` or a protection
 bypass. If using an authorized queue or auto-merge, wait for actual merged state
 within the monitoring budget.
 
 Verify live merged state and the merge commit before reporting completion.
 When the PR merged into the default branch, invoke `baseline` with the repository,
-task branch and reviewed head. For other target
+task branch and merged head. For other target
 branches, follow the active task-worktree cleanup instructions.
 Verify the intended resolved path, clean worktree, and recorded branch heads
 before removal. Preserve dirty worktrees and newer branch work; report blocked
