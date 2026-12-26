@@ -14,6 +14,12 @@ the target before running.
   that boundary, the default cut keeps the body before it. For a standalone
   file, provide a shorter candidate explicitly to add a third condition.
   Include any fixture inputs needed for replay.
+- If a skill requires one reference for the task, set `full_reference` to its
+  path relative to the skill directory. The coordination adapter uses the
+  target skill’s guide to model selection and reasoning effort.
+  Registration appends that file from the snapshot to the full body. Discovery
+  returns the same text on demand. Withheld trials receive no body. Trimmed
+  trials keep the original cut or the supplied candidate as written.
 - `Trial(directory, task)` builds a fresh disposable fixture. Its JSON
   `initial` state must compare equal across trials. The runner adds the
   target path as `task["target"]` (also `task["skill"]` for compatibility).

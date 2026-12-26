@@ -4,10 +4,17 @@ from abc import ABC, abstractmethod
 from contextlib import AsyncExitStack
 from typing import Any
 
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.sse import sse_client
-from mcp.client.stdio import stdio_client
-from mcp.client.streamable_http import streamablehttp_client
+
+def contradicts_read_only(annotations: Any) -> bool:
+    """An explicit write or destructive hint vetoes operator approval."""
+    if annotations is None:
+        return False
+    if isinstance(annotations, dict):
+        return annotations.get("readOnlyHint") is False or annotations.get("destructiveHint") is True
+    return (
+        getattr(annotations, "readOnlyHint", None) is False
+        or getattr(annotations, "destructiveHint", None) is True
+    )
 
 
 class MCPConnection(ABC):
@@ -16,6 +23,7 @@ class MCPConnection(ABC):
     def __init__(self):
         self.session = None
         self._stack = None
+        self._allowed_names = frozenset()
 
     @abstractmethod
     def _create_context(self):
@@ -23,6 +31,9 @@ class MCPConnection(ABC):
 
     async def __aenter__(self):
         """Initialize MCP server connection."""
+        from mcp import ClientSession
+
+        self._allowed_names = frozenset()
         self._stack = AsyncExitStack()
         await self._stack.__aenter__()
 
@@ -47,27 +58,49 @@ class MCPConnection(ABC):
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         """Clean up MCP server connection resources."""
+        self._allowed_names = frozenset()
         if self._stack:
             await self._stack.__aexit__(exc_type, exc_val, exc_tb)
         self.session = None
         self._stack = None
 
-    async def list_tools(self) -> list[dict[str, Any]]:
-        """Retrieve available tools from the MCP server."""
-        response = await self.session.list_tools()
-        return [
-            {
-                "name": tool.name,
-                "description": tool.description,
-                "input_schema": tool.inputSchema,
-            }
-            for tool in response.tools
-        ]
+    async def list_tools(self, read_only_tools: frozenset[str]) -> list[dict[str, Any]]:
+        """Expose only unambiguous, operator-approved tools for this session."""
+        self._allowed_names = frozenset()
+        if not isinstance(read_only_tools, (set, frozenset)) or not read_only_tools:
+            raise ValueError("Specify at least one trusted --read-only-tool")
+        allowed = {}
+        seen_names = set()
+        seen_cursors = set()
+        page = await self.session.list_tools()
+        while True:
+            for tool in page.tools:
+                if tool.name not in read_only_tools:
+                    continue
+                if tool.name in seen_names or contradicts_read_only(getattr(tool, "annotations", None)):
+                    allowed.pop(tool.name, None)
+                else:
+                    allowed[tool.name] = {
+                        "name": tool.name,
+                        "description": tool.description or "",
+                        "input_schema": tool.inputSchema,
+                    }
+                seen_names.add(tool.name)
+            cursor = getattr(page, "nextCursor", None)
+            if cursor is None:
+                break
+            if cursor in seen_cursors:
+                return []
+            seen_cursors.add(cursor)
+            page = await self.session.list_tools(cursor=cursor)
+        self._allowed_names = frozenset(allowed)
+        return list(allowed.values())
 
     async def call_tool(self, tool_name: str, arguments: dict[str, Any]) -> Any:
-        """Call a tool on the MCP server with provided arguments."""
-        result = await self.session.call_tool(tool_name, arguments=arguments)
-        return result.content
+        """Recheck the discovered allowlist before every MCP request."""
+        if tool_name not in self._allowed_names:
+            raise PermissionError("Tool is not approved for read-only evaluation")
+        return await self.session.call_tool(tool_name, arguments=arguments)
 
 
 class MCPConnectionStdio(MCPConnection):
@@ -80,6 +113,9 @@ class MCPConnectionStdio(MCPConnection):
         self.env = env
 
     def _create_context(self):
+        from mcp import StdioServerParameters
+        from mcp.client.stdio import stdio_client
+
         return stdio_client(
             StdioServerParameters(command=self.command, args=self.args, env=self.env)
         )
@@ -94,6 +130,8 @@ class MCPConnectionSSE(MCPConnection):
         self.headers = headers or {}
 
     def _create_context(self):
+        from mcp.client.sse import sse_client
+
         return sse_client(url=self.url, headers=self.headers)
 
 
@@ -106,6 +144,8 @@ class MCPConnectionHTTP(MCPConnection):
         self.headers = headers or {}
 
     def _create_context(self):
+        from mcp.client.streamable_http import streamablehttp_client
+
         return streamablehttp_client(url=self.url, headers=self.headers)
 
 

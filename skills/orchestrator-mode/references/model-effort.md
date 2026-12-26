@@ -4,7 +4,8 @@ Choose each worker chat's model and effort here. User floors and per-chat
 overrides take precedence; never broaden a chat's permissions to reach a model.
 Apply this policy only within the requested host and authorized visible routes.
 OpenCode candidates require a verified visible chat with native control; the
-Python listeners do not launch OpenCode. Respect fixed roles and exact
+Python listeners do not launch OpenCode. Apply the [external route checks](#external-route-checks)
+even to pins, follow-ups and retries. Respect fixed roles and exact
 `model=<provider/model>` pins across follow-ups. Resolve conflicts before launch.
 Report the exact model, effort, speed availability, scope and reason before dispatch.
 
@@ -28,7 +29,9 @@ Claude instead defaults to `medium`, or `high` for critical decisions.
 3. Select the most demanding applicable class, even when a cheaper model clears
    the numerical floor. Use the first eligible route at or above it. Try a
    model's free route before its Go equivalent. Switching providers for the same
-   model addresses availability only.
+   model addresses availability only. If both routes are ineligible, continue
+   down the table to the first eligible stronger choice. Announce each change
+   and its reason. Never silently substitute or bypass a pin, approval or floor.
 
    | Class | Work | First choice | If unavailable |
    | --- | --- | --- | --- |
@@ -72,11 +75,11 @@ Share confirmed availability failures and their scope across the orchestration.
 Skip a failed model until a confirmed reset and try the next eligible route.
 Mark the Go or free pool unavailable on a confirmed shared limit. If a Go
 failure's scope is uncertain, suspend that pool until read-only evidence
-resolves it. Never activate paid usage or overages without explicit approval.
-Honor explicit deadlines across retries. At expiry stop only the identified
+resolves it. Never enable overages or switch to paid fallback.
+Impose no worker deadline. Honor explicit deadlines across retries. At expiry stop only the identified
 worker, confirm exit and have a separate worker check partial effects.
-Retry only after
-confirming the cause, a clean exit and no partial effects, at most once per
+On lost contact confirm process state first. After exit have an independent
+worker check any uncertain effects. Retry only after confirming the cause, a clean exit and no partial effects, at most once per
 route, in a fresh chat. Never retry timeouts, uncertain state or permission
 errors.
 
@@ -97,7 +100,7 @@ approval gate or fixed role to escalate.
 
 ## Helper model catalog
 
-Catalog version **1.5**. The current Go table uses the Artificial Analysis Intelligence Index v5.1. The historical snapshot uses v5.0.2 and reflects the OpenCode 2.4.5 catalog and online sources checked on **2026-12-04**. Check each job for fit and verify the result independently. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) · [Index methodology](https://artificialanalysis.ai/methodology/intelligence-benchmarking)
+Catalog version **1.5**. The Go table uses the Artificial Analysis Intelligence Index v5.1. Check each job for fit and verify the result independently. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) · [Index methodology](https://artificialanalysis.ai/methodology/intelligence-benchmarking)
 
 ## Capability floor
 
@@ -134,46 +137,28 @@ On 2026-12-20, each standard Go route ran four tasks at `max` in OpenCode 2.4.5 
 | `opencode-go/deepseek-v4.1-flash` (1214) | Complex implementation and review | 408 s | 0 | [38](https://artificialanalysis.ai/models/deepseek-v4-1-flash) |
 | `opencode-go/minimax-m4` | Difficult reasoning and escalation | 990 s | 0 | [43](https://artificialanalysis.ai/models/minimax-m4) |
 
-Use these results for comparable tasks. The longest measured tasks took about 73 seconds for Muse including cleanup, 153 for DeepSeek and 403 for M4. These timings are sizing evidence only; orchestrator mode imposes no worker deadline. No native latency was measured. Split oversized jobs before dispatch. Treat the index thresholds as provisional on v5.1 and keep the current scores separate from historical v5.0.2 scores.
+Use these results for comparable tasks. The longest measured tasks took about 73 seconds for Muse including cleanup, 153 for DeepSeek and 403 for M4. These timings are sizing evidence only; orchestrator mode imposes no worker deadline. No native latency was measured. Split oversized jobs before dispatch. Treat the index thresholds as provisional on v5.1.
 
-## Historical route snapshot
+## External route checks
 
-OpenCode's provider catalog maps the route IDs below to the benchmarked releases. The CLI snapshot supplies the supported effort variants shown. Listed variants omit lower efforts for brevity. The score applies to the stated benchmark effort. A row with unspecified or unavailable effort is a lead and needs job-specific evidence for the actual configuration before automatic routing. Verify eligibility and authorization separately for each route. An explicit user pin uses the pin rules in the skill. [Console route mapping](https://models.opencode.ai/providers/opencode/) · [Go route mapping](https://models.opencode.ai/providers/opencode-go/)
+Before each external dispatch verify current authorization for the provider,
+route and data sent, including code, prompts, tool output and completions.
+Reuse applicable authority for automatic routing. A listing or earlier
+dispatch alone grants no permission. Require all of the following.
 
-| OpenCode route | Cost class | CLI efforts | v5.0.2 benchmark evidence |
-| --- | --- | --- | --- |
-| `opencode/deepseek-v4.1-flash-free` | Free | `high`, `max` | DeepSeek V4.1 Flash, release **1017**: 29 at `high` and 32 at `max`. Release 1017 no longer applies to the current alias. [Benchmark](https://artificialanalysis.ai/models/deepseek-v4-1-flash-1017) |
-| `opencode/inkling-2-small-free` | Free | Route absent from the checked runtime | Inkling 2 Small, 31 at unspecified effort. [Benchmark](https://artificialanalysis.ai/models/inkling-2-small) |
-| `opencode/mimo-v2.6-flash-free` | Free | None listed | MiMo V2.6 Flash, 27 at unspecified effort. The route lacks a listed variant meeting Little Helper's free effort floor. [Leaderboard](https://artificialanalysis.ai/leaderboards/models) |
-| `opencode-go/minimax-m4` | Go | `high`, `xhigh`, `max` | MiniMax M4, 47 at `max`. No `xhigh` score is published. The first answer token took 57 s at `max` on benchmark tasks. [Benchmark](https://artificialanalysis.ai/models/minimax-m4) |
-| `opencode-go/step-5` | Go | None listed | Step 5, 40 at its only configuration. The first answer token took 27 s. [Benchmark](https://artificialanalysis.ai/models/step-5) |
-| `opencode-go/qwen4-max` | Go | `high`, `xhigh` | Qwen4 Max, 43 at `xhigh`. The first answer token took 59 s. [Benchmark](https://artificialanalysis.ai/models/qwen4-max) |
-| `opencode-go/glm-5.4` | Go | `high`, `max` | GLM-5.4, 42 at `max`. The first answer token took 30 s. [Benchmark](https://artificialanalysis.ai/models/glm-5-4) |
-| `opencode-go/hy4` | Go | `high` | Tencent Hy4, 35. Artificial Analysis lists no effort for its score. Open weights under the Tencent Hy License. The first answer token took 85 s. [Benchmark](https://artificialanalysis.ai/models/tencent-hy4) |
-| `opencode-go/hy4-flash` | Go | `high` | Tencent Hy4 Flash, 24 at `high`, below the basic floor. The first answer token took 24 s. [Benchmark](https://artificialanalysis.ai/models/tencent-hy4-flash) |
-| `opencode-go/muse-spark-1.3-contributor` | Go | `xhigh` | Muse Spark 1.3, 37 at `max`. No `xhigh` score is published, and Artificial Analysis now marks the release deprecated in favor of Muse Wonder, which this route does not serve. [Benchmark](https://artificialanalysis.ai/models/muse-spark-1-3) |
+- Verify the exact route, alias-to-release mapping, account availability,
+  effort, tools and limits. Exclude deprecated or ambiguous routes.
+- Check regional eligibility, provider and intermediary data use, training
+  and retention against the job's restrictions. Muse Spark Contributor
+  permits training on prompts and completions.
+- Check input, output and cache charges. Require verified free or included
+  usage without overages, paid fallback or Extra Usage. Go shares 5-hour,
+  weekly and monthly limits. Exclude `opencode-go/kimi-k3.1-pro` and
+  `opencode-go/gemini-4-argon`. Never change billing settings.
 
-Artificial Analysis scores only one effort for most releases, so a score at another effort is unknown rather than equal to the listed value. The `opencode-go/glm-5.3` route from catalog 1.1 is absent from the 2026-12-04 catalog, and Artificial Analysis marks GLM-5.3 deprecated.
-
-The historical free routes above do not determine current eligibility or priority. Use the [free routes](#free-routes) list and verify the live catalog.
-
-Exclude `opencode-go/kimi-k3.1-pro` and `opencode-go/gemini-4-argon` from dispatch to preserve included Go usage.
-
-## Native Codex benchmark evidence
-
-These scores apply only to the measured versions. For new assignments, check the latest available version of each family separately.
-
-| Native model | `high` | `xhigh` | `max` |
-| --- | ---: | ---: | ---: |
-| [GPT-6.2 Sol](https://artificialanalysis.ai/models/gpt-6-2-sol) | 55 | 56 | 57 |
-| [GPT-6.2 Astra](https://artificialanalysis.ai/models/gpt-6-2-astra) | 60 | 62 | 62 |
-
-These are v5.0.2 scores for the published benchmark configurations. For native dispatch, follow the [routing rules](#selection). Check each family's latest compatible model and effort in the live host listing and apply the same capability floor to that configuration.
-
-## OpenCode route checks
-
-Use the snapshot for shortlisting. Before dispatch, verify the current route, alias-to-release mapping, effort, tools, limits, availability, regional eligibility, and terms for the job's data. Confirm applicable input, output, and cache charges. Some free offers expire or have training, retention, or regional conditions. Muse Spark Contributor permits training on prompts and completions. An enabled route still requires authorization for paid usage. [Console pricing, free offers, and privacy](https://opencode.ai/docs/console/models/#pricing) · [Go limits and privacy](https://opencode.ai/docs/console/go/#privacy)
-
-Go models share the included 5-hour, weekly, and monthly limits, with usage weighted by model. Verify that each Go route is available and stops when the included allowance runs out. Use provider confirmation or a known reset to clear an availability failure. A catalog entry supplies route metadata only. [OpenCode Go usage limits](https://opencode.ai/docs/console/go/#usage-limits) · [Extra Usage](https://opencode.ai/docs/console/go/#usage-beyond-limits)
-
-Reuse catalog evidence while it fits the job and runtime. When an alias changes, an effort is missing, or a route is deprecated or no longer available, verify only the affected routes and compare results from the same benchmark version. Treat new or conflicting mappings as unknown until resolved. Keep source, checked date, benchmark version, release, route, and effort with any new result. Published benchmark latency reflects its own tasks and provider setup. Use evidence from comparable bounded jobs when available to judge expected duration and whether to split the job.
+Skip a failed or unverified route before transmitting data. Pause when the
+choice is fixed or no eligible route remains. Record source, check date,
+benchmark version, release, route and effort. Compare only matching evidence.
+See [pricing](https://opencode.ai/docs/console/models/#pricing),
+[Go privacy](https://opencode.ai/docs/console/go/#privacy) and
+[shared limits](https://opencode.ai/docs/console/go/#usage-limits).

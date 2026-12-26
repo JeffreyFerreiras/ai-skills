@@ -166,9 +166,9 @@ fn test_execution_plan_is_visible_and_blocks_claim_until_human_approval() {
     state_failure(case.claim_raw(), &["EXECUTION_PLAN_APPROVAL_REQUIRED"]);
     plan_approval(&case, &initialized, "APPROVE", "plan-approval-1");
     let branch = claim(&mut case);
-    assert!(branch["model"].is_text("opencode-go/muse-spark-1.3-contributor"));
-    assert!(branch["reasoning_effort"].is_text("xhigh"));
-    assert!(branch["dispatch_runtime"].is_text("opencode-cli"));
+    assert!(branch["model"].is_text("gpt-6.2-sol"));
+    assert!(branch["reasoning_effort"].is_text("low"));
+    assert!(branch.get("dispatch_runtime").is_none());
 }
 
 #[test]

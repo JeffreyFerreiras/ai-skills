@@ -135,39 +135,29 @@ pub fn safety_floor() {
 
 pub fn default_codex() {
     let fixture = TaskFixture::new();
-    let muse_nodes = [
+    let low_effort_nodes = [
         "impact_mapper",
         "design_research_architecture",
         "design_research_validation",
         "code_reviewer_naming",
-        "test_engineer",
     ];
     for size in ["small", "medium", "large"] {
         let task = fixture.default_task();
         let plan = build(&task, hosts::DEFAULT_HOST, Some(size));
         assert!(plan.py_eq(&build(&task, "codex", Some(size))));
         assert!(plan["host"].is_text("codex"));
-        assert_eq!(plan["catalog_revision"].as_i64(), Some(13));
+        assert_eq!(plan["catalog_revision"].as_i64(), Some(14));
         for row in plan["assignments"].as_list().unwrap() {
             if row["role"].is_text("supervisor") {
                 assert!(row["model"].is_text("primary-thread"));
                 assert!(row["reasoning_effort"].is_text("inherited"));
                 continue;
             }
-            let external = muse_nodes.iter().any(|node| row["node_key"].is_text(node));
-            let model = if external {
-                hosts::MUSE_MODEL
-            } else {
-                "gpt-6.2-sol"
-            };
-            assert!(row["model"].is_text(model));
-            assert!(row["reasoning_effort"].is_text("xhigh"));
-            assert!(row["dispatch_model"].is_text(model));
-            if external {
-                assert!(row["dispatch_runtime"].is_text("opencode-cli"));
-            } else {
-                assert!(row.get("dispatch_runtime").is_none());
-            }
+            let low = low_effort_nodes.iter().any(|node| row["node_key"].is_text(node));
+            assert!(row["model"].is_text("gpt-6.2-sol"));
+            assert!(row["reasoning_effort"].is_text(if low { "low" } else { "xhigh" }));
+            assert!(row["dispatch_model"].is_text("gpt-6.2-sol"));
+            assert!(row.get("dispatch_runtime").is_none());
         }
         assert!(plan["supervisor_recommendation"]["model"].is_text("gpt-6.2-sol"));
         assert!(plan["supervisor_recommendation"]["reasoning_effort"].is_text("xhigh"));
@@ -292,10 +282,7 @@ pub fn profile_defaults() {
             .iter()
             .find(|row| row["node_key"].is_text(key))
             .unwrap();
-        if row["dispatch_runtime"].is_text("opencode-cli") {
-            assert!(text.contains("Codex graph revision 11 uses Muse through OpenCode CLI."));
-            continue;
-        }
+        assert!(row.get("dispatch_runtime").is_none());
         assert!(row["reasoning_effort"].is_text(effort), "{profile}");
     }
 }

@@ -124,7 +124,7 @@ fn start_research() -> HardeningCase {
 }
 
 #[test]
-fn test_help_exposes_portable_state_root_and_default_sol_muse_catalog() {
+fn test_help_exposes_portable_state_root_and_default_sol_catalog() {
     let case = HardeningCase::golden();
     let parser = shared_parser();
     let help = |args: &[&str]| {
@@ -144,7 +144,7 @@ fn test_help_exposes_portable_state_root_and_default_sol_muse_catalog() {
         .collect::<Vec<_>>()
         .join(" ");
     for expected in [
-        "codex (default Sol/Muse recommendations)",
+        "codex (default Sol recommendations)",
         "codex-astra",
         "claude",
     ] {

@@ -2,12 +2,9 @@
 
 ## Present, adjust, approve
 
-The graph recommends assignments; it does not require its preferred models. Select the actual
-harness catalog: `codex` (default Sol/Muse preference), `codex-astra` (explicit Astra preference),
-`claude`, or `cursor`. Both Codex catalogs use revision 13.
-Claude uses revision 5 and
-Cursor uses revision 5. Verify the selected pair against the host's current exposed capabilities; catalog
-entries do not establish account access.
+Use the actual host catalog. Both `codex` (default) and `codex-astra` use revision 14.
+Claude and Cursor use revision 5. Verify the exact pair against the current host
+and account before approval and dispatch.
 
 For each Sol or Astra recommendation, resolve the highest numeric version that supports
 the requested effort in the active host listing. Resolve the two families independently.
@@ -23,24 +20,25 @@ current version at dispatch, so a new release needs no catalog update. Approval 
 and effort. Tell the user this when presenting the plan, and report the exact version when the host
 exposes it.
 
-| Catalog | Impact, naming, testing | Design, implementation, other reviews | Direct helpers and publication | External economy option |
-| --- | --- | --- | --- | --- |
-| codex | Muse Spark 1.3 / xhigh | latest available Sol / xhigh | latest available Sol / low | Muse Spark 1.3 / xhigh |
+| Catalog | Impact, naming, direct helpers and publication | Core work and testing | Other reviews |
+| --- | --- | --- | --- |
+| codex | Sol / low | Sol / xhigh | Sol / xhigh |
+| codex-astra | Sol / low | Astra / medium | Astra / high |
+| claude | Sonnet / low | Opus / medium | Opus / medium |
+| cursor | Gemini 3.8 Flash / low | Grok 4.7 / medium | Grok 4.7 / high |
 
-The explicit `codex-astra` catalog retains Sol `low` for impact mapping, naming,
-helpers and publication, Astra `medium` for core roles and testing, and Astra `high` for review.
-Claude uses the latest Sonnet at `low` for impact mapping, naming, helpers and publication,
-and the latest Opus at `medium` for core roles, testing and review. Raise a review to `high` with an
-override when it supports a critical decision. Cursor retains
-Gemini 3.8 Flash `low` and Grok 4.7 `medium`/`high` for the same respective groups.
+Core work includes the Tech Lead, Senior Engineer, advisory reviewer and specialists.
+The Architect, security and release operations reviewers, simplification pass and
+Supervisor recommendation use the review pair. Consolidation stays in the primary
+thread. Raise Claude review effort to `high` by override for critical decisions.
+The Codex `economy_fanout_option` mirrors the compatible Sol `low` helper pair
+when available. Bind helpers separately in the allowance.
 
-For either Codex catalog, the preview also offers `opencode-go/muse-spark-1.3-contributor`
-at `xhigh` as an external economy option. It is selectable at `minimal`, `low`, `medium`,
-`high`, or `xhigh` for graph nodes. A Muse
-selection is bound to `dispatch_runtime: opencode-cli`; follow the
-[OpenCode dispatch procedure](opencode-dispatch.md), not a native Codex agent launch.
-This does not add Muse to separately approved conditional reviewer fan-out.
-Direct reusable helpers use a separate register and cannot select Muse in this revision.
+Neither Codex catalog recommends external dispatch. Both retain the deprecated
+Muse Spark Contributor ID in `model_options` for compatibility and explicit
+overrides. Apply the [OpenCode checks](opencode-dispatch.md) before approval,
+claim and dispatch, including for historical assignments. Never use this route
+for the Supervisor, direct helpers or conditional reviewer fan-out.
 
 Revision 10 adds native `gpt-6.1-terra` at `low`, `medium`, `high`, `xhigh`, `max`, and
 `ultra` on both Codex catalogs. These pairs are observed native host settings. Catalog
@@ -50,39 +48,21 @@ external runtime marker. Recommendations remain unchanged; Terra has no conditio
 reviewer fan-out weight. Direct helpers still require a separately bound allowance and
 verified host capabilities.
 
-In catalogs before Codex revision 11 and on other hosts, core roles include Tech Lead, Senior Engineer, and Test Engineer. Architect, clean-code and
-clean-architecture and bug-hunter reviewers, Security Reviewer, and Release Operations Reviewer receive the review suggestion.
-The naming-only reviewer receives the economy helper suggestion while remaining a mandatory review gate. Other advisory
-and specialist nodes start with the core suggestion. Supervisor recommendation uses the review
-suggestion; publication starts with the helper suggestion. Consolidation remains in the primary
-thread. These task-adjustable defaults are user preferences, not evaluated quality/cost claims.
-Codex revisions 11 through 13 assign Muse `xhigh` to impact mapping, naming review, and the
-independent Test Engineer. Historical research nodes also use that default.
-For the other workers, simplification and the Supervisor recommendation, revisions
-11 and 12 used a fixed Sol release at `xhigh`. Keep the exact IDs in approved plans.
-Revision 13 selects the latest compatible Sol at `xhigh` for those roles and
-at `low` for publication and direct helpers. In both revision 13 Codex catalogs,
-the preview includes `economy_fanout_option` when a compatible Sol model supports
-`low`. Bind the helper pair separately in the allowance. Graph overrides do not change it.
-
 Before initialization, present the actual execution sequence and relevant/conditional roles,
 each model and effort, helper allowance, alternatives, assumptions, and availability gaps.
 With `design_workflow_version: 1`, skip the two `design_research_*` entries marked
 `legacy research workflow only` in the operational summary and host availability checks. They
 remain in the approved canonical plan. Historical plans keep their original research checks.
 Verify the bound pair for each dispatch.
-Invite changes and show the revised plan before approval. Use this optional field in task-brief
-v2/v3 to record selections (node keys, not role-profile names):
+Invite changes and show the revised plan before approval. Record selections by node key
+in the optional task-brief v2/v3 field `model_overrides`.
 
 New delivery plans list `code_reviewer`, `code_reviewer_architecture`, `code_reviewer_naming`, and
 `code_reviewer_bug_hunter` as four mandatory assignments sharing the `code_reviewer` profile.
 Each can have its own override. Bug hunting requires `review-bugbot` on Cursor, `review-agent`
 on Codex, or the separately installed `bug-hunter-review` on Claude.
 Verify the selected skill source; skill selection does not change the approved model or effort.
-The naming default is Muse Spark 1.3 / xhigh on Codex revisions 11 through 13,
-the latest compatible Sol / low on `codex-astra` revision 13, the latest Sonnet / low
-on Claude, and Gemini 3.8 Flash / low on Cursor.
-The other three retain the review recommendation.
+Naming uses the helper pair. The other three use the review pair.
 Present all four focuses, models, and efforts
 before approval. The panel version and assignments enter the plan digest. Historical plans without
 `code_review_panel_version` retain their recorded single-reviewer assignment.
@@ -99,21 +79,20 @@ current preview. Omit an override to use the recommended pair.
 
 Unknown nodes, malformed selections, inherited
 worker models, unsupported harness/model/effort pairs, and cross-provider mismatches are rejected.
-Muse is the one explicit cross-provider exception in Codex catalog revisions 9 through 13. It cannot be the
-Supervisor recommendation because the CLI cannot switch the primary thread.
+Muse is the sole cross-provider exception on Codex since revision 9.
 The preview lists `model_options` for deliberate selection. The supported set is separate from
 the recommendation matrix, so Astra, Sol, and GPT-6 Luna remain selectable without changing
-the default Sol/Muse recommendations. Cursor also offers Gemini, Composer, Sonnet, Opus, and Fable
+the defaults. Cursor also offers Gemini, Composer, Sonnet, Opus, and Fable
 alternatives. Claude offers `sonnet` and `opus`. Every GPT-5.6 variant is retired for new
 selections, allowances, conditional review requests, and native launches, even when a runtime exposes it.
 The frozen legacy matrix is not a fallback around retirement. Do not map an effort the
 selected model does not expose: Grok 4.7 stops
 at xhigh; Gemini 3.8 Flash stops at high. New families require a reviewed catalog update.
 
-With the runtime-home policy loaded:
+Use the [built executable](rust-setup.md) with the runtime-home policy loaded.
 
 ```text
-python <skill>/scripts/graphctl.py --repo <repo> plan --run-id <id> --task-brief <path> --host cursor
+graphctl --repo <repo> plan --run-id <id> --task-brief <path> --host cursor
 ```
 
 This performs bounded input validation and returns the unsigned-for-approval candidate plan without
@@ -193,13 +172,15 @@ Codex TOMLs are installation defaults, not requirements on every harness. Claude
 their native subagent configuration or a supported fresh-agent mechanism with the same role
 contract and the approved model/effort. A pinned native role must not override the approved
 selection. Do not claim that catalog support installs native roles or proves live delegation.
-The native Impact Mapper and Test Engineer TOMLs cannot select the external Muse model.
-Their standalone Sol recommendations are not fallbacks for approved Muse graph assignments.
 
 ## Historical compatibility
 
-Revision 12 added explicit Sol and Astra options on Codex. Revision 13 records the visible
-family options in new Codex and Codex-Astra plans. Earlier plans keep their original IDs.
+Revision 12 added explicit Sol and Astra options on Codex. Revision 13 began
+recording visible family options on both Codex catalogs. Default `codex` revisions
+11 through 13 assigned Muse `xhigh` to impact, research, naming and testing.
+Reconstruct earlier plans with their original IDs, dispatch metadata, options
+and digests. Revision 14 removes the external economy suggestion on both catalogs
+and uses the native defaults above. Legacy research entries follow impact mapping.
 
 The original HOST_MATRIX is frozen. Missing revisions preserve the historical class/size matrix;
 explicit Claude revision 1 and Codex/Astra/Cursor revision 2 reconstruct their exact old defaults.
@@ -216,10 +197,8 @@ pair and dispatch metadata without changing default recommendations. Revision 8 
 without Muse or the new metadata. Older engines reject unsupported revisions.
 Revision 10 adds the six native Terra efforts while preserving revision 9 options, plan
 bytes, digests, approvals, and Muse routing. Revision 9 and earlier reject Terra selections.
-Codex revision 11 makes `codex` the default catalog, assigns Muse `xhigh` to impact mapping,
-both fixed research roles, naming review, and testing, and uses Sol `xhigh` for design,
-implementation and other reviews. It preserves revision 10 options and earlier plan bytes,
-digests, approvals, and dispatch routes. The explicit Astra catalog stays at revision 10.
+Revision 11 made `codex` the default catalog. The explicit Astra catalog
+remained at revision 10 until revision 13.
 Claude revision 4 upgrades recommendations to Sonnet 5.5 and Opus 5.5. Cursor revision 5 adds
 both as explicit alternatives while retaining its recommendations. Earlier Claude and Cursor
 plans retain their options, assignments, and digests.

@@ -63,9 +63,9 @@ pub fn known_models() -> &'static BTreeSet<String> {
                 }
             }
             for revision in super::hosts::supported_revisions(host) {
-                if *revision == 13 {
+                if super::hosts::uses_family_options(host, *revision) {
                     continue;
-                } // Family labels are recognized without reading the live cache.
+                }
                 for model in super::hosts::model_options(host, Some(*revision))
                     .expect("built-in host has model options for each supported catalog")
                     .keys()

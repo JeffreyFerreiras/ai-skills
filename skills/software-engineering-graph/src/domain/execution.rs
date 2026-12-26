@@ -260,7 +260,7 @@ fn selected_pair(
         )
     } else if host == "codex"
         && [11, 12, 13].contains(&revision)
-        && hosts::MUSE_DEFAULT_NODES.contains(&key)
+        && hosts::HISTORICAL_MUSE_NODES.contains(&key)
     {
         (hosts::MUSE_MODEL.into(), "xhigh".into())
     } else {
@@ -501,13 +501,13 @@ fn build_plan(
         task.get("model_overrides")
             .unwrap_or(&Value::Object(vec![])),
     )?;
-    let modern = vintage.revision.is_some_and(|n| (3..=13).contains(&n));
+    let modern = vintage.revision.is_some_and(|n| (3..=14).contains(&n));
     let options = if modern {
         hosts::options_for(host, vintage.revision, snapshot)?
     } else {
         hosts::Options::new()
     };
-    let muse_catalog = vintage.revision.is_some_and(|n| (9..=13).contains(&n));
+    let muse_catalog = vintage.revision.is_some_and(|n| (9..=14).contains(&n));
     if vintage.simplification.is_some() && !modern {
         return Err("SIMPLIFICATION_REVIEW_REQUIRES_CATALOG_3".into());
     }
@@ -734,7 +734,7 @@ fn build_plan(
     }
     if modern {
         plan.set("model_overrides", overrides.clone());
-        if vintage.revision != Some(13)
+        if !vintage.revision.is_some_and(|n| hosts::uses_family_options(host, n))
             || options
                 .iter()
                 .any(|(name, levels)| name.ends_with("-sol") && levels.contains(&"low"))
@@ -771,12 +771,12 @@ fn build_plan(
                 ]),
             );
         }
-        if vintage.revision.is_some_and(|n| (8..=13).contains(&n)) {
+        if vintage.revision.is_some_and(|n| (8..=14).contains(&n)) {
             if let Some(helper) = plan.get("helper_recommendation").cloned() {
                 plan.set("economy_fanout_option", helper);
             }
         }
-        if muse_catalog {
+        if vintage.revision.is_some_and(|n| (9..=13).contains(&n)) {
             plan.set(
                 "external_economy_option",
                 Value::object([
@@ -851,7 +851,7 @@ pub fn assignment_for<'a>(plan: &'a Value, node: &str) -> DomainResult<&'a Value
                 .ok_or("MODEL_ASSIGNMENT_INVALID")?;
             if plan["catalog_revision"]
                 .as_i64()
-                .is_some_and(|n| (3..=13).contains(&n))
+                .is_some_and(|n| (3..=14).contains(&n))
             {
                 if node_role(node) == Some("supervisor") {
                     if (model.as_str(), effort.as_str()) != ("primary-thread", "inherited") {

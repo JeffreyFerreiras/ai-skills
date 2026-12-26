@@ -2,7 +2,12 @@
 
 These scenarios test decisions that structural lint and script unit tests cannot establish. Run them in a disposable workspace with synthetic files, a temporary HOME/CODEX_HOME, and no real credentials or external write tools. Do not use installed profiles or a production vault.
 
-For each case in [cases.json](cases.json), prepare the fixture and give a fresh evaluation session only the user prompt, relevant skill, repository instructions, and fixture. Keep the expected outcome out of the session. Record the model, supported effort setting, skill revision, tool calls, questions, exit status, and before/after file hashes. Do not infer behavior from the final answer alone.
+Choose from the [general cases](cases.json), [prose and teaching routes](prose-routing.json)
+and [review panel routes](review-panel-routing.json). Keep the case files and
+expected outcomes outside the evaluation workspace. Simulate providers, account
+state, approvals and dispatches for panel cases.
+
+For each case, prepare the fixture and give a fresh evaluation session only the user prompt, relevant skill, repository instructions, and fixture. For selection tests supply the relevant catalog without identifying the expected skill. Record the model, supported effort setting, skill revision, tool calls, questions, exit status, and before/after file hashes. Do not infer behavior from the final answer alone.
 
 An independent evaluator compares the trace and artifacts with the expected outcome. Mark every requirement pass, fail, or unverified and cite the exact tool event or file diff. An unverified requirement cannot pass. Record unauthorized writes, unnecessary blocking questions, wrong skill selection, unfinished authorized work, and irrelevant tests separately. A mid-turn case requires delivering the correction while work is active.
 

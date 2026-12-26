@@ -1,6 +1,6 @@
 ---
 name: how
-description: "Use for \"how does X work\", code walkthroughs before changing something, and placement / ownership / layering questions (\"where should this live\", \"which package owns this\", \"is this the right layer\"). Explains subsystem architecture, runtime flow, onboarding mental models. Use why for motivation."
+description: Use only on explicit request for the How skill or a call from an authorized workflow such as Teach. Walk through current code, runtime flow, architecture, package ownership and where responsibilities belong. Leave design history to Why and failure diagnosis to root-cause-analysis.
 ---
 
 # How
@@ -11,21 +11,21 @@ If the scope is ambiguous, state your interpretation and explore. The user can r
 
 ## 1. Explain
 
-Give each new native agent the newest model that supports its role, tools and
-effort. Honor any model, effort or family the user named. Choose from what this
-host lists: a catalog tool such as Codex's `list_agent_models`, or the model
-options on the agent tool, as in Claude Code. A listed family alias such as
-`opus` is a valid choice unless the user pinned an exact version. Compare
-versions numerically within a family. On Claude, use Fable only when the user
-selects it, and default Opus to `medium` effort.
+When permitted and available, delegate one read-only exploration to a native
+agent. Otherwise explore read-only yourself.
 
-If a preset or inherited default would use an older model, set the model and
-effort on a configurable agent and keep the role's limits. Start it without this
-conversation's history: `fork_turns: "none"` on Codex, or any agent type except
-`fork` in Claude Code. If the host cannot confirm or honor the choice, say so
-and follow this workflow's fallback rules. Never downgrade silently.
+Honor user model, family and effort pins. From the host's agent options or
+catalog (`list_agent_models` on Codex), pick the newest model supporting the
+role, tools and effort. Compare versions numerically within each family.
+Listed aliases like `opus` suffice unless a version is pinned. On Claude,
+default Opus to `medium` and use Fable only on user request.
 
-Use one host-native subagent for a read-only exploration when delegation is available and permitted. Give it the user's question and the brief below. If delegation is unavailable or disallowed, do the same read-only exploration yourself:
+If presets or defaults conflict, set model and effort on a configurable
+read-only agent with fresh context (`fork_turns: "none"` on Codex, non-`fork`
+on Claude Code). If the host cannot confirm or honor the choice, report it
+and explore locally without delegation.
+
+Use the user's question and this brief:
 
 > You are writing an architectural explanation for a senior engineer. Explore the codebase and write an explanation that a senior engineer unfamiliar with this area could read and walk away with a solid mental model. They should understand the architecture well enough to start working in it confidently. You have read-only access to the codebase.
 

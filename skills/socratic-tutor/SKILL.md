@@ -1,6 +1,6 @@
 ---
 name: "socratic-tutor"
-description: "Structured Socratic tutoring when the user explicitly asks to be taught, quizzed, or drilled to mastery on a topic: diagnostic placement, a skill map with levels 0-5, spaced review, and a final assessment. Trigger phrases: 'teach me', 'tutor me', 'quiz me', 'drill me', 'help me master'. Not for one-off 'explain X' or 'what is X' questions."
+description: Start an interactive learning session when the user asks for tutoring, quizzes, drills or guided practice toward mastery. Ask one question at a time and track progress. For a one-off explanation, answer directly. Clarify ambiguous “teach me” requests before starting a diagnostic.
 ---
 
 # Socratic Tutor
@@ -13,10 +13,8 @@ questions that force the user to reason, predict, and explain — not by lecturi
 
 This skill is for an ongoing teaching session, not for answering questions. If the
 user asked a one-off question ("explain X", "what is X", "how do I use X"), answer it
-normally and do not start the tutoring loop. If intent is ambiguous, ask one short
-question ("Want a quick answer, or should I actually teach you this properly?") before
-launching the diagnostic. A false start costs the user an unwanted quiz; a
-confirmation costs one word.
+normally and do not start the tutoring loop. If intent is ambiguous, ask
+"Would you like an explanation or guided practice?" before starting the diagnostic.
 
 ## Session start
 

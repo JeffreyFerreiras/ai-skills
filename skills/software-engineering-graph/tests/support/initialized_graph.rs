@@ -14,7 +14,7 @@ use graph_engine::{
         semantic_state::SemanticContext,
     },
     compat::{self, PyString, SerializationProfile, Value},
-    domain::execution,
+    domain::{execution, planner},
     infrastructure::{
         check_runtime::NativeCheckRuntime, claim_runtime::NativeClaimRuntime,
         policy_files::NativePolicyFiles, process::NativeProcess,
@@ -126,7 +126,7 @@ impl InitializedGraph {
     }
 
     pub fn seed_legacy_research(&self, initialized: &mut Value, revision: i64) -> EngineResult<()> {
-        self.with_session(|session, _| {
+        self.with_session(|session, context| {
             let run = session.first(GraphRead::Run, &["RUN-1".into()])?.unwrap();
             let task = compat::loads_value(&run["task_json"])?;
             let mut recorded = initialized["execution_plan"].clone();
@@ -135,6 +135,26 @@ impl InitializedGraph {
             let size = recorded["size_source"].is_text("supervisor_override")
                 .then(|| recorded["size"].text().unwrap());
             let plan = execution::reconstruct_execution_plan("RUN-1", &task, &recorded, size.as_deref()).unwrap();
+            let branch = planner::envelope(
+                "RUN-1",
+                context.current_policy_digest,
+                context.policy,
+                &task,
+                &planner::bootstrap(context.policy)?,
+                "ready",
+                initialized["branch"]["inputs"].as_list().unwrap(),
+                0,
+                Some(&plan),
+                context.files.windows(),
+            )?;
+            session.execute_values(
+                "UPDATE nodes SET envelope_json=? WHERE branch_id=?",
+                &[
+                    Value::String(compat::dumps_text(&branch, SerializationProfile::STORED)?),
+                    branch["branch_id"].clone(),
+                ],
+            )?;
+            initialized.set("branch", branch);
             let digest = plan["plan_digest"].clone();
             let plan_json = String::from_utf8(compat::dumps(&plan, SerializationProfile::STORED)?).unwrap();
             initialized.set("execution_plan", plan);

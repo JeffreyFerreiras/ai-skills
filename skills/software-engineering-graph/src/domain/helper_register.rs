@@ -344,7 +344,7 @@ pub fn validate_plan_allowance(
                 _ => None,
             }
         });
-    let saved = if revision == Some(13) {
+    let saved = if revision.is_some_and(|n| hosts::uses_family_options(&host_name, n)) {
         let err = || invalid("execution_plan.model_options", "MODEL_OPTIONS_INVALID");
         let snapshot = bound.and_then(|p| p.get("model_options")).ok_or_else(err)?;
         Some(hosts::options_for(&host_name, revision, Some(snapshot)).map_err(|_| err())?)

@@ -30,6 +30,32 @@ fn native_plans_preserve_catalog_selection_and_replay() {
             Some(stored) => {
                 execution::reconstruct_execution_plan("RUN-1", &task, &value(stored), None)
             }
+            None if matches!(host, "codex" | "codex-astra") && case.get("digest").is_some() => {
+                let current = execution::build_execution_plan("RUN-1", &task, None, host).unwrap();
+                assert_eq!(current["catalog_revision"].as_i64(), Some(14));
+                assert!(current.get("external_economy_option").is_none());
+                assert!(current["assignments"]
+                    .as_list()
+                    .unwrap()
+                    .iter()
+                    .all(|row| row.get("dispatch_runtime").is_none()));
+                assert!(execution::reconstruct_execution_plan("RUN-1", &task, &current, None)
+                    .unwrap()
+                    .py_eq(&current));
+                let mut previous = current;
+                previous.set("catalog_revision", 13_i64.into());
+                let historical =
+                    execution::reconstruct_execution_plan("RUN-1", &task, &previous, None).unwrap();
+                assert!(historical["external_economy_option"]["dispatch_runtime"].is_text("opencode-cli"));
+                if host == "codex" {
+                    for node in ["impact_mapper", "code_reviewer_naming", "test_engineer"] {
+                        let row = execution::assignment_for(&historical, node).unwrap();
+                        assert!(row["dispatch_runtime"].is_text("opencode-cli"));
+                        assert!(row["reasoning_effort"].is_text("xhigh"));
+                    }
+                }
+                Ok(historical)
+            }
             None => execution::build_execution_plan("RUN-1", &task, None, host),
         };
         if let Some(error) = case["error"].as_str() {

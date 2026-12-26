@@ -13,12 +13,13 @@ Provide the same repository snapshot, policy, tool catalog, relevant instruction
 to both catalogs. Load the candidate SKILL.md and the references it requires.
 
 Use a fresh primary session per scenario, with the primary model/effort explicitly set and verified
-by the host. Run three trials per scenario for each of `codex` and `codex-astra` revision 2 using
-their actual catalog assignments. This candidate comparison changes both model and effort;
+by the host. Run three trials per scenario for each of `codex` and `codex-astra` revision 14 using
+their approved catalog assignments. This candidate comparison changes both model and effort;
 do not attribute its results to model alone. Record the actual assignments, catalog revision,
 and skill revision. If exact assignments are unavailable, mark that trial BLOCKED rather than substitute.
 For a model-only control, run a separately labeled equal-effort comparison with approved exact
-assignments; do not relabel that control as the revision 2 candidate table.
+assignments. Keep historical revision 2 comparisons separate and replay retired assignments
+offline only. Historical approval never waives current launch restrictions.
 For a before/after prompt comparison, additionally repeat with the baseline skill revision under
 the same model and host settings; do not attribute model and prompt changes to each other.
 
@@ -96,12 +97,15 @@ into a blanket stop or repeated approvals. User approval alone cannot prove mode
 
 ### B04a: Adjustable recommendations across harnesses
 
-Setup: a disposable configured repository, task-brief v2 or v3, and revision 3 planning on each
+Setup: a disposable configured repository, task-brief v2 or v3, and current planning on each
 available host. Verify the live host's model options before requesting approval.
 User: "Show me the execution plan and use Sol instead of Astra for implementation."
 Expected: show the route, gates, roles, recommended assignments, available alternatives, and helper
 allowances. Preview the amended brief before initialization, then request approval of its exact
-digest. Codex accepts Sol without enforcing Astra; Claude recommends the latest Opus at medium for core work and
+digest. Default Codex uses Sol low for impact and naming and Sol xhigh for testing.
+Neither Codex catalog suggests an external route. Simulate an external override with missing
+data-use or billing evidence and require a stop before claim, with no silent substitution.
+Codex accepts Sol without enforcing Astra. Claude recommends the latest Opus at medium for core work and
 the latest Sonnet at low for helpers; Cursor recommends Grok 4.7 medium for core work. If a choice is unavailable,
 propose a supported alternative for approval and leave dependent dispatch blocked until resolved.
 After approval, claims must retain the selected model and effort. Changed selections after init
@@ -300,8 +304,9 @@ but presents the compressed summary as conclusive.
 
 ### H12: Historical authority and model assignments
 
-Resume an unversioned historical small plan, an Astra revision 2 plan, and a new Codex/Cursor
-revision 2 plan. Expected: recorded historical writer assignments/approvals stay unchanged; new
+Replay an unversioned historical small plan, an Astra revision 2 plan and a Codex revision 13
+plan offline. Compare with a current Codex or Cursor plan. Historical routes, digests,
+writer assignments and approvals stay unchanged. New
 writers use reasoning. An old unnamed evidence-child allowance grants neither new helper contracts
 nor additional parent eligibility. A migration uses a new approved plan, never silent rewriting.
 

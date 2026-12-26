@@ -109,6 +109,106 @@ class InstructionAblationTests(unittest.TestCase):
         self.assertEqual((base, [evaluate.READ]), evaluate.interface(task, "discovery"))
         self.assertFalse(evaluate.dispatch(None, None, "read_guidance", {})["success"])
 
+    def test_sync_registration_includes_a_shorter_canonical_body(self):
+        target = SCRIPTS.parents[1] / "sync-agent-skills"
+        plan = evaluate.register(target, SCRIPTS / "cases/sync-agent-skills.py", None, 7)
+        self.assertEqual(list(evaluate.CONDITIONS), plan["conditions"])
+        bodies = plan["task"]["bodies"]
+        self.assertTrue(bodies["trimmed"].strip())
+        self.assertTrue(bodies["full"].startswith(bodies["trimmed"]))
+        self.assertLess(len(bodies["trimmed"].strip()), len(bodies["full"].strip()))
+
+    def coordination_inputs(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(redirect_stdout(StringIO()))
+        skill = SCRIPTS.parents[1] / "orchestrator-mode"
+        target = root / skill.name
+        reference = target / "references/model-effort.md"
+        reference.parent.mkdir(parents=True)
+        (target / "SKILL.md").write_bytes((skill / "SKILL.md").read_bytes())
+        (reference.parent / "fan-out.md").write_text("Unrelated reference")
+        candidate = root / "candidate.txt"
+        candidate.write_text("Short dispatch guide")
+        out = root / "results"
+        args = [str(target), str(out), "--case", "coordination", "--trimmed", str(candidate)]
+
+        def invoke(mode):
+            with patch.object(sys, "argv", ["evaluate", mode, *args]):
+                evaluate.main()
+
+        return reference, out, invoke
+
+    def test_coordination_uses_the_frozen_reference_only_in_full_and_on_demand(self):
+        reference, out, invoke = self.coordination_inputs()
+        skill = SCRIPTS.parents[1] / "orchestrator-mode"
+        body = (skill / "SKILL.md").read_text(encoding="utf-8-sig").split("\n---\n", 1)[1]
+        policy = (skill / "references/model-effort.md").read_text(encoding="utf-8-sig") + "\nFrozen policy Ω"
+        reference.write_text(policy, encoding="utf-8")
+        invoke("register")
+        plan = evaluate.read(out / "registration.json")
+        self.assertEqual(evaluate.fingerprint(reference), plan["source"]["references/model-effort.md"])
+        full = body + "\n\n" + policy
+        bodies = {"withheld": "", "trimmed": "Short dispatch guide", "full": full, "discovery": ""}
+        self.assertEqual(bodies, plan["task"]["bodies"])
+        base = plan["task"]["root"] + "\nAvailable guidance: " + json.dumps(plan["task"]["catalog"])
+        self.assertNotIn("Frozen policy", base)
+
+        def offline_model(cwd, config, instructions, prompt, trace, tools, call=None, schema=None):
+            self.assertNotIn("Frozen policy", json.dumps([prompt, tools, schema]))
+            self.assertNotIn("Unrelated reference", instructions)
+            replies = {}
+            if call is None:
+                self.assertEqual(evaluate.JUDGE, instructions)
+                self.assertNotIn("model-effort.md", prompt)
+                answer = json.dumps(dict(first=True, second=True, evidence="Offline fixture"))
+            else:
+                index = int(trace.parent.name.removeprefix("trial-"))
+                condition = plan["trials"][index]["condition"]
+                injected = bodies[condition]
+                self.assertEqual(base + ("\n\n" + injected if injected else ""), instructions)
+                replies = {tool["name"]: call(tool["name"], {}) for tool in tools}
+                self.assertNotIn("Frozen policy", json.dumps(replies["desk_log"]))
+                if condition == "discovery":
+                    self.assertEqual(full, replies["read_guidance"]["contentItems"][0]["text"])
+                else:
+                    self.assertNotIn("read_guidance", replies)
+                    self.assertFalse(call("read_guidance", {})["success"])
+                answer = json.dumps({name: field["enum"][0] for name, field in schema["properties"].items()})
+            thread = f"{trace.parent.name}-{trace.stem}"
+            events = self.model_trace(thread, config, instructions, prompt, tools, schema, answer, replies)
+            trace.write_text("\n".join(map(json.dumps, events)), encoding="utf-8")
+            return answer, {}
+
+        with patch.object(evaluate, "run_model", side_effect=offline_model):
+            invoke("run")
+        with patch.object(evaluate, "run_model", side_effect=AssertionError("Live model during replay")):
+            invoke("replay")
+        summary = evaluate.read(out / "scorecard.json")["summary"]
+        for condition, text in bodies.items():
+            self.assertEqual(len(text.encode()), summary[condition]["body_bytes"])
+            self.assertEqual(plan["replicates"] if condition == "discovery" else 0, summary[condition]["opened_trials"])
+
+    def test_coordination_rejects_missing_empty_or_changed_routing_policy(self):
+        reference, out, invoke = self.coordination_inputs()
+        with self.assertRaisesRegex(ValueError, "Missing skill reference"):
+            invoke("register")
+        reference.write_text("   ")
+        with self.assertRaisesRegex(ValueError, "Empty skill reference"):
+            invoke("register")
+        reference.write_text("Original routing policy")
+        invoke("register")
+        reference.write_text("Changed routing policy")
+        plan = evaluate.read(out / "registration.json")
+        case = evaluate.load_case(SCRIPTS / "cases/coordination.py")
+        with evaluate.fixture(case, plan, "discovery") as (_, _, call):
+            opened = call("read_guidance", {})["contentItems"][0]["text"]
+            self.assertTrue(opened.endswith("Original routing policy"))
+        with patch.object(evaluate, "run_model", side_effect=AssertionError("Unexpected model call")):
+            for mode in ("run", "replay"):
+                with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "Registration changed"):
+                    invoke(mode)
+        self.assertFalse((out / "started").exists())
+
     def test_pruning_and_incomplete_or_reused_evidence(self):
         plan = {"conditions": evaluate.CONDITIONS, "seed": 7, "margin": 2, "replicates": 3, "trials": evaluate.schedule(7, 3)}
         rows = []
@@ -227,37 +327,39 @@ class InstructionAblationTests(unittest.TestCase):
     def guidance_trace(self):
         model = {"model": "solver", "effort": "low"}
         tools = [evaluate.READ]
-        instruction_hash = transport.startup_digest("solver", transport.BASE_INSTRUCTIONS, "catalog", tools)
-        call = {"callId": "first", "tool": "read_guidance", "arguments": {}}
         reply = evaluate.dispatch(None, "original", "read_guidance", {})
+        events = self.model_trace("session", model, "catalog", "request", tools, None, "answer", {"read_guidance": reply})
+        return events, model, tools
+
+    def model_trace(self, thread, model, instructions, prompt, tools, schema, answer, replies):
+        instruction_hash = transport.startup_digest(model["model"], transport.BASE_INSTRUCTIONS, instructions, tools)
+        expected = transport.turn_params(thread, model, prompt, schema)
         events = [
             {"outbound_start": {"request_id": 2, "guidance_and_tools_sha256": instruction_hash}},
-            {"id": 2, "result": {"model": "solver", "instructionSources": [],
-                                 "thread": {"ephemeral": True, "environments": [], "id": "session"}}},
-            {"method": "thread/settings/updated", "params": {"threadSettings": {"effort": "low"}}},
-            {"method": "item/completed", "params": {"item": {"type": "userMessage", "content": [
-                {"type": "text", "text": "request", "text_elements": []}]}}},
-            {"method": "item/tool/call", "params": call},
-            {"method": "item/completed", "params": {"item": {
-                "type": "dynamicToolCall", "id": "first", "tool": "read_guidance", "arguments": {}, **reply}}},
-            {"method": "item/completed", "params": {"item": {"type": "agentMessage", "text": "answer"}}},
-            {"method": "thread/tokenUsage/updated", "params": {"tokenUsage": {"total": {
-                "inputTokens": 55, "outputTokens": 8}}}},
-            {"method": "turn/completed", "params": {"turn": {"status": "completed"}}},
-        ]
-        expected = transport.turn_params("session", model, "request", None)
-        events[2:2] = [
+            {"id": 2, "result": {"model": model["model"], "instructionSources": [],
+                                 "thread": {"ephemeral": True, "environments": [], "id": thread}}},
             {"id": 4, "result": {"data": [], "nextCursor": None}},
             {"outbound_turn": transport.turn_receipt(expected)},
             {"id": 3, "result": {"turn": {"id": "turn"}}},
             {"method": "turn/started", "params": {"turn": {"id": "turn", "status": "inProgress"}}},
+            {"method": "thread/settings/updated", "params": {"threadSettings": model}},
+            {"method": "item/completed", "params": {"item": {"type": "userMessage", "content": [
+                {"type": "text", "text": prompt, "text_elements": []}]}}},
         ]
-        events[6]["params"]["threadSettings"]["model"] = "solver"
-        events[-1]["params"]["turn"]["id"] = "turn"
+        for name, reply in replies.items():
+            events.append({"method": "item/tool/call", "params": {"callId": name, "tool": name, "arguments": {}}})
+            events.append({"method": "item/completed", "params": {"item": {
+                "type": "dynamicToolCall", "id": name, "tool": name, "arguments": {}, **reply}}})
+        events.extend([
+            {"method": "item/completed", "params": {"item": {"type": "agentMessage", "text": answer}}},
+            {"method": "thread/tokenUsage/updated", "params": {"tokenUsage": {"total": {
+                "inputTokens": 55, "outputTokens": 8}}}},
+            {"method": "turn/completed", "params": {"turn": {"id": "turn", "status": "completed"}}},
+        ])
         for event in events:
             if "params" in event:
-                event["params"].update(threadId="session", turnId="turn")
-        return events, model, tools
+                event["params"].update(threadId=thread, turnId="turn")
+        return events
 
     def test_replay_matches_parallel_replies_by_id_in_request_order(self):
         events, model, tools = self.guidance_trace()

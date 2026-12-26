@@ -348,17 +348,19 @@ fn approved_helper_uses_only_the_plan_snapshot_and_unbound_history_stays_offline
             plan,
         )
     };
-    let mut plan = Value::object([
-        ("catalog_revision", 13_i64.into()),
-        (
-            "model_options",
-            Value::object([("gpt-8.14-sol", Value::list(["low".into()]))]),
-        ),
-    ]);
-    assert!(check(Some(&plan), false).is_ok());
     assert!(check(None, true).is_ok());
-    plan.set("model_options", Value::Object(vec![]));
-    assert!(check(Some(&plan), true).is_err());
-    plan.set("model_options", Value::Null);
-    assert!(check(Some(&plan), false).is_err());
+    for revision in [13_i64, 14] {
+        let mut plan = Value::object([
+            ("catalog_revision", revision.into()),
+            (
+                "model_options",
+                Value::object([("gpt-8.14-sol", Value::list(["low".into()]))]),
+            ),
+        ]);
+        assert!(check(Some(&plan), false).is_ok());
+        plan.set("model_options", Value::Object(vec![]));
+        assert!(check(Some(&plan), true).is_err());
+        plan.set("model_options", Value::Null);
+        assert!(check(Some(&plan), false).is_err());
+    }
 }

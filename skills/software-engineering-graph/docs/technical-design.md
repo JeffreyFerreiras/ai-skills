@@ -84,11 +84,11 @@ presents the execution sequence, roles, options, and capability gaps. The human 
 before initialization; afterward even a pending brief is immutable. New choices require a new run
 and approval. The command does not bypass missing policy or create a model API executor.
 
-Revision 13 of both Codex catalogs resolves Sol and Astra by numeric version and supported effort.
+Since revision 13 both Codex catalogs resolve Sol and Astra by numeric version and supported effort.
 Plans bind the resulting model options and replay them without consulting a newer catalog.
-The default Codex catalog retains the revision 11 division of work.
-It assigns Muse Spark 1.3 xhigh to impact mapping, naming review, and independent testing.
-Design, implementation,
+Revision 14 removes the external economy suggestion from both catalogs. The default Codex
+catalog uses Sol low for impact mapping, legacy research entries and naming review.
+Independent testing, design, implementation,
 simplification, other reviews, specialists, and the Supervisor recommendation use the latest compatible Sol
 xhigh. Publication, direct helpers, and economy fanout retain Sol low. Approved Muse assignments
 carry `dispatch_runtime: opencode-cli`; native role pins cannot substitute for that route.
@@ -102,15 +102,15 @@ options, exact sources, native role configuration, and runtime verification limi
 Missing revisions and explicit Claude revision 1 / Codex-Astra-Cursor revision 2 retain exact old
 defaults, bytes, digests and approvals. Codex revisions 3 through 7 and Cursor revision 3 retain their prior recommendations
 and options. The engine accepts each known revision explicitly; unknown or malformed revisions fail
-closed. New Codex and Astra revision 13, Claude revision 5, and Cursor revision 5 plans require a supporting engine. Catalog
+closed. New Codex and Astra revision 14, Claude revision 5, and Cursor revision 5 plans require a supporting engine. Catalog
 changes must not silently alter reconstruction of prior plans.
 Historical core envelopes are reconstructed for audit, not execution authority. The engine has no
 model executor; the Supervisor refuses another GPT-5.6 launch and obtains a separately approved
 current supported plan. Historical helper reads/settlement and persisted review-request validation
 remain available, while new helper allowances/reservations and fanout requests reject retirement.
-For Muse assignments, the Supervisor verifies OpenCode availability and launches a separate CLI
-session with the approved model and variant. Its bounded prompt and post-run checks follow the
-[OpenCode dispatch contract](../references/opencode-dispatch.md). The plan's runtime metadata
+For any Muse assignment, the Supervisor must pass the current safety, availability,
+authorization and billing checks in the [OpenCode dispatch contract](../references/opencode-dispatch.md)
+before claiming or launching a separate session. The plan's runtime metadata
 prevents confusing the CLI assignment with a native Codex spawn. The Codex JSONL usage reducer
 does not account for OpenCode sessions.
 Standard is the speed preference; native spawn has no selector and speed stays unverified/unavailable.

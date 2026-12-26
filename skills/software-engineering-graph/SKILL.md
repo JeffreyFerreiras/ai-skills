@@ -5,12 +5,13 @@ description: Orchestrate software delivery with approved role/model plans, bound
 
 # Software Engineering Graph
 
-Inspection or maintenance alone does not start a graph run. For a run, build both
-commands with `python <skill>/scripts/native.py`. Use `scripts/graphctl.py` for
-the ledger and `scripts/helper-register.py` for helper accounting.
+Inspection or maintenance alone does not start a graph run. For a run, follow
+[Rust setup](references/rust-setup.md). Run `python <skill>/scripts/native.py` once
+and invoke the printed absolute paths for `graphctl` and `helper-register` directly.
+Rebuild on resume or changed or uncertain inputs. Stop on failure.
 
 The Supervisor alone operates the local Rust ledger and dispatches graph nodes.
-Read [rust-setup](references/rust-setup.md) before setup. Use [ledger-operations](references/ledger-operations.md)
+Use [ledger-operations](references/ledger-operations.md)
 for the current operation, [workflow-operations](references/workflow-operations.md) for gate procedures,
 and [model-catalogs](references/model-catalogs.md) for verified host assignments. The ledger records
 decisions and evidence. The host enforces assignments and actually runs agents.
@@ -48,8 +49,11 @@ assignments including conditional ones, and the bounded helper allowance.
 Resolve each family to the newest supported version for the chosen effort.
 Honor exact pins. New Claude plans instead assign the family names `opus` and
 `sonnet`; report a pin to an exact Claude version or Fable as unsupported. Never launch retired GPT-5.6 variants or silently substitute.
-Follow [economy-helpers](references/economy-helpers.md) and [opencode-dispatch](references/opencode-dispatch.md) before
-their respective paths. Report unverified Supervisor settings as advisory.
+Follow [economy-helpers](references/economy-helpers.md) for helpers. Before approving or
+dispatching any external route, including a historical assignment, apply the
+[OpenCode checks](references/opencode-dispatch.md) for live model and effort, data use,
+training, retention, region, authorization and included usage without overages.
+Report unverified Supervisor settings as advisory.
 
 Refresh the preview after changes. Initialize only the final brief, then approve
 its exact digest with human authorization. Initialization freezes the brief

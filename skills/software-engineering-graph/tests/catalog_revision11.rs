@@ -13,7 +13,7 @@ fn selection(model: &str, effort: &str) -> Value {
 }
 
 #[test]
-fn default_muse_nodes_allow_explicit_native_overrides() {
+fn formerly_external_nodes_allow_explicit_native_overrides() {
     let fixture = TaskFixture::new();
     let mut task = fixture.default_v2();
     let default =
