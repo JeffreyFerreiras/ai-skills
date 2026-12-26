@@ -1,6 +1,6 @@
 ---
 name: root-cause-analysis
-description: Investigate why a software failure, regression, or unexpected behavior occurs. Use for root-cause analysis and evidence-backed diagnosis of a reported issue.
+description: Diagnose a reported software failure, regression or unexpected behavior using reproduction or incident evidence. Use when the user wants to know what caused a symptom. Skip routine code walkthroughs and questions about why a design was chosen.
 ---
 
 # Root Cause Analysis

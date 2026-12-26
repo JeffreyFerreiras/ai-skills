@@ -3,8 +3,9 @@
 Canonical source: [ai-skills/skills/software-engineering-graph](https://github.com/JeffreyFerreiras/ai-skills/tree/master/skills/software-engineering-graph).
 Maintain the skill here. The former standalone repository provides a public redirect and preserved history.
 Run contributor validation from this source skill directory in the ai-skills repository.
-Run operational ledger commands from a verified skill copy with `--repo` pointing to the target
-repository. The default runtime home is `<profile>.local/software-engineering-graph/`, a sibling of
+Follow [Rust setup](references/rust-setup.md) to build once and use both printed executable
+paths directly. Point `--repo` at the target repository.
+The default runtime home is `<profile>.local/software-engineering-graph/`, a sibling of
 the profile directory: `~/.agents.local/software-engineering-graph/` for an `.agents` installation,
 or `~/.claude.local/software-engineering-graph/` for `.claude`. A source checkout uses a sibling
 `ai-skills.local/software-engineering-graph/` directory. `SOFTWARE_ENGINEERING_GRAPH_HOME` overrides
@@ -65,8 +66,7 @@ the roles the work needs:
   Each skill-based reviewer reports the checks and conclusions from its assigned skill. The naming
   reviewer reports concrete naming checks and does not activate either broad review workflow.
   The Supervisor cannot accept delivery without all four independent reviews.
-  The naming-only reviewer defaults to Muse Spark 1.3 `xhigh` on Codex revisions 11 through 13,
-  the latest available Sol `low` on `codex-astra`,
+  The naming-only reviewer defaults to the latest compatible Sol `low` on both Codex catalogs,
   the latest Sonnet `low` on Claude, or Gemini 3.8 Flash `low` on Cursor. Model overrides remain available.
   The bug hunter retains the review model recommendation, uses its assigned skill in place, and cannot
   spawn nested reviewers. Verify the required skill source before dispatch; missing content makes
@@ -146,26 +146,27 @@ creates a pull request, or removes a worktree. The Senior Engineer remains the s
 writer and never publishes.
 
 The Supervisor presents an adjustable execution plan before starting branches.
-Codex catalog revision 13 recommends the assignments below.
+Codex catalog revision 14 recommends the assignments below.
 
 | Assignments | Model | Effort |
 | --- | --- | --- |
-| Impact mapping, naming review, independent testing | Muse Spark 1.3 | `xhigh` |
-| Design, implementation, simplification, other reviews and specialists | Latest available Sol | `xhigh` |
+| Impact mapping and naming review | Latest compatible Sol | `low` |
+| Independent testing, design, implementation, simplification, other reviews and specialists | Latest compatible Sol | `xhigh` |
 
 The latest available Sol at `low` is the economy fanout and publication recommendation for Codex.
 Omitting `--host` selects `codex`. The Supervisor recommendation is Sol `xhigh`;
 consolidation stays in the primary thread. The explicit `codex-astra` catalog recommends
 the newest compatible Astra for core work and reviews. Claude revision 5
 recommends the latest Sonnet and Opus by family name. Cursor revision 5 is unchanged.
-An approved Muse assignment uses [OpenCode CLI dispatch](references/opencode-dispatch.md);
-it is not a native Codex agent. Native profiles omit model pins. Pass the resolved ID at dispatch and preserve approved Muse routes.
+Native profiles omit model pins. Pass the resolved ID at dispatch. Historical and explicitly
+selected external assignments retain their exact route and require the
+[OpenCode checks](references/opencode-dispatch.md) before any launch.
 
 Both Codex catalogs offer native `gpt-6.1-terra` at `low`, `medium`, `high`, `xhigh`,
 `max`, and `ultra` in revision 10. These are observed native host settings; catalog acceptance
 does not establish account availability, API support, live worker success, quality, or savings.
 Terra dispatch uses the exact model ID and has no conditional reviewer fanout weight.
-Revision 10 and earlier plans retain their recorded options, bytes, digests, and dispatch routes.
+Earlier plans retain their recorded options, bytes, digests, and dispatch routes.
 Bind direct helper selections in the separate allowance before approval. Both Codex
 catalogs also permit Sol and GPT-6 Luna selections. Other supported
 alternatives appear in the preview's `model_options`. Verify actual host/account support before approval and dispatch.
@@ -275,14 +276,14 @@ Before scoping starts, obtain a sanitized checkpoint for the primary session. Th
 command requires neither `--repo`, repository policy, nor an initialized ledger:
 
 ```text
-python scripts/graphctl.py usage checkpoint --session-log <explicit-session-file>
+graphctl usage checkpoint --session-log <explicit-session-file>
 ```
 
 Keep the returned `source_id`, `offset`, and `prefix_sha256`. After initialization, bind that
 checkpoint to the primary scoping interval:
 
 ```text
-python scripts/graphctl.py --repo <repo> record usage --run-id <run> --action bind --session-log <file> --phase scoping --generation 0 --start-offset <offset> --source-id <digest> --prefix-sha256 <digest> --op-id <id>
+graphctl --repo <repo> record usage --run-id <run> --action bind --session-log <file> --phase scoping --generation 0 --start-offset <offset> --source-id <digest> --prefix-sha256 <digest> --op-id <id>
 ```
 
 The three historical checkpoint options are all-or-none. The engine verifies the exact source
@@ -301,9 +302,9 @@ child rollups. Do not associate overlapping work with multiple runs: the engine 
 a run and does not inspect other runs.
 
 ```text
-python scripts/graphctl.py --repo <repo> record usage --run-id <run> --action collect --binding-id <binding> --session-log <file> --op-id <id>
-python scripts/graphctl.py --repo <repo> record usage --run-id <run> --action close --binding-id <binding> --session-log <file> --op-id <id>
-python scripts/graphctl.py --repo <repo> status --run-id <run> --json
+graphctl --repo <repo> record usage --run-id <run> --action collect --binding-id <binding> --session-log <file> --op-id <id>
+graphctl --repo <repo> record usage --run-id <run> --action close --binding-id <binding> --session-log <file> --op-id <id>
+graphctl --repo <repo> status --run-id <run> --json
 ```
 
 Close the current primary phase, then bind the next phase using the returned checkpoint. The five
@@ -375,9 +376,9 @@ or aborted runs, solely to settle late accounting metadata.
 - [Rust sources](src/) implement planning, validation and local state.
   [Host catalogs](src/domain/hosts.rs) resolve model options and
   [helper reservations](src/application/helper_repository.rs) use a separate register.
-- [`scripts/graphctl.py`](scripts/graphctl.py) is the command-line adapter used by the Supervisor.
-- [`scripts/helper-register.py`](scripts/helper-register.py) initializes, preflights, reserves, settles,
-  and reads the optional task/plan v3 helper register.
+- [`scripts/native.py`](scripts/native.py) builds the ledger and helper commands together.
+  [graphctl.py](scripts/graphctl.py) and [helper-register.py](scripts/helper-register.py)
+  are single-command wrappers.
 - [`references/`](references/) contains schemas and workflow contracts.
 - [`docs/technical-design.md`](docs/technical-design.md) explains the internal architecture and
   compatibility guarantees.

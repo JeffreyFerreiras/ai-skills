@@ -9,7 +9,7 @@ pub const MUSE_MODEL: &str = "opencode-go/muse-spark-1.3-contributor";
 pub const RETIRED_MODEL_PREFIX: &str = "gpt-5.6-";
 pub const EFFORTS: &[&str] = &["low", "medium", "high", "xhigh", "max"];
 pub const MUSE_EFFORTS: &[&str] = &["minimal", "low", "medium", "high", "xhigh"];
-pub const MUSE_DEFAULT_NODES: &[&str] = &[
+pub const HISTORICAL_MUSE_NODES: &[&str] = &[
     "impact_mapper",
     "design_research_architecture",
     "design_research_validation",
@@ -35,7 +35,7 @@ pub struct Row {
 pub fn current_revision(host: &str) -> DomainResult<i64> {
     match host {
         "claude" => Ok(5),
-        "codex" | "codex-astra" => Ok(13),
+        "codex" | "codex-astra" => Ok(14),
         "cursor" => Ok(5),
         _ => Err("HOST_UNSUPPORTED".into()),
     }
@@ -43,8 +43,8 @@ pub fn current_revision(host: &str) -> DomainResult<i64> {
 pub fn supported_revisions(host: &str) -> &'static [i64] {
     match host {
         "claude" => &[1, 3, 4, 5],
-        "codex" => &[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-        "codex-astra" => &[2, 3, 4, 5, 6, 7, 8, 9, 10, 13],
+        "codex" => &[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+        "codex-astra" => &[2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14],
         "cursor" => &[2, 3, 4, 5],
         _ => &[],
     }
@@ -161,6 +161,9 @@ pub fn supervisor_recommendation(host: &str) -> DomainResult<Row> {
 pub fn publication_assignment(host: &str) -> DomainResult<Row> {
     resolve_row(host, "economy", "max")
 }
+pub fn uses_family_options(host: &str, revision: i64) -> bool {
+    matches!(host, "codex" | "codex-astra") && matches!(revision, 13 | 14)
+}
 pub fn model_options(host: &str, revision: Option<i64>) -> DomainResult<Options> {
     options_for(host, revision, None)
 }
@@ -169,12 +172,11 @@ pub fn options_for(
     revision: Option<i64>,
     snapshot: Option<&Value>,
 ) -> DomainResult<Options> {
-    if revision.unwrap_or(current_revision(host)?) == 13 && matches!(host, "codex" | "codex-astra")
-    {
+    let revision = revision.unwrap_or(current_revision(host)?);
+    if uses_family_options(host, revision) {
         return model_families::options(host, snapshot);
     }
     catalog_for(host)?;
-    let revision = revision.unwrap_or(current_revision(host)?);
     let mut result = BTreeMap::new();
     match host {
         "codex" | "codex-astra" => {
@@ -293,7 +295,7 @@ pub fn dispatch_with(
     }
     let revision = revision.unwrap_or(current);
     let family_only = host == "claude" && revision == 5;
-    if family_only || (revision == 13 && model_families::native(model)) {
+    if family_only || (uses_family_options(host, revision) && model_families::native(model)) {
         return Err("MODEL_ASSIGNMENT_INVALID".into());
     }
     dispatch_model(host, model, effort)
@@ -313,7 +315,7 @@ pub fn recommend_with(
 ) -> DomainResult<(String, String)> {
     let revision = revision.unwrap_or(current_revision(host)?);
     catalog_for(host)?;
-    if revision == 13 && matches!(host, "codex" | "codex-astra") {
+    if uses_family_options(host, revision) {
         let (family, effort) = match (host, workload) {
             (_, "helper") => ("sol", "low"),
             ("codex", _) => ("sol", "xhigh"),

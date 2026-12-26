@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import errno
 import importlib.util
 import io
 import json
@@ -10,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -29,6 +30,51 @@ def load_sync_helper(name: str):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def setUpModule():
+    helpers = {"signed_skills": load_sync_helper("signed_skills")}
+    if os.name == "nt":
+        helpers["windows_streams"] = load_sync_helper("windows_streams")
+    unittest.enterModuleContext(patch.dict(sys.modules, helpers))
+    unittest.enterModuleContext(fixture_rollback_trash())
+    unittest.enterModuleContext(patch.object(sync_agent_skills, "recycle_backup",
+                                             side_effect=AssertionError("unexpected recycling")))
+
+
+@contextmanager
+def fixture_rollback_trash():
+    with tempfile.TemporaryDirectory() as directory:
+        def recycle(path):
+            if not path.name.startswith(".sync-rollback-") or not path.resolve().is_relative_to(Path(directory).parent.resolve()):
+                raise AssertionError(f"Unexpected rollback recycle request: {path}")
+            return path.rename(Path(directory) / path.name)
+
+        with patch.object(sync_agent_skills, "recycle_directory", recycle):
+            yield
+
+
+def fixture_cli_command(*args):
+    return [sys.executable, "-B", str(Path(__file__).resolve()), "--fixture-cli", *args]
+
+
+def fixture_recycle(root: Path):
+    def recycle(path: Path):
+        if not path.resolve().is_relative_to(root.resolve()):
+            raise AssertionError(f"Backup outside fixture: {path}")
+        path.rename(root / "recycled")
+
+    return patch.object(sync_agent_skills, "recycle_backup", side_effect=recycle)
+
+
+def fixture_environment(**variables: str):
+    return patch.object(os, "environ", {**os.environ, **variables})
+
+
+def fixture_git(directory: Path, *args: str) -> None:
+    result = subprocess.run(["git", *args], cwd=directory, env=os.environ.copy(), capture_output=True, text=True)
+    if result.returncode:
+        raise AssertionError(f"git {args} in {directory} exited {result.returncode}\n{result.stdout}{result.stderr}")
 
 
 @unittest.skipUnless(shutil.which("ssh-keygen"), "OpenSSH is required for signed skill tests")
@@ -54,6 +100,8 @@ class SignedSkillTests(unittest.TestCase):
         self.sign_source()
 
     def run_command(self, *args, expected=0):
+        if args[:2] == (sys.executable, str(MODULE_PATH)):
+            args = fixture_cli_command(*args[2:])
         result = subprocess.run(args, cwd=self.root, capture_output=True, text=True)
         self.assertEqual(expected, result.returncode, result.stdout + result.stderr)
         return result
@@ -81,6 +129,14 @@ class SignedSkillTests(unittest.TestCase):
         self.commit_source()
         self.sign_source()
 
+    def rotate_signed_backup(self):
+        argv = ["sync-agent-skills", "sync-from-master", "--master", str(self.master),
+                "--target-root", str(self.target.parent), "--all", "--force", "--apply",
+                "--allowed-signers", str(self.signers)]
+        with fixture_recycle(self.root), patch.object(sys, "argv", argv), redirect_stdout(io.StringIO()):
+            self.assertEqual(0, sync_agent_skills.main())
+        self.assertTrue((self.root / "recycled/previous").is_dir())
+
     def test_prunes_only_unchanged_previously_signed_files(self):
         # Legacy content is retained on the first signed sync.
         self.target.mkdir(parents=True)
@@ -97,11 +153,14 @@ class SignedSkillTests(unittest.TestCase):
         self.assertIn("prune signed file removed from source: obsolete.mp4", preview["actions"])
         self.assertIn("kept changed or read-only file removed from source: edited.mp4", preview["actions"])
         self.assertTrue((self.target / "obsolete.mp4").is_file())
-        self.sync(*options, "--apply")
+        self.rotate_signed_backup()
         self.assertFalse((self.target / "obsolete.mp4").exists())
         self.assertEqual(b"local video", (self.target / "local.mp4").read_bytes())
         self.assertEqual(b"local edit", (self.target / "edited.mp4").read_bytes())
-        self.assertTrue(list(self.target.parent.glob(".sync-agent-skills-backups/demo.*/obsolete.mp4")))
+        backup = sync_agent_skills.backup_path(self.target)
+        self.assertTrue((backup / "previous/obsolete.mp4").is_file())
+        self.assertTrue((backup / "previous/.skill-signature.json").is_file())
+        self.assertFalse(backup.is_relative_to(self.target.parent))
         self.assertFalse(json.loads(self.sync(*options).stdout)[0]["changed"])
 
     def test_rejects_tampered_or_stale_source_and_unsigned_downgrade(self):
@@ -140,7 +199,7 @@ class SignedSkillTests(unittest.TestCase):
         self.sync(*options)
         self.assertEqual("local data", local_pointer.read_text(encoding="utf-8"))
         (self.target / "tags").write_bytes(b"edited")
-        self.sync(*options)
+        self.rotate_signed_backup()
         self.assertEqual(b"tracked tags", (self.target / "tags").read_bytes())
 
     def test_prune_allows_tracked_directory_to_become_a_file(self):
@@ -295,11 +354,641 @@ class SignedSkillTests(unittest.TestCase):
         self.assertIn("Git archive omitted tracked skill file", result.stderr)
         self.assertTrue((self.target / "obsolete.mp4").is_file())
 
+    def test_signed_install_and_export_keep_managed_obj_files(self):
+        write_dotnet_project(self.source / "tools")
+        tracked = "tools/obj/Debug/net8.0/Tool.AssemblyInfo.cs"
+        self.run_command("git", "-C", str(self.master), "add", "-f", "skills/demo/tools/obj")
+        self.commit_source()
+        self.sign_source()
+        options = ("--allowed-signers", str(self.signers), "--apply", "--no-backup")
+        self.sync(*options)
+        (self.target / tracked).write_bytes(b"edit")
+        self.sync(*options)
+        self.assertEqual(b"generated", (self.target / tracked).read_bytes())
+        noise = "tools/obj/Debug/net8.0/Tool.assets.cache"
+        (self.target / noise).write_bytes(b"local build")
+        exported = self.root / "export/demo"
+        sync_agent_skills.copy_source(self.target, exported.parent, None, True, True, strip_install_receipt=True)
+        self.assertEqual(b"generated", (exported / tracked).read_bytes())
+        self.assertFalse((exported / noise).exists())
+        self.assertFalse((exported / ".skill-signature.json").exists())
+
 
 def write_build_cache(directory: Path, output: str = "output") -> None:
     directory.mkdir(parents=True)
     (directory / "CACHEDIR.TAG").write_bytes(sync_agent_skills.CACHE_DIRECTORY_SIGNATURE + b"\n")
     (directory / "output.bin").write_text(output, encoding="utf-8")
+
+
+def write_dotnet_project(project: Path) -> Path:
+    obj = project / "obj"
+    framework = obj / "Debug/net8.0"
+    (framework / "refint").mkdir(parents=True)
+    (project / "Tool.csproj").write_text('<Project Sdk="Microsoft.NET.Sdk"/>', encoding="utf-8")
+    (obj / "project.assets.json").write_text('{"version": 3}', encoding="utf-8")
+    (obj / "Tool.csproj.nuget.g.props").write_text("<Project/>", encoding="utf-8")
+    (obj / "project.nuget.cache").write_text("{}", encoding="utf-8")
+    (framework / "Tool.AssemblyInfo.cs").write_text("generated", encoding="utf-8")
+    (framework / "refint/Tool.dll").write_bytes(b"assembly")
+    return obj
+
+
+class BackupTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.source = self.root / "source/demo"
+        self.target = self.root / "profile/demo"
+        for folder, text in ((self.target, "original"), (self.source, "first")):
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").write_text(text, encoding="utf-8")
+        self.backup = sync_agent_skills.backup_path(self.target)
+
+    def replace(self, apply=True, root=None):
+        return sync_agent_skills.copy_source(self.source, self.target.parent, None, apply, True, root)
+
+    @unittest.skipUnless(os.name == "nt", "Windows installed recycler binding")
+    def test_self_update_uses_running_recycler_before_and_after_publication(self):
+        name = "sync-agent-skills"
+        source = self.root / "master/skills" / name
+        target = self.root / "installed/skills" / name
+        for skill in (source, target):
+            scripts = skill / "scripts"
+            scripts.mkdir(parents=True)
+            for filename in (MODULE_PATH.name, "signed_skills.py", "windows_streams.py"):
+                shutil.copy2(MODULE_PATH.with_name(filename), scripts / filename)
+
+        def version(skill, number):
+            (skill / "SKILL.md").write_text(str(number), encoding="utf-8")
+            (skill / "scripts/windows_recycle.py").write_text(
+                "from pathlib import Path\n"
+                "def recycle(path):\n"
+                "    root = Path.cwd()\n"
+                "    assert path.resolve().is_relative_to(root)\n"
+                "    with (root / 'events').open('a') as events:\n"
+                f"        events.write('{number}\\n')\n"
+                "    return path.rename(root / ('recycled-' + path.name))\n",
+                encoding="utf-8",
+            )
+
+        version(target, 1)
+        for number in (2, 3):
+            version(source, number)
+            result = subprocess.run(
+                [sys.executable, "-B", str(target / "scripts" / MODULE_PATH.name),
+                 "sync-from-master", "--master", str(source.parent.parent),
+                 "--target-root", str(target.parent), "--skill", name, "--force", "--apply"],
+                cwd=self.root, capture_output=True, text=True,
+            )
+            self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+            self.assertEqual(str(number), (target / "SKILL.md").read_text())
+        self.assertEqual(["1", "2", "2"], (self.root / "events").read_text().splitlines())
+        self.assertEqual("2", (sync_agent_skills.backup_path(target) / "previous/SKILL.md").read_text())
+
+    def test_rotation_follows_target_across_default_and_explicit_roots(self):
+        first, second = self.root / "first", self.root / "second"
+        slots = [sync_agent_skills.backup_path(self.target, root) for root in (None, first, second)]
+        registry = self.root / ".sync-agent-skills-locations"
+        self.replace()
+        self.assertFalse(registry.exists())
+        previous = self.backup
+        for number, root in enumerate((first, second, None, first, first), 1):
+            installed = (self.target / "SKILL.md").read_bytes()
+            (self.source / "SKILL.md").write_text(str(number), encoding="utf-8")
+            destination = sync_agent_skills.backup_path(self.target, root)
+            with self.subTest(number=number), fixture_recycle(self.root) as recycle:
+                preview = self.replace(False, root)
+                recycle.assert_not_called()
+                self.assertIn(f"recycle previous backup {previous}", preview["actions"])
+                if number == 1:
+                    self.assertFalse(registry.exists())
+                self.assertEqual(preview["actions"], self.replace(root=root)["actions"])
+                self.assertFalse(self.replace(root=root)["changed"])
+                recycle.assert_called_once_with(previous)
+            self.assertEqual([destination], [path for path in slots if path.exists()])
+            self.assertEqual(installed, (destination / "previous/SKILL.md").read_bytes())
+            (self.root / "recycled").rename(self.root / f"recycled-{number}")
+            previous = destination
+        self.assertEqual(2, len(list(registry.rglob("*.json"))))
+
+    def test_rejects_unverified_old_backup_and_damaged_location_record_during_root_change(self):
+        first = self.root / "first"
+        self.replace(root=first)
+        (self.source / "SKILL.md").write_bytes(b"second")
+        previous = sync_agent_skills.backup_path(self.target, first) / "previous/SKILL.md"
+        previous.write_bytes(b"local edit")
+        with self.assertRaisesRegex(ValueError, "modified backup"):
+            self.replace()
+        self.assertEqual(b"local edit", previous.read_bytes())
+        previous.write_bytes(b"original")
+        record, = (self.root / ".sync-agent-skills-locations").rglob("*.json")
+        record.write_bytes(b"{}")
+        with self.assertRaisesRegex(ValueError, "Invalid backup location"):
+            self.replace(root=self.root / "second")
+        self.assertEqual(b"first", (self.target / "SKILL.md").read_bytes())
+        self.assertEqual(b"original", previous.read_bytes())
+        self.assertFalse(self.backup.exists())
+        self.assertEqual(b"{}", record.read_bytes())
+
+    def test_location_records_reject_redirected_or_protected_destinations(self):
+        registry = self.root / ".sync-agent-skills-locations"
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            self.replace(root=registry / "explicit")
+        if os.name == "nt":
+            import _winapi
+
+            _winapi.CreateJunction(str(self.source), str(registry))
+        else:
+            registry.symlink_to(self.source, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "redirected"):
+            self.replace(root=self.root / "explicit")
+        self.assertEqual(["SKILL.md"], [path.name for path in self.source.iterdir()])
+        self.assertEqual(b"original", (self.target / "SKILL.md").read_bytes())
+
+    def test_location_record_alone_cannot_authorize_recycling(self):
+        root = self.root / "unrelated"
+        plan = sync_agent_skills.inspect_backup_locations(self.target, root, ())
+        entry, record = plan.registration
+        entry.parent.mkdir(parents=True)
+        entry.write_bytes(record)
+        plan.destination.mkdir(parents=True)
+        notes = plan.destination / "notes"
+        notes.write_bytes(b"unknown data")
+        with self.assertRaisesRegex(ValueError, "Unrecognized backup"):
+            self.replace()
+        self.assertEqual(b"unknown data", notes.read_bytes())
+        self.assertEqual(b"original", (self.target / "SKILL.md").read_bytes())
+        self.assertFalse(self.backup.exists())
+
+    @unittest.skipUnless(os.name == "nt", "Windows Shell progress callbacks")
+    def test_windows_sink_vetoes_permanent_deletion_and_requires_recycle_evidence(self):
+        windows = load_sync_helper("windows_recycle")
+        sink = windows.RecycleSink()
+        self.assertEqual(windows.E_ABORT, sink.before_delete(None, 0, None))
+        self.assertFalse(sink.approved)
+        flags = windows.TSF_DELETE_RECYCLE_IF_POSSIBLE
+        self.assertEqual(0, sink.before_delete(None, flags, None))
+        self.assertEqual(windows.E_ABORT, sink.after_delete(None, flags, None, 0, None))
+        self.assertIsInstance(sink.error, OSError)
+        self.assertIsNone(sink.recycled)
+
+    def test_signed_publication_restores_edit_made_at_backup_publication(self):
+        move = sync_agent_skills.rename_noreplace
+
+        def edit_displaced(source, destination):
+            move(source, destination)
+            if destination == self.backup:
+                previous, = self.target.parent.glob(".sync-rollback-*/previous/SKILL.md")
+                previous.write_bytes(b"concurrent edit")
+
+        baseline = sync_agent_skills.skill_tree_signature(self.target)
+        with patch.object(sync_agent_skills, "rename_noreplace", edit_displaced):
+            with self.assertRaisesRegex(ValueError, "changed during backup"):
+                sync_agent_skills.publish_signed_skill(self.source, self.target, baseline, self.backup)
+        self.assertEqual(b"concurrent edit", (self.target / "SKILL.md").read_bytes())
+        self.assertEqual(b"original", (self.backup / "previous/SKILL.md").read_bytes())
+        self.assertFalse(list(self.target.parent.glob(".sync-rollback-*")))
+
+    def test_published_backup_must_match_owner_and_original_before_installation_and_cleanup(self):
+        move = sync_agent_skills.rename_noreplace
+        for phase in ("backup", "install"):
+            for damage in ("contents", "owner", "resealed"):
+                target = self.root / f"{phase}-{damage}/demo"
+                shutil.copytree(self.target, target)
+                backup = sync_agent_skills.backup_path(target)
+                previous = backup / "previous"
+                marker = backup / "owner.json"
+
+                def damage_backup(source, destination):
+                    move(source, destination)
+                    if destination != (backup if phase == "backup" else target):
+                        return
+                    if damage == "owner":
+                        marker.write_bytes(b"unrelated owner")
+                    else:
+                        (previous / "SKILL.md").write_bytes(b"changed backup")
+                        if damage == "resealed":
+                            modified = sync_agent_skills.content_signature(previous)
+                            marker.write_bytes(sync_agent_skills.backup_record(target, backup, modified))
+
+                with self.subTest(phase=phase, damage=damage), patch.object(sync_agent_skills, "rename_noreplace", damage_backup):
+                    expected = ValueError if phase == "backup" else RuntimeError
+                    with self.assertRaisesRegex(expected, "modified backup") as failure:
+                        sync_agent_skills.copy_source(self.source, target.parent, None, True, True)
+                    self.assertIn(str(backup), str(failure.exception))
+                    if phase == "backup":
+                        self.assertEqual(b"original", (target / "SKILL.md").read_bytes())
+                        self.assertFalse(list(target.parent.glob(".sync-rollback-*")))
+                    else:
+                        rollback, = target.parent.glob(".sync-rollback-*/previous")
+                        self.assertIn(str(rollback), str(failure.exception))
+                        self.assertEqual(b"original", (rollback / "SKILL.md").read_bytes())
+                        self.assertEqual(b"first", (target / "SKILL.md").read_bytes())
+                    if damage == "owner":
+                        self.assertEqual(b"unrelated owner", marker.read_bytes())
+                    else:
+                        self.assertEqual(b"changed backup", (previous / "SKILL.md").read_bytes())
+
+    def test_publication_preserves_concurrent_edits_in_rollback_with_and_without_backup(self):
+        move = sync_agent_skills.rename_noreplace
+        for no_backup in (False, True):
+            target = self.root / f"installed-{no_backup}/demo"
+            shutil.copytree(self.target, target)
+
+            def edit_displaced(source, destination):
+                move(source, destination)
+                if destination == target:
+                    previous, = target.parent.glob(".sync-rollback-*/previous/SKILL.md")
+                    previous.write_bytes(b"concurrent edit")
+
+            with self.subTest(no_backup=no_backup), patch.object(sync_agent_skills, "rename_noreplace", edit_displaced):
+                with self.assertRaisesRegex(RuntimeError, "stopped rollback cleanup") as failure:
+                    sync_agent_skills.copy_source(self.source, target.parent, None, True, True, no_backup=no_backup)
+                previous, = target.parent.glob(".sync-rollback-*/previous")
+                self.assertIn(str(previous), str(failure.exception))
+                self.assertEqual(b"concurrent edit", (previous / "SKILL.md").read_bytes())
+                self.assertEqual(b"first", (target / "SKILL.md").read_bytes())
+                self.assertEqual(not no_backup, sync_agent_skills.backup_path(target).exists())
+
+    def test_cleanup_keeps_last_instant_edits_and_new_entries_recoverable(self):
+        recycle = sync_agent_skills.recycle_directory
+        for no_backup in (False, True):
+            for name in ("late-notes", "SKILL.md"):
+                target = self.root / f"cleanup-{no_backup}-{name}/demo"
+                shutil.copytree(self.target, target)
+                recovered = []
+
+                def edit_at_disposal(transaction):
+                    (transaction / "previous" / name).write_bytes(b"concurrent edit")
+                    recycled = recycle(transaction)
+                    recovered.append(recycled / "previous")
+                    return recycled
+
+                with (
+                    self.subTest(no_backup=no_backup, name=name),
+                    patch.object(sync_agent_skills, "recycle_directory", edit_at_disposal),
+                    self.assertRaisesRegex(RuntimeError, "stopped rollback cleanup") as failure,
+                ):
+                    sync_agent_skills.copy_source(self.source, target.parent, None, True, True, no_backup=no_backup)
+                previous, = recovered
+                self.assertIn(str(previous), str(failure.exception))
+                self.assertEqual(b"concurrent edit", (previous / name).read_bytes())
+                self.assertEqual(b"first", (target / "SKILL.md").read_bytes())
+
+    def test_unavailable_rollback_recycling_retains_original_and_reports_path(self):
+        for no_backup in (False, True):
+            target = self.root / f"unavailable-{no_backup}/demo"
+            shutil.copytree(self.target, target)
+            with (
+                self.subTest(no_backup=no_backup),
+                patch.object(sync_agent_skills, "recycle_directory", side_effect=OSError("no trash")),
+                self.assertRaisesRegex(RuntimeError, "no trash") as failure,
+            ):
+                sync_agent_skills.copy_source(self.source, target.parent, None, True, True, no_backup=no_backup)
+            previous, = target.parent.glob(".sync-rollback-*/previous")
+            self.assertIn(str(previous), str(failure.exception))
+            self.assertEqual(b"original", (previous / "SKILL.md").read_bytes())
+            self.assertEqual(b"first", (target / "SKILL.md").read_bytes())
+
+    def test_rotation_is_per_target_and_preserves_legacy_and_rollback_data(self):
+        root = self.root / "backups"
+        other = self.root / "second/demo"
+        other.mkdir(parents=True)
+        (other / "SKILL.md").write_bytes(b"other")
+        for folder in (root / "demo.20250101-010203-000000", root / ".pending-interrupted",
+                       self.target.parent / ".sync-rollback-interrupted/previous",
+                       self.target.parent / ".sync-agent-skills-backups/demo.legacy"):
+            folder.mkdir(parents=True)
+            (folder / "notes").write_bytes(b"preserve")
+        sync_agent_skills.copy_source(self.source, other.parent, None, True, True, root)
+        self.replace(root=root)
+        (self.source / "SKILL.md").write_bytes(b"second")
+        backup = sync_agent_skills.backup_path(self.target, root)
+        other_backup = sync_agent_skills.backup_path(other, root)
+        with fixture_recycle(self.root) as recycle:
+            preview = self.replace(False, root)
+            self.assertIn(f"recycle previous backup {backup}", preview["actions"])
+            recycle.assert_not_called()
+            self.replace(root=root)
+            self.assertFalse(self.replace(root=root)["changed"])
+            recycle.assert_called_once_with(backup)
+        self.assertEqual(b"other", (other_backup / "previous/SKILL.md").read_bytes())
+        self.assertEqual(b"first", (backup / "previous/SKILL.md").read_bytes())
+        self.assertEqual(b"original", (self.root / "recycled/previous/SKILL.md").read_bytes())
+        self.assertEqual([b"preserve"] * 4, [p.read_bytes() for p in self.root.rglob("notes")])
+
+    def test_unknown_slot_and_modified_contents_block_rotation(self):
+        self.backup.mkdir(parents=True)
+        (self.backup / "notes").write_bytes(b"preserve")
+        with self.assertRaisesRegex(ValueError, "Unrecognized"):
+            self.replace()
+        self.backup.rename(self.root / "unknown")
+        self.replace()
+        (self.source / "SKILL.md").write_bytes(b"second")
+        (self.backup / "previous/SKILL.md").write_bytes(b"local edit")
+        with self.assertRaisesRegex(ValueError, "modified"):
+            self.replace()
+        self.assertEqual(b"local edit", (self.backup / "previous/SKILL.md").read_bytes())
+        self.assertEqual(b"first", (self.target / "SKILL.md").read_bytes())
+        (self.backup / "previous/SKILL.md").write_bytes(b"original")
+        (self.backup / "owner.json").write_bytes(b"{}")
+        with self.assertRaisesRegex(ValueError, "Unrecognized"):
+            self.replace()
+
+    def test_unavailable_recycling_preserves_live_and_prior_data(self):
+        self.replace()
+        (self.source / "SKILL.md").write_bytes(b"second")
+        with patch.object(sync_agent_skills, "recycle_backup", side_effect=OSError("trash unavailable")):
+            with self.assertRaisesRegex(OSError, "trash unavailable"):
+                self.replace()
+        self.assertEqual(b"original", (self.backup / "previous/SKILL.md").read_bytes())
+        self.assertEqual(b"first", (self.target / "SKILL.md").read_bytes())
+        self.assertEqual([self.target], list(self.target.parent.iterdir()))
+
+    def test_install_failure_restores_target_and_keeps_backup(self):
+        rename = sync_agent_skills.rename_noreplace
+
+        def interrupt(path, target):
+            if path.name == "incoming":
+                raise OSError("install failed")
+            return rename(path, target)
+
+        with patch.object(sync_agent_skills, "rename_noreplace", interrupt), self.assertRaisesRegex(OSError, "install failed"):
+            self.replace()
+        self.assertEqual(b"original", (self.target / "SKILL.md").read_bytes())
+        self.assertEqual(b"original", (self.backup / "previous/SKILL.md").read_bytes())
+
+    def test_publication_preserves_file_or_empty_directory_created_at_rename(self):
+        rename = sync_agent_skills.rename_noreplace
+
+        def compete(source, destination):
+            if source.name == "incoming":
+                if source.is_dir():
+                    destination.mkdir()
+                else:
+                    destination.write_bytes(b"competing file")
+            rename(source, destination)
+
+        with patch.object(sync_agent_skills, "rename_noreplace", compete):
+            for source in (self.source, self.source / "SKILL.md"):
+                target = self.target.parent / f"new-{source.name}"
+                with self.subTest(source=source), self.assertRaises(OSError):
+                    sync_agent_skills.copy_source(source, target.parent, target.name, True, False)
+                if source.is_dir():
+                    self.assertEqual([], list(target.iterdir()))
+                else:
+                    self.assertEqual(b"competing file", target.read_bytes())
+            settings = self.root / "user/settings.json"
+            with self.assertRaises(OSError):
+                sync_agent_skills.doctor_vscode(settings, apply=True)
+            self.assertEqual(b"competing file", settings.read_bytes())
+
+    def test_restore_preserves_competing_file_and_reports_original_rollback_path(self):
+        rename = sync_agent_skills.rename_noreplace
+        target = self.target.parent / "notes"
+        target.write_bytes(b"original file")
+
+        def compete(source, destination):
+            if source.name == "incoming":
+                raise OSError("install failed")
+            if source.name == "previous" and destination == target:
+                destination.write_bytes(b"competing file")
+            rename(source, destination)
+
+        with patch.object(sync_agent_skills, "rename_noreplace", compete):
+            with self.assertRaisesRegex(RuntimeError, "Restore the previous target") as failure:
+                sync_agent_skills.copy_source(self.source / "SKILL.md", target.parent, target.name,
+                                              True, True, no_backup=True)
+        self.assertEqual(b"competing file", target.read_bytes())
+        previous, = target.parent.glob(".sync-rollback-*/previous")
+        self.assertIn(str(previous), str(failure.exception))
+        self.assertEqual(b"original file", previous.read_bytes())
+
+    def test_backup_publication_preserves_competing_empty_directory_and_restores_target(self):
+        rename = sync_agent_skills.rename_noreplace
+
+        def compete(source, destination):
+            if destination == self.backup:
+                destination.mkdir()
+            rename(source, destination)
+
+        with patch.object(sync_agent_skills, "rename_noreplace", compete), self.assertRaises(OSError):
+            self.replace()
+        self.assertEqual([], list(self.backup.iterdir()))
+        self.assertEqual(b"original", (self.target / "SKILL.md").read_bytes())
+
+    def test_posix_rename_requires_exclusive_native_operation(self):
+        source, target = self.source / "SKILL.md", self.target / "SKILL.md"
+        for platform, symbol, args in (
+            ("linux", "renameat2", (-100, os.fsencode(source), -100, os.fsencode(target), 1)),
+            ("darwin", "renamex_np", (os.fsencode(source), os.fsencode(target), 4)),
+        ):
+            with (
+                self.subTest(platform=platform),
+                patch.object(sys, "platform", platform),
+                patch.object(sync_agent_skills.ctypes, "CDLL") as library,
+                patch.object(sync_agent_skills.ctypes, "get_errno", return_value=errno.EEXIST),
+                patch.object(Path, "rename", side_effect=AssertionError("unsafe fallback")),
+            ):
+                move = getattr(library.return_value, symbol)
+                move.return_value = -1
+                with self.assertRaises(FileExistsError):
+                    sync_agent_skills.rename_noreplace(source, target)
+                move.assert_called_once_with(*args)
+                library.return_value = object()
+                with self.assertRaisesRegex(OSError, "unavailable"):
+                    sync_agent_skills.rename_noreplace(source, target)
+        self.assertEqual(b"first", source.read_bytes())
+        self.assertEqual(b"original", target.read_bytes())
+
+    def test_unsigned_install_rejects_target_created_after_initial_check(self):
+        for force in (False, True):
+            target = self.target.parent / f"late-{force}"
+
+            def create_target(*args):
+                target.mkdir()
+                (target / "notes").write_bytes(b"keep")
+                return set()
+
+            with self.subTest(force=force), patch.object(sync_agent_skills, "dotnet_omissions", side_effect=create_target):
+                with self.assertRaisesRegex(ValueError, "appeared"):
+                    sync_agent_skills.copy_source(self.source, target.parent, target.name, True, force)
+            self.assertEqual(b"keep", (target / "notes").read_bytes())
+            self.assertFalse(sync_agent_skills.backup_path(target).exists())
+
+    def test_unsigned_install_rejects_late_broken_link(self):
+        target = self.target.parent / "late-link"
+        destination = self.root / "destination"
+        destination.mkdir()
+
+        def create_broken_link(*args):
+            if os.name == "nt":
+                import _winapi
+
+                _winapi.CreateJunction(str(destination), str(target))
+            else:
+                target.symlink_to(destination, target_is_directory=True)
+            destination.rmdir()
+            return set()
+
+        with patch.object(sync_agent_skills, "dotnet_omissions", side_effect=create_broken_link):
+            with self.assertRaisesRegex(ValueError, "appeared"):
+                sync_agent_skills.copy_source(self.source, target.parent, target.name, True, False)
+        self.assertTrue(os.path.lexists(target))
+        self.assertFalse(target.exists())
+        destination.mkdir()
+
+    def test_settings_reject_file_created_after_initial_check(self):
+        path = self.root / "user/settings.json"
+        path.parent.mkdir()
+
+        def create_settings(command):
+            path.write_bytes(b'{"local":true}')
+
+        with patch.object(sync_agent_skills.shutil, "which", side_effect=create_settings):
+            with self.assertRaisesRegex(ValueError, "appeared"):
+                sync_agent_skills.doctor_vscode(path, apply=True)
+        self.assertEqual(b'{"local":true}', path.read_bytes())
+        self.assertFalse(sync_agent_skills.backup_path(path).exists())
+
+    def test_rejects_explicit_backups_in_managed_and_default_roots_with_overrides(self):
+        with patch.object(sync_agent_skills, "home", return_value=self.root), fixture_environment(
+            CLAUDE_CONFIG_DIR=str(self.root / "custom-claude"), CODEX_HOME=str(self.root / "custom-codex"),
+        ):
+            for relative in (".cursor/skills-cursor", ".claude/skills", ".claude/plugins", ".codex/skills",
+                             ".github/skills", "custom-claude/skills", "custom-claude/plugins", "custom-codex/skills"):
+                folder = self.root / relative / "backups"
+                with self.subTest(folder=folder), self.assertRaisesRegex(ValueError, "overlap"):
+                    self.replace(root=folder)
+                self.assertFalse(folder.exists())
+        self.assertEqual(b"original", (self.target / "SKILL.md").read_bytes())
+
+    def test_rejects_backup_overlap_and_redirects(self):
+        for folder in (self.source / "backup", self.target.parent / "backup", self.root):
+            with self.subTest(folder=folder), self.assertRaisesRegex(ValueError, "overlap"):
+                self.replace(root=folder)
+        alias = self.root / "redirect"
+        if os.name == "nt":
+            import _winapi
+
+            _winapi.CreateJunction(str(self.source), str(alias))
+        else:
+            alias.symlink_to(self.source, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "redirected"):
+            self.replace(root=alias / "other")
+        self.assertFalse((self.source / "other").exists())
+        self.assertEqual(b"original", (self.target / "SKILL.md").read_bytes())
+
+    def test_settings_use_one_recoverable_file_backup(self):
+        path = self.root / "user/settings.json"
+        path.parent.mkdir()
+        path.write_bytes(b'{"first":true}')
+        sync_agent_skills.doctor_vscode(path, apply=True)
+        backup = sync_agent_skills.backup_path(path)
+        self.assertFalse(backup.is_relative_to(path.parent))
+        self.assertEqual(b'{"first":true}', (backup / "previous").read_bytes())
+        path.write_bytes(b'{"second":true}')
+        with fixture_recycle(self.root) as recycle:
+            sync_agent_skills.doctor_vscode(path, apply=False)
+            recycle.assert_not_called()
+            sync_agent_skills.doctor_vscode(path, apply=True)
+            recycle.assert_called_once_with(backup)
+        self.assertEqual(b'{"second":true}', (backup / "previous").read_bytes())
+        self.assertTrue(json.loads(path.read_bytes())["second"])
+        self.assertEqual([backup], list(backup.parent.iterdir()))
+
+
+class RuntimeSettingsTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.source = self.root / "master/skills/canvas"
+        self.target = self.root / "profile/skills/canvas"
+        for folder, version in ((self.source, b"v3"), (self.target, b"v2")):
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").write_bytes(b"canvas")
+            (folder / "entry").write_bytes(version)
+            (folder / "renderer").write_bytes(version)
+
+    def test_full_and_update_only_preserve_live_settings_without_reinstalling_old_code(self):
+        settings = {"state": b"user settings", "settings.json": b'{"theme":"dark"}',
+                    "state.json": b'{"zoom":2}', "preferences.json": b'{"local":true}'}
+        for name, data in settings.items():
+            (self.target / name).write_bytes(data)
+        (self.target / "obsolete.py").write_bytes(b"obsolete code")
+        for only_existing in (False, True):
+            for no_backup in (False, True):
+                target = self.root / f"profile-{only_existing}-{no_backup}/skills/canvas"
+                shutil.copytree(self.target, target)
+
+                def sync(apply):
+                    return sync_agent_skills.sync_skills_from_master(
+                        self.source.parent, target.parent, apply=apply, force=True,
+                        only_existing=only_existing, no_backup=no_backup,
+                    )[0]
+
+                with self.subTest(only_existing=only_existing, no_backup=no_backup):
+                    preview = sync(False)
+                    self.assertTrue(preview["changed"])
+                    self.assertEqual(b"v2", (target / "entry").read_bytes())
+                    backup = sync_agent_skills.backup_path(target)
+                    self.assertFalse(backup.exists())
+                    self.assertEqual(preview["actions"], sync(True)["actions"])
+                    for name in ("entry", "renderer"):
+                        self.assertEqual(b"v3", (target / name).read_bytes())
+                    for name, data in settings.items():
+                        self.assertIn(f"preserve installed settings {target / name}", preview["actions"])
+                        self.assertEqual(data, (target / name).read_bytes())
+                        self.assertFalse((self.source / name).exists())
+                    self.assertFalse((target / "obsolete.py").exists())
+                    self.assertEqual(not no_backup, backup.exists())
+                    if not no_backup:
+                        self.assertEqual(b"user settings", (backup / "previous/state").read_bytes())
+                    self.assertFalse(sync(False)["changed"])
+                    self.assertFalse(sync(True)["changed"])
+
+    def test_source_settings_win_but_ambiguous_names_block_replacement(self):
+        (self.source / "Settings.json").write_bytes(b'{"master":true}')
+        (self.target / "settings.json").write_bytes(b'{"local":true}')
+        with self.assertRaisesRegex(ValueError, "Ambiguous runtime"):
+            sync_agent_skills.copy_source(self.source, self.target.parent, None, True, True, no_backup=True)
+        self.assertEqual(b'{"local":true}', (self.target / "settings.json").read_bytes())
+        (self.source / "Settings.json").unlink()
+        (self.source / "settings.json").write_bytes(b'{"master":true}')
+        sync_agent_skills.copy_source(self.source, self.target.parent, None, True, True, no_backup=True)
+        self.assertEqual(b'{"master":true}', (self.target / "settings.json").read_bytes())
+
+    def test_unsafe_runtime_content_blocks_preview_and_apply(self):
+        for name, data in (("state", b"#!/bin/sh\nexit 0"), ("state", b"\x00binary"),
+                           ("settings.json", b"invalid"), ("state.json", b"[]")):
+            path = self.target / name
+            path.write_bytes(data)
+            for apply in (False, True):
+                with self.subTest(name=name, data=data, apply=apply), self.assertRaisesRegex(ValueError, "Unsafe runtime"):
+                    sync_agent_skills.copy_source(self.source, self.target.parent, None, apply, True, no_backup=True)
+                self.assertEqual(data, path.read_bytes())
+                self.assertEqual(b"v2", (self.target / "entry").read_bytes())
+            path.unlink()
+
+    def test_linked_or_executable_runtime_state_is_never_copied(self):
+        state = self.target / "state"
+        outside = self.root / "outside"
+        outside.write_bytes(b"user settings")
+        os.link(outside, state)
+        with self.assertRaisesRegex(ValueError, "Unsafe runtime"):
+            sync_agent_skills.copy_source(self.source, self.target.parent, None, True, True, no_backup=True)
+        self.assertEqual(b"user settings", outside.read_bytes())
+        state.unlink()
+        state.write_bytes(b"user settings")
+        if os.name == "nt":
+            Path(f"{state}:local").write_bytes(b"extra data")
+        else:
+            state.chmod(0o755)
+        with self.assertRaisesRegex(ValueError, "Unsafe runtime"):
+            sync_agent_skills.copy_source(self.source, self.target.parent, None, True, True, no_backup=True)
+        self.assertEqual(b"v2", (self.target / "entry").read_bytes())
 
 
 class SyncAgentSkillsTests(unittest.TestCase):
@@ -332,7 +1021,7 @@ class SyncAgentSkillsTests(unittest.TestCase):
                 shared / "catch-up/SKILL.md": ("catch-up", True),
             }
             with (
-                patch.dict(os.environ, {"CODEX_HOME": str(codex)}),
+                fixture_environment(CODEX_HOME=str(codex)),
                 patch.object(sync_agent_skills, "codex_profile_catalogs", return_value=[catalog]),
             ):
                 preview = sync_agent_skills.retire_codex_duplicates(shared, apply=False)
@@ -392,7 +1081,7 @@ class SyncAgentSkillsTests(unittest.TestCase):
                 patch.object(sync_agent_skills, "home", return_value=profile),
                 patch.object(sync_agent_skills, "codex_profile_catalogs", return_value=[catalog]),
             ):
-                with patch.dict(os.environ, {"CODEX_HOME": str(codex)}):
+                with fixture_environment(CODEX_HOME=str(codex)):
                     sync(other, apply=True)
                     self.assertTrue((legacy / "first").exists())
                     preview = sync(shared, apply=False)
@@ -400,7 +1089,7 @@ class SyncAgentSkillsTests(unittest.TestCase):
                     self.assertFalse(shared.exists())
                     self.assertTrue((legacy / "first").exists())
                     sync(shared, apply=True)
-                with patch.dict(os.environ, {"CODEX_HOME": str(shared.parent)}):
+                with fixture_environment(CODEX_HOME=str(shared.parent)):
                     results = sync(shared, apply=True, name="second")
                     self.assertTrue(results[0]["changed"])
                     self.assertIn("overlaps", results[1]["actions"][0])
@@ -433,7 +1122,7 @@ class SyncAgentSkillsTests(unittest.TestCase):
             for case, catalogs in profile_catalogs.items():
                 with (
                     self.subTest(case=case),
-                    patch.dict(os.environ, {"CODEX_HOME": str(codex)}),
+                    fixture_environment(CODEX_HOME=str(codex)),
                     patch.object(sync_agent_skills, "codex_profile_catalogs", return_value=catalogs),
                 ):
                     result = sync_agent_skills.retire_codex_duplicates(shared_root, apply=True)
@@ -443,7 +1132,7 @@ class SyncAgentSkillsTests(unittest.TestCase):
                     self.assertFalse((codex / ".retired-profile-skills").exists())
 
             with (
-                patch.dict(os.environ, {"CODEX_HOME": str(codex)}),
+                fixture_environment(CODEX_HOME=str(codex)),
                 patch.object(sync_agent_skills, "codex_profile_catalogs", side_effect=ValueError("discovery timed out")),
             ):
                 result = sync_agent_skills.retire_codex_duplicates(shared_root, apply=True)
@@ -571,6 +1260,67 @@ class SyncAgentSkillsTests(unittest.TestCase):
             (source / "target" / "CACHEDIR.TAG").write_text("not a cache tag", encoding="utf-8")
             self.assertFalse(sync_agent_skills.paths_identical(source, target))
 
+    def test_copy_and_comparison_ignore_only_recognized_dotnet_outputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source, target = Path(directory) / "source", Path(directory) / "installed/source"
+            obj = write_dotnet_project(source / "tools")
+            ordinary = source / "assets/obj"
+            ordinary.mkdir(parents=True)
+            (ordinary / "project.assets.json").write_bytes(b"ordinary")
+            sync_agent_skills.copy_source(source, target.parent, None, True, True)
+            self.assertFalse((target / "tools/obj").exists())
+            self.assertEqual(b"ordinary", (target / "assets/obj/project.assets.json").read_bytes())
+            self.assertTrue(sync_agent_skills.paths_identical(source, target))
+            self.assertTrue(sync_agent_skills.paths_identical(target, source))
+            (obj / "Debug/net8.0/local.dll").write_bytes(b"runtime")
+            (obj / "notes.md").write_bytes(b"notes")
+            self.assertFalse(sync_agent_skills.paths_identical(source, target))
+            sync_agent_skills.copy_source(source, target.parent, None, True, True)
+            self.assertEqual(b"runtime", (target / "tools/obj/Debug/net8.0/local.dll").read_bytes())
+            self.assertEqual(b"notes", (target / "tools/obj/notes.md").read_bytes())
+            self.assertFalse((target / "tools/obj/project.assets.json").exists())
+            self.assertTrue(sync_agent_skills.paths_identical(source, target))
+            (obj / ".skill-signature.json").write_bytes(b"{}")
+            with self.assertRaisesRegex(ValueError, "receipts cannot be copied"):
+                sync_agent_skills.copy_source(source, target.parent, None, True, True)
+
+    def test_fixture_git_preserves_empty_config_values_across_profile_overrides(self):
+        index = int(os.environ.get("GIT_CONFIG_COUNT", "0"))
+        config = {
+            "GIT_CONFIG_COUNT": str(index + 1),
+            f"GIT_CONFIG_KEY_{index}": "fixture.empty",
+            f"GIT_CONFIG_VALUE_{index}": "",
+        }
+        with tempfile.TemporaryDirectory() as directory, fixture_environment(**config):
+            root = Path(directory)
+            with fixture_environment(CODEX_HOME=directory):
+                self.assertEqual(directory, os.environ["CODEX_HOME"])
+            fixture_git(root, "init")
+            fixture_git(root, "config", "--get", "fixture.empty")
+
+    def test_git_tracked_files_inside_generated_obj_are_compared_and_copied(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source, target = Path(directory) / "master/source", Path(directory) / "installed/source"
+            obj = write_dotnet_project(source / "tools")
+            fixture_git(source.parent, "init")
+            tracked = "tools/obj/Debug/net8.0/Tool.AssemblyInfo.cs"
+            (obj / "tags").write_bytes(b"tracked tags")
+            fixture_git(source, "add", "-f", tracked, "tools/obj/project.assets.json",
+                        "tools/obj/Tool.csproj.nuget.g.props", "tools/obj/tags")
+            sync_agent_skills.copy_source(source, target.parent, None, True, True)
+            self.assertEqual(b"generated", (target / tracked).read_bytes())
+            self.assertFalse((target / "tools/obj/project.nuget.cache").exists())
+            self.assertTrue((obj / "project.nuget.cache").is_file())
+            self.assertTrue(sync_agent_skills.paths_identical(source, target))
+            tags = target / "tools/obj/tags"
+            self.assertEqual(b"tracked tags", tags.read_bytes())
+            tags.write_bytes(b"edited tags")
+            self.assertFalse(sync_agent_skills.paths_identical(source, target))
+            self.assertTrue(sync_agent_skills.copy_source(source, target.parent, None, True, True)["changed"])
+            self.assertEqual(b"tracked tags", tags.read_bytes())
+            (target / tracked).write_bytes(b"edited")
+            self.assertFalse(sync_agent_skills.paths_identical(source, target))
+
     def test_no_backup_restores_target_when_copy_fails(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -606,7 +1356,7 @@ class SyncAgentSkillsTests(unittest.TestCase):
     def make_external_fixture(self, root: Path):
         upstream = root / "upstream"
         upstream.mkdir()
-        subprocess.run(["git", "init", str(upstream)], check=True, capture_output=True)
+        fixture_git(upstream, "init")
         (upstream / "SKILL.md").write_text("---\nname: graph\ndescription: full graph\n---\n", encoding="utf-8")
         (upstream / "engine.py").write_text("VERSION = 1\n", encoding="utf-8")
         nested = upstream / ".agents/skills/duplicate"
@@ -627,9 +1377,9 @@ class SyncAgentSkillsTests(unittest.TestCase):
         return pointer, upstream, local_git
 
     def commit_fixture(self, upstream: Path):
-        subprocess.run(["git", "-C", str(upstream), "add", "."], check=True, capture_output=True)
-        subprocess.run(["git", "-C", str(upstream), "-c", "user.name=Test", "-c", "user.email=test@example.test",
-                        "-c", "commit.gpgsign=false", "commit", "-m", "fixture"], check=True, capture_output=True)
+        fixture_git(upstream, "add", ".")
+        fixture_git(upstream, "-c", "user.name=Test", "-c", "user.email=test@example.test",
+                    "-c", "commit.gpgsign=false", "commit", "-m", "fixture")
 
     def test_external_sync_resolves_latest_with_backup_and_no_nested_skills(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -653,7 +1403,8 @@ class SyncAgentSkillsTests(unittest.TestCase):
                 self.assertFalse((target / ".agents").exists())
                 self.assertFalse((target / ".git").exists())
                 self.assertFalse((target / "external-source.json").exists())
-                self.assertEqual("old installation", next(backups.glob("graph.*/SKILL.md")).read_text())
+                backup = sync_agent_skills.backup_path(target, backups)
+                self.assertEqual("old installation", (backup / "previous/SKILL.md").read_text())
                 self.assertFalse(sync_agent_skills.copy_source(pointer, target.parent, None, True, True, backups)["changed"])
                 (upstream / "engine.py").write_text("VERSION = 2\n", encoding="utf-8")
                 self.commit_fixture(upstream)
@@ -665,7 +1416,10 @@ class SyncAgentSkillsTests(unittest.TestCase):
                 self.assertFalse(pinned["changed"])
                 manifest.pop("revision")
                 manifest_file.write_text(json.dumps(manifest), encoding="utf-8")
-                updated = sync_agent_skills.copy_source(pointer, target.parent, None, True, True, backups)
+                with fixture_recycle(root):
+                    updated = sync_agent_skills.copy_source(pointer, target.parent, None, True, True, backups)
+                self.assertEqual([backup], list(backups.iterdir()))
+                self.assertEqual("VERSION = 1\n", (backup / "previous/engine.py").read_text())
                 self.assertNotEqual(first["external_source"]["revision"], updated["external_source"]["revision"])
                 self.assertEqual("VERSION = 2\n", (target / "engine.py").read_text())
                 self.assertEqual(updated["external_source"], json.loads((target / ".skill-source.json").read_text()))
@@ -724,7 +1478,7 @@ class SyncAgentSkillsTests(unittest.TestCase):
             self.assertNotIn("~/.codex/skills", locations)
 
     def test_default_roots_use_agents_not_codex(self) -> None:
-        with patch.dict(os.environ, {"CODEX_HOME": r"C:\codex-home"}, clear=False):
+        with fixture_environment(CODEX_HOME=r"C:\codex-home"):
             roots = sync_agent_skills.default_roots()
         self.assertEqual(sync_agent_skills.home() / ".agents" / "skills", roots["agents-skills"])
         self.assertNotIn("codex-skills", roots)
@@ -733,7 +1487,7 @@ class SyncAgentSkillsTests(unittest.TestCase):
     def test_default_roots_follow_claude_config_dir(self) -> None:
         for configured, expected in (("claude-config", Path("claude-config")),
                                      ("", sync_agent_skills.home() / ".claude")):
-            with patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": configured}):
+            with fixture_environment(CLAUDE_CONFIG_DIR=configured):
                 roots = sync_agent_skills.default_roots()
             self.assertEqual(expected, roots["claude"])
             self.assertEqual(expected / "skills", roots["claude-skills"])
@@ -749,9 +1503,8 @@ class SyncAgentSkillsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
             result = subprocess.run(
-                [sys.executable, str(MODULE_PATH), "sync-from-master", "--master", str(root),
-                 "--target-root", str(root / "profile"), "--target-repo", str(root / "project"),
-                 "--apply"],
+                fixture_cli_command("sync-from-master", "--master", str(root), "--target-root", str(root / "profile"),
+                                    "--target-repo", str(root / "project"), "--apply"),
                 capture_output=True, text=True,
             )
             self.assertEqual(2, result.returncode)
@@ -772,8 +1525,8 @@ class SyncAgentSkillsTests(unittest.TestCase):
                     encoding="utf-8",
                 )
             result = subprocess.run(
-                [sys.executable, str(MODULE_PATH), "sync-from-master", "--master", str(master),
-                 "--target-root", str(profile), "--all", "--apply", "--json"],
+                fixture_cli_command("sync-from-master", "--master", str(master), "--target-root", str(profile),
+                                    "--all", "--apply", "--json"),
                 capture_output=True, text=True, cwd=root,
             )
             self.assertEqual(0, result.returncode, result.stderr)
@@ -817,9 +1570,10 @@ class SyncAgentSkillsTests(unittest.TestCase):
             self.assertEqual(1, len(apply_results))
             self.assertTrue(apply_results[0]["changed"])
             self.assertIn("v2", (target_skill / "SKILL.md").read_text(encoding="utf-8"))
-            backups = list((target_root / ".sync-agent-skills-backups").glob("my-skill.*"))
-            self.assertEqual(1, len(backups))
-            self.assertIn("v1", (backups[0] / "SKILL.md").read_text(encoding="utf-8"))
+            backup = sync_agent_skills.backup_path(target_skill)
+            self.assertEqual([backup], list(backup.parent.iterdir()))
+            self.assertFalse(backup.is_relative_to(target_root))
+            self.assertIn("v1", (backup / "previous/SKILL.md").read_text(encoding="utf-8"))
 
             # No-op re-run test
             noop_results = sync_agent_skills.sync_skills_from_master(
@@ -834,4 +1588,9 @@ class SyncAgentSkillsTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--fixture-cli"]:
+        sys.argv[:2] = [str(MODULE_PATH)]
+        sys.path.insert(0, str(MODULE_PATH.parent))
+        with fixture_rollback_trash():
+            raise SystemExit(sync_agent_skills.main())
     unittest.main()

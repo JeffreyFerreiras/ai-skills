@@ -199,7 +199,7 @@ Repeat steps 1 & 2 until you have a good understanding:
 
 ### Step 4: Read-Only Content Inspection
 
-After understanding the API and tools, USE the MCP server tools:
+Before exploring, confirm which exact tools the operator has independently verified as read-only for every input. Use only those tools on authorized test data. Skip any tool with conflicting write or destructive hints.
 - Inspect content using READ-ONLY and NON-DESTRUCTIVE operations ONLY
 - Goal: identify specific content (e.g., users, channels, messages, projects, tasks) for creating realistic questions
 - Should NOT call any tools that modify state
@@ -356,10 +356,9 @@ This question is poor because:
 After creating evaluations:
 
 1. **Examine the XML file** to understand the schema
-2. **Load each task instruction** and in parallel using the MCP server and tools, identify the correct answer by attempting to solve the task YOURSELF
-3. **Flag any operations** that require WRITE or DESTRUCTIVE operations
-4. **Accumulate all CORRECT answers** and replace any incorrect answers in the document
-5. **Remove any `<qa_pair>`** that require WRITE or DESTRUCTIVE operations
+2. **Remove any `<qa_pair>`** that requires a write, destructive action or unapproved tool before attempting it.
+3. **Solve each remaining task** with the approved read-only tools and verify its answer.
+4. **Correct any inaccurate answers** in the document.
 
 Remember to parallelize solving tasks to avoid running out of context, then accumulate all answers and make changes to the file at the end.
 
@@ -377,226 +376,53 @@ Remember to parallelize solving tasks to avoid running out of context, then accu
 
 # Running Evaluations
 
-After creating your evaluation file, you can use the provided evaluation harness to test your MCP server.
-
-## Setup
-
-1. **Install Dependencies**
-
-   ```bash
-   pip install -r scripts/requirements.txt
-   ```
-
-   Or install manually:
-   ```bash
-   pip install anthropic mcp
-   ```
-
-2. **Set API Key**
-
-   ```bash
-   export ANTHROPIC_API_KEY=your_api_key_here
-   ```
-
-## Evaluation File Format
-
-Evaluation files use XML format with `<qa_pair>` elements:
-
-```xml
-<evaluation>
-   <qa_pair>
-      <question>Find the project created in Q2 2024 with the highest number of completed tasks. What is the project name?</question>
-      <answer>Website Redesign</answer>
-   </qa_pair>
-   <qa_pair>
-      <question>Search for issues labeled as "bug" that were closed in March 2024. Which user closed the most issues? Provide their username.</question>
-      <answer>sarah_dev</answer>
-   </qa_pair>
-</evaluation>
-```
-
-## Running Evaluations
-
-The [evaluation script](../scripts/evaluation.py) supports three transport types:
-
-**Important:**
-- **stdio transport**: The evaluation script automatically launches and manages the MCP server process for you. Do not run the server manually.
-- **sse/http transports**: You must start the MCP server separately before running the evaluation. The script connects to the already-running server at the specified URL.
-
-### 1. Local STDIO Server
-
-For locally-run MCP servers (script launches the server automatically):
+Run the [evaluation script](../scripts/evaluation.py) from the skill directory with Python 3.10 or later. Use an isolated environment with the [runtime dependencies](../scripts/requirements.txt).
 
 ```bash
-python scripts/evaluation.py \
-  -t stdio \
-  -c python \
-  -a my_mcp_server.py \
-  evaluation.xml
+python -m pip install -r scripts/requirements.txt
+python scripts/evaluation.py --help
 ```
 
-With environment variables:
-```bash
-python scripts/evaluation.py \
-  -t stdio \
-  -c python \
-  -a my_mcp_server.py \
-  -e API_KEY=abc123 \
-  -e DEBUG=true \
-  evaluation.xml
-```
+## Before connecting
 
-### 2. Server-Sent Events (SSE)
+- Use a trusted server, a restricted test account and fixtures approved for disclosure to Anthropic. The model receives each question, approved tool definitions and tool results, including server-provided error content. Treat responses and Markdown reports as untrusted and potentially sensitive.
+- Configure `ANTHROPIC_API_KEY` securely in the evaluator environment. Set the shell variable `MODEL` to an exact Claude model ID your account can use with tools. The required `--model` option has no default or fallback.
+- Check the server version and permissions independently. Approve only tools that cannot change state for **any** model-supplied input. Exclude general command runners and tools with optional write modes. A name check cannot sandbox a server or ensure its implementation stays read-only.
+- Pass one exact, case-sensitive name per `--read-only-tool`. No patterns or comma-separated lists. Server hints cannot grant access. Explicit `readOnlyHint=false`, `destructiveHint=true` or duplicate names disqualify a tool even if listed. Without a usable match, evaluation stops before contacting the model. Each request is checked again before dispatch.
 
-For SSE-based MCP servers (you must start the server first):
+## Commands
+
+These Bash examples assume you created `evaluation.xml` and verified that `search` and `get_item` are safe on your server. Replace names, paths and URLs as needed. Put the XML path first so options that consume multiple values leave it intact.
+
+For stdio, the evaluator launches the local process. Use only a trusted command and script.
 
 ```bash
-python scripts/evaluation.py \
-  -t sse \
-  -u https://example.com/mcp \
-  -H "Authorization: Bearer token123" \
-  -H "X-Custom-Header: value" \
-  evaluation.xml
+python scripts/evaluation.py evaluation.xml --model "$MODEL" \
+  --read-only-tool search --read-only-tool get_item \
+  -t stdio -c python -a my_server.py -o evaluation_report.md
 ```
 
-### 3. HTTP (Streamable HTTP)
-
-For HTTP-based MCP servers (you must start the server first):
+For SSE or Streamable HTTP, start the server separately. Use HTTPS for remote endpoints.
 
 ```bash
-python scripts/evaluation.py \
-  -t http \
-  -u https://example.com/mcp \
-  -H "Authorization: Bearer token123" \
-  evaluation.xml
+python scripts/evaluation.py evaluation.xml --model "$MODEL" \
+  --read-only-tool search --read-only-tool get_item \
+  -t sse -u http://localhost:8000/sse
+
+python scripts/evaluation.py evaluation.xml --model "$MODEL" \
+  --read-only-tool search --read-only-tool get_item \
+  -t http -u http://localhost:8000/mcp
 ```
 
-## Command-Line Options
+For non-sensitive configuration, use `-e MODE=test` with stdio or `-H "X-Environment: test"` with SSE or HTTP. Avoid putting secrets in command arguments, shell history or reports. Keep model credentials separate from server credentials.
 
-```
-usage: evaluation.py [-h] [-t {stdio,sse,http}] [-m MODEL] [-c COMMAND]
-                     [-a ARGS [ARGS ...]] [-e ENV [ENV ...]] [-u URL]
-                     [-H HEADERS [HEADERS ...]] [-o OUTPUT]
-                     eval_file
+The [sample XML](../scripts/example_evaluation.xml) is a short math fixture for a compatible calculator server. Supply your own verified tool names and replace the questions for your target service.
 
-positional arguments:
-  eval_file             Path to evaluation XML file
+## Results and troubleshooting
 
-optional arguments:
-  -h, --help            Show help message
-  -t, --transport       Transport type: stdio, sse, or http (default: stdio)
-  -m, --model           Claude model to use (default: claude-3-7-sonnet-20250219)
-  -o, --output          Output file for report (default: print to stdout)
+The evaluator prints a Markdown report or writes it to the path given by `-o`. It includes exact-match accuracy, durations, tool request counts, expected and actual answers, summaries and feedback. Counts include denied and failed requests. Each tool request receives a separate result with its original ID. Review failures before interpreting accuracy.
 
-stdio options:
-  -c, --command         Command to run MCP server (e.g., python, node)
-  -a, --args            Arguments for the command (e.g., server.py)
-  -e, --env             Environment variables in KEY=VALUE format
-
-sse/http options:
-  -u, --url             MCP server URL
-  -H, --header          HTTP headers in 'Key: Value' format
-```
-
-## Output
-
-The evaluation script generates a detailed report including:
-
-- **Summary Statistics**:
-  - Accuracy (correct/total)
-  - Average task duration
-  - Average tool calls per task
-  - Total tool calls
-
-- **Per-Task Results**:
-  - Prompt and expected response
-  - Actual response from the agent
-  - Whether the answer was correct (✅/❌)
-  - Duration and tool call details
-  - Agent's summary of its approach
-  - Agent's feedback on the tools
-
-### Save Report to File
-
-```bash
-python scripts/evaluation.py \
-  -t stdio \
-  -c python \
-  -a my_server.py \
-  -o evaluation_report.md \
-  evaluation.xml
-```
-
-## Complete Example Workflow
-
-Here's a complete example of creating and running an evaluation:
-
-1. **Create your evaluation file** (`my_evaluation.xml`):
-
-```xml
-<evaluation>
-   <qa_pair>
-      <question>Find the user who created the most issues in January 2024. What is their username?</question>
-      <answer>alice_developer</answer>
-   </qa_pair>
-   <qa_pair>
-      <question>Among all pull requests merged in Q1 2024, which repository had the highest number? Provide the repository name.</question>
-      <answer>backend-api</answer>
-   </qa_pair>
-   <qa_pair>
-      <question>Find the project that was completed in December 2023 and had the longest duration from start to finish. How many days did it take?</question>
-      <answer>127</answer>
-   </qa_pair>
-</evaluation>
-```
-
-2. **Install dependencies**:
-
-```bash
-pip install -r scripts/requirements.txt
-export ANTHROPIC_API_KEY=your_api_key
-```
-
-3. **Run evaluation**:
-
-```bash
-python scripts/evaluation.py \
-  -t stdio \
-  -c python \
-  -a github_mcp_server.py \
-  -e GITHUB_TOKEN=ghp_xxx \
-  -o github_eval_report.md \
-  my_evaluation.xml
-```
-
-4. **Review the report** in `github_eval_report.md` to:
-   - See which questions passed/failed
-   - Read the agent's feedback on your tools
-   - Identify areas for improvement
-   - Iterate on your MCP server design
-
-## Troubleshooting
-
-### Connection Errors
-
-If you get connection errors:
-- **STDIO**: Verify the command and arguments are correct
-- **SSE/HTTP**: Check the URL is accessible and headers are correct
-- Ensure any required API keys are set in environment variables or headers
-
-### Low Accuracy
-
-If many evaluations fail:
-- Review the agent's feedback for each task
-- Check if tool descriptions are clear and comprehensive
-- Verify input parameters are well-documented
-- Consider whether tools return too much or too little data
-- Ensure error messages are actionable
-
-### Timeout Issues
-
-If tasks are timing out:
-- Use a more capable model (e.g., `claude-3-7-sonnet-20250219`)
-- Check if tools are returning too much data
-- Verify pagination is working correctly
-- Consider simplifying complex questions
+- If no tools qualify, check spelling, tool discovery and annotations. Resolve contradictions with the server owner before proceeding.
+- If the model request fails, check the selected ID, account access, tool support and connectivity. Explicitly select an available model before retrying.
+- For connection failures, check the stdio command or the running server's URL and transport.
+- For timeouts or poor accuracy, review tool descriptions, schemas, pagination, result sizes and the model's feedback.

@@ -1,6 +1,6 @@
 ---
 name: teach
-description: "Explain a body of work plainly so a person actually understands it. Runs the `how` and `why` skills and weaves what they find into one clear explanation. Use for 'teach me this', 'help me really understand X', 'explain this change or subsystem to me'."
+description: Use only when the user requests the Teach skill or an authorized workflow calls it. Explain a change or subsystem in plain language, combining runtime behavior from How with design history from Why. Leave quizzes and ongoing practice to Socratic Tutor.
 ---
 
 # Teach

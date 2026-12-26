@@ -1,6 +1,6 @@
 ---
 name: why
-description: "Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds. Returns a cited read on decisions and tradeoffs. Use how for runtime behavior."
+description: Use only on explicit request for the Why skill or a call from an authorized workflow such as Teach. Trace design decisions, thresholds and tradeoffs to commits, discussions and postmortems. Leave current behavior to How and failure diagnosis to root-cause-analysis.
 ---
 
 # Why

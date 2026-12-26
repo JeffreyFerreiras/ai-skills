@@ -2,7 +2,8 @@
 
 Read the essential invariants below, then the section for the command or route being used. `<skill>`
 denotes the installed skill root; schema paths in CLI instructions are relative to that root. The
-entry skill controls scope and authority.
+entry skill controls scope and authority. Use the `graphctl` path from
+[Rust setup](rust-setup.md) for every command.
 
 ## Essential ledger invariants
 
@@ -34,7 +35,7 @@ that created its recovery marker.
 Before substantive scoping, capture the primary session's usage checkpoint when the host exposes
 the metadata and the explicit file is authorized to read:
 
-`python <skill>/scripts/graphctl.py usage checkpoint --session-log <explicit-file>`
+`graphctl usage checkpoint --session-log <explicit-file>`
 
 This read-only preflight runs without `--repo`, policy, initialization, or any ledger write. Retain
 only the returned `checkpoint_schema_version: 1`, hashed `source_id`, `offset`, and `prefix_sha256`.
@@ -53,7 +54,7 @@ An explicit `--state-root` takes precedence and must be repeated unchanged on ev
 command. Legacy `SOFTWARE_ENGINEERING_GRAPH_STATE_HOME` and `XDG_STATE_HOME` overrides remain
 supported. The stateless usage checkpoint above is exempt.
 
-1. Run `python <skill>/scripts/graphctl.py --repo <repo> policy` to load or create the policy in the
+1. Run `graphctl --repo <repo> policy` to load or create the policy in the
    selected runtime home. Review its project roots and required checks. The response supplies
    `state_root`, `lessons_path`, `runtime_artifact_root`, and `repository_id`. Read the lessons journal
    before scoping. Inspect the worktree and create a redacted, immutable task brief matching
@@ -70,7 +71,7 @@ supported. The stateless usage checkpoint above is exempt.
    Apply the human's selections
    to task-brief v2/v3 `model_overrides` (helper pairs belong in the allowance), then preview again:
 
-   `python <skill>/scripts/graphctl.py --repo <repo> plan --run-id <id> --task-brief <path> [--size small|medium|large] [--host claude|codex|codex-astra|cursor]`
+   `graphctl --repo <repo> plan --run-id <id> --task-brief <path> [--size small|medium|large] [--host claude|codex|codex-astra|cursor]`
 
    The separate `preflight` projection includes the full task's scope and acceptance criteria,
    task/policy/plan digests, requested and per-role capabilities, configured check IDs and capable
@@ -84,12 +85,12 @@ supported. The stateless usage checkpoint above is exempt.
    Pass `--size small|medium|large`
    when the Supervisor chooses an explicit size; otherwise the engine records its bounded recommendation:
 
-  `python <skill>/scripts/graphctl.py --repo <repo> [degraded acknowledgments] init --run-id <id> --task-brief <path> --size <size> [--host claude|codex|codex-astra|cursor] --op-id <id>`
+  `graphctl --repo <repo> [degraded acknowledgments] init --run-id <id> --task-brief <path> --size <size> [--host claude|codex|codex-astra|cursor] --op-id <id>`
 
 4. Present the returned `execution_plan` and its digest to the human. Record an explicit local approval
    or rejection before dispatching anything:
 
-   `python <skill>/scripts/graphctl.py --repo <repo> record plan-approval --run-id <id> --plan-digest <digest> --decision APPROVE --authority-ref authority:<id> --op-id <id>`
+   `graphctl --repo <repo> record plan-approval --run-id <id> --plan-digest <digest> --decision APPROVE --authority-ref authority:<id> --op-id <id>`
 
    `next`, `ready`, and `next --claim` remain blocked while this approval is pending. A rejected plan
    blocks the run; start a new run for a materially different size, route, role set, model, or effort.
@@ -98,7 +99,7 @@ supported. The stateless usage checkpoint above is exempt.
    When `status` reports `record_fanout_assessment`, record one complete, evidence-backed Supervisor
    assessment before claiming any sibling:
 
-   `python <skill>/scripts/graphctl.py --repo <repo> record fanout-assessment --run-id <id> --fanout-id <id> --assessment-manifest <path> --authority-ref authority:<id> --op-id <id>`
+   `graphctl --repo <repo> record fanout-assessment --run-id <id> --fanout-id <id> --assessment-manifest <path> --authority-ref authority:<id> --op-id <id>`
 
    Cover every listed member and all four resource categories. Order every exclusive conflict and any
    service usage needed to keep each unordered set within capacity. The assessment is immutable.
@@ -154,11 +155,11 @@ A primary Code Reviewer may return `review_preliminary` plus `review_fanout_requ
 dispatches engine-managed reviewer-fanout children. It may spawn a direct evidence child only under
 the separate contract above. The Supervisor records the reviewer request with the live attempt fence:
 
-`python <skill>/scripts/graphctl.py --repo <repo> record review-fanout --run-id <id> --branch-id <id> --attempt-id <id> --claim-token <token> --preliminary-manifest <path> --request-manifest <path> --authority-ref authority:<id> --op-id <id>`
+`graphctl --repo <repo> record review-fanout --run-id <id> --branch-id <id> --attempt-id <id> --claim-token <token> --preliminary-manifest <path> --request-manifest <path> --authority-ref authority:<id> --op-id <id>`
 
 When status requests it, the Supervisor records the read-only resource assessment:
 
-`python <skill>/scripts/graphctl.py --repo <repo> record review-fanout-assessment --run-id <id> --request-slot-id <id> --assessment-manifest <path> --authority-ref authority:<id> --op-id <id>`
+`graphctl --repo <repo> record review-fanout-assessment --run-id <id> --request-slot-id <id> --assessment-manifest <path> --authority-ref authority:<id> --op-id <id>`
 
 The engine permits depth 1, at most 3 children per request, 6 children and weighted cost 15 per run,
 and at most 2 request rounds. The default round ceiling is 1. Effective values are the minimum of
@@ -372,7 +373,7 @@ branch lifecycle wall time but not active duration or critical-path weight.
 
 After initialization, bind the preflight checkpoint to the primary scoping phase:
 
-`python <skill>/scripts/graphctl.py --repo <repo> record usage --run-id <run> --action bind --session-log <file> --phase scoping --generation 0 --start-offset <offset> --source-id <digest> --prefix-sha256 <digest> --op-id <id>`
+`graphctl --repo <repo> record usage --run-id <run> --action bind --session-log <file> --phase scoping --generation 0 --start-offset <offset> --source-id <digest> --prefix-sha256 <digest> --op-id <id>`
 
 Supply all three historical fields together. Identity, byte-prefix digest, and snapshot boundary
 must match exactly; a mismatch leaves the ledger unchanged. Omit all three only to begin a new
@@ -390,9 +391,9 @@ across runs; the engine never searches other runs or sessions to discover owners
 
 Collect while work continues and close at a settled checkpoint:
 
-`python <skill>/scripts/graphctl.py --repo <repo> record usage --run-id <run> --action collect --binding-id <binding> --session-log <file> --op-id <id>`
+`graphctl --repo <repo> record usage --run-id <run> --action collect --binding-id <binding> --session-log <file> --op-id <id>`
 
-`python <skill>/scripts/graphctl.py --repo <repo> record usage --run-id <run> --action close --binding-id <binding> --session-log <file> --op-id <id>`
+`graphctl --repo <repo> record usage --run-id <run> --action close --binding-id <binding> --session-log <file> --op-id <id>`
 
 Close the current primary phase before binding the next using the returned checkpoint, even when
 both phases share a turn. Use `scoping`, `research_design`, `implementation`, `review_testing`, and

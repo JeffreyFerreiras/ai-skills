@@ -1,16 +1,29 @@
-# OpenCode Muse dispatch
+# External dispatch checks
 
-Codex catalogs since revision 9 permit an approved graph node or publication assignment to select
-`opencode-go/muse-spark-1.3-contributor`. Its `dispatch_runtime: opencode-cli` is part of the
-immutable plan. The ledger still coordinates attempts; it does not execute model calls.
-The Supervisor is the only ledger operator and must launch and verify this external process.
+The deprecated `opencode-go/muse-spark-1.3-contributor` ID remains recognizable
+for approved history and explicit selections. The catalog accepts `minimal`,
+`low`, `medium`, `high` and `xhigh` and binds `dispatch_runtime: opencode-cli`.
+Neither the catalog nor a historical approval establishes live permission.
+The Supervisor alone operates the ledger. It never launches agents automatically.
 
-Before claiming a Muse assignment, verify that `opencode` resolves, `opencode --version`
-works, and `opencode models opencode-go` lists the exact model. Check that the selected
-`reasoning_effort` is an available Muse variant using `opencode models opencode-go --verbose`.
-Revision 9 recognizes `minimal`, `low`, `medium`, `high`, and `xhigh`; current CLI output and
-account access still need verification at dispatch. If any check fails, do not claim or launch
-the node. Propose a supported replacement through a new approved plan, never substitute one.
+Before approval, before claiming and again before sending data, require current
+evidence for all of the following, including on resumes and retries.
+
+- Verify that user authorization covers this provider, exact route and data.
+  Reuse existing authorization within its scope.
+  Verify provider and intermediary data use, training, retention and region
+  against the repository, workspace and user restrictions. Contributor terms
+  may permit training on prompts and completions. Account for code and tool output.
+- Verify live account access, `opencode --version`, and the exact model, release,
+  approved effort variant and required tools with `opencode models opencode-go --verbose`
+  and current provider evidence. Block deprecated, missing or ambiguous routes.
+- Verify included allowance and a hard stop at shared limits with no overages,
+  paid fallback or Extra Usage. Check current input, output and cache charges.
+  Use read-only evidence. Never alter billing, permissions or provider settings.
+
+If any check fails or is unknown, stop before claim or launch. Report the gap.
+A replacement after initialization requires a new run, plan and human approval.
+Never silently substitute a native agent, another model or a different effort.
 
 After the normal claim, make one bounded prompt from the claimed branch envelope and selected
 role contract. Give the worker its goal, allowed paths and effects, input references, output
@@ -22,21 +35,10 @@ value for a Muse branch as a plan/envelope mismatch and stop.
 Only the execution-plan-authorized Pull Request Engineer may receive the separately approved
 publication effects. A Muse publication selection does not grant them by itself.
 
-Use a separate OpenCode CLI session, the exact approved model and variant, and the intended
-workspace. In PowerShell, pass the prompt as one argument rather than building a shell command
-from its contents:
-
-```powershell
-$branchPrompt = @'
-<bounded role and envelope prompt>
-'@
-opencode run --model opencode-go/muse-spark-1.3-contributor --variant xhigh --agent build --dir 'C:\path\to\worktree' --title 'Graph: bounded role' $branchPrompt
-```
-
-Replace `xhigh` with the approved variant if the plan selects another effort. Add `--auto` when the user's standing automatic
-approval preference applies; it does not enlarge the role's approved effects. Check OpenCode's
-actual permission behavior before relying on it. Prompt limits are cooperative, not filesystem
-or tool confinement. For a read-only role, inspect status and the scoped diff afterward and
+If eligible, launch a separate OpenCode CLI session in the intended workspace
+with the approved model and variant. Pass the bounded prompt as one argument.
+Verify effective permission enforcement before launch. Never broaden access.
+Prompt limits alone cannot confine tools or files. For a read-only role, inspect status and the scoped diff afterward and
 reject unexpected changes. For a writer, inspect all changed paths and run the approved focused
 checks. A zero exit status or worker claim alone is not accepted evidence.
 

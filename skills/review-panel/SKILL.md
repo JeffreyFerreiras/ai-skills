@@ -18,19 +18,17 @@ audit. Read [role contracts](references/reviewer-contracts.md) and
 
 ## Choose the models
 
-Give each new native agent the newest model that supports its role, tools and
-effort. Honor any model, effort or family the user named. Choose from what this
-host lists: a catalog tool such as Codex's `list_agent_models`, or the model
-options on the agent tool, as in Claude Code. A listed family alias such as
-`opus` is a valid choice unless the user pinned an exact version. Compare
-versions numerically within a family. On Claude, use Fable only when the user
-selects it, and default Opus to `medium` effort.
+Honor user model, family and effort pins independently. For native agents,
+pick the newest model supporting the role, tools and effort from the host's
+agent options or catalog (`list_agent_models` on Codex). Compare versions
+numerically within each family. Listed aliases like `opus` suffice unless a
+version is pinned. On Claude, default Opus to `medium` and reserve Fable
+for explicit user requests.
 
-If a preset or inherited default would use an older model, set the model and
-effort on a configurable agent and keep the role's limits. Start it without this
-conversation's history: `fork_turns: "none"` on Codex, or any agent type except
-`fork` in Claude Code. If the host cannot confirm or honor the choice, say so
-and follow this workflow's fallback rules. Never downgrade silently.
+If presets or defaults conflict, set model and effort on a configurable
+agent with the same role limits and fresh context (`fork_turns: "none"` on
+Codex, non-`fork` on Claude Code). Never downgrade silently.
+Report any choice the host cannot confirm or honor.
 
 Never replace a user's pinned model, native or Muse. A role with no usable reviewer
 stays uncovered, and the other roles continue.

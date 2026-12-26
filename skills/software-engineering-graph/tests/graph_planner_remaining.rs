@@ -153,7 +153,7 @@ fn test_astra_catalog_survives_approval_claim_and_resume() {
     let status = case.status().unwrap();
     let plan = &status["execution_plan"];
     assert!(plan["host"].is_text("codex-astra"));
-    assert_eq!(plan["catalog_revision"].as_i64(), Some(13));
+    assert_eq!(plan["catalog_revision"].as_i64(), Some(14));
     assert!(plan["plan_digest"].py_eq(&initialized["execution_plan_digest"]));
     assert!(plan["status"].is_text("approved"));
 }
@@ -165,19 +165,19 @@ fn test_default_cli_plan_survives_approval_claim_and_resume() {
     let plan = preview(&case, &task, None);
     no_database(&case);
     assert!(plan["host"].is_text("codex"));
-    assert_eq!(plan["catalog_revision"].as_i64(), Some(13));
+    assert_eq!(plan["catalog_revision"].as_i64(), Some(14));
+    assert!(plan.get("external_economy_option").is_none());
     for node in [
         "impact_mapper",
         "design_research_architecture",
         "design_research_validation",
         "code_reviewer_naming",
-        "test_engineer",
     ] {
         let assignment = assignment_for(&plan, node).unwrap();
-        assert_selection(assignment, MUSE_MODEL, "xhigh");
-        assert!(assignment["dispatch_runtime"].is_text("opencode-cli"));
+        assert_selection(assignment, "gpt-6.2-sol", "low");
+        assert!(assignment.get("dispatch_runtime").is_none());
     }
-    for node in ["tech_lead", "senior_engineer", "code_reviewer_architecture"] {
+    for node in ["tech_lead", "senior_engineer", "code_reviewer_architecture", "test_engineer"] {
         let assignment = assignment_for(&plan, node).unwrap();
         assert_selection(assignment, "gpt-6.2-sol", "xhigh");
         assert!(assignment.get("dispatch_runtime").is_none());
@@ -186,8 +186,8 @@ fn test_default_cli_plan_survives_approval_claim_and_resume() {
     assert!(initialized["execution_plan_digest"].py_eq(&plan["plan_digest"]));
     let mapper = case.claim_raw().unwrap();
     assert!(mapper["node_key"].is_text("impact_mapper"));
-    assert_selection(&mapper, MUSE_MODEL, "xhigh");
-    assert!(mapper["dispatch_runtime"].is_text("opencode-cli"));
+    assert_selection(&mapper, "gpt-6.2-sol", "low");
+    assert!(mapper.get("dispatch_runtime").is_none());
     case.record_mapper(&mapper, &[]);
     let status = case.status().unwrap();
     assert!(status["next_action"]["kind"].is_text("claim"));
@@ -328,8 +328,8 @@ fn test_new_panel_binds_four_independent_scopes_and_model_selections() {
                 ]);
                 assert!(branch["code_review_assignment"].py_eq(&expected));
                 if spec.key == "code_reviewer_naming" {
-                    assert_selection(&branch, MUSE_MODEL, "xhigh");
-                    assert!(branch["dispatch_runtime"].is_text("opencode-cli"));
+                    assert_selection(&branch, "gpt-6.2-sol", "low");
+                    assert!(branch.get("dispatch_runtime").is_none());
                     assert!(
                         assignment_for(&plan, &spec.key).unwrap()["intelligence_class"]
                             .is_text("economy")
@@ -587,15 +587,9 @@ fn test_research_node_assignments_reuse_impact_mapper() {
         .with_context(|context| {
             for node in planner::design_research_nodes(context.policy, 0)? {
                 assert_eq!(node.role, "impact_mapper");
-                assert_selection(
-                    assignment_for(&plan, &node.key).unwrap(),
-                    MUSE_MODEL,
-                    "xhigh",
-                );
-                assert!(
-                    assignment_for(&plan, &node.key).unwrap()["dispatch_runtime"]
-                        .is_text("opencode-cli")
-                );
+                let assignment = assignment_for(&plan, &node.key).unwrap();
+                assert_selection(assignment, "gpt-6.2-sol", "low");
+                assert!(assignment.get("dispatch_runtime").is_none());
             }
             Ok(())
         })

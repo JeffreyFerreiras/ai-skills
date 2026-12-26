@@ -96,19 +96,26 @@ def register(target, case_path, trimmed, seed, registration=None):
         task["catalog"] = {target.name: "Instruction file"}
     require(body.strip(), "Empty instruction target")
     bodies = {"withheld": "", "full": body, DISCOVERY: ""}
+    source = source_files(target)
+    if "full_reference" in task:
+        reference = task["full_reference"]
+        require(target.is_dir() and reference in source, f"Missing skill reference: {reference}")
+        text = (target / reference).read_text(encoding="utf-8-sig")
+        require(text.strip(), f"Empty skill reference: {reference}")
+        bodies["full"] += "\n\n" + text
     if trimmed:
         bodies["trimmed"] = trimmed.read_text(encoding="utf-8-sig")
     elif target.is_dir() and task.get("trim") and task["trim"] in body:
         bodies["trimmed"] = body.partition(task["trim"])[0]
     if "trimmed" in bodies:
-        require(0 < len(bodies["trimmed"].strip().encode()) < len(body.strip().encode()),
+        require(0 < len(bodies["trimmed"].strip().encode()) < len(bodies["full"].strip().encode()),
                 "Expected a shorter nonempty candidate")
     conditions = [name for name in CONDITIONS if name in bodies]
     task["bodies"] = bodies
     with TemporaryDirectory() as directory:
         trial = case.Trial(Path(directory), runtime_task(task, target))
         initial = digest(trial.initial)
-    return {"task": task, "source": source_files(target), "initial": initial, "case_sha256": fingerprint(case_path),
+    return {"task": task, "source": source, "initial": initial, "case_sha256": fingerprint(case_path),
             "runner": {p.name: fingerprint(p) for p in [*HERE.glob("*.py"), HERE / "isolated-codex.sh"]},
             **models,
             "seed": seed, "replicates": 3, "conditions": conditions, "trials": schedule(seed, 3, conditions), "margin": 2,

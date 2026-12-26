@@ -1,7 +1,9 @@
 """Packaging and failure boundaries for the canonical Rust graph."""
 import importlib.util
+import io
 import json
 from pathlib import Path
+import runpy
 import subprocess
 import unittest
 from unittest.mock import patch
@@ -60,3 +62,26 @@ class GraphPackageTests(unittest.TestCase):
             self.assertEqual(native.build(), {name: f"/cache/{name}" for name in native.COMMANDS})
         self.assertEqual(run.call_args.kwargs["cwd"], SKILL)
         self.assertIn("--locked", run.call_args.args[0])
+
+    def test_native_entry_point_prints_both_paths_from_one_locked_build(self):
+        paths = {name: str(ROOT / "cache with spaces" / name) for name in native.COMMANDS}
+        records = [dict(reason="compiler-artifact", target=dict(name=name), executable=path)
+                   for name, path in paths.items()]
+        result = subprocess.CompletedProcess([], 0, "\n".join(map(json.dumps, records)).encode())
+        with patch.object(subprocess, "run", return_value=result) as run, patch("sys.stdout", new_callable=io.StringIO) as output:
+            runpy.run_path(str(SKILL / "scripts/native.py"), run_name="__main__")
+        run.assert_called_once()
+        command = run.call_args.args[0]
+        self.assertEqual(command[:2], ["cargo", "build"])
+        self.assertIn("--locked", command)
+        self.assertIn("--release", command)
+        self.assertEqual([command[i + 1] for i, arg in enumerate(command) if arg == "--bin"], list(paths))
+        self.assertEqual(dict(line.split(" ", 1) for line in output.getvalue().splitlines()), paths)
+
+    def test_incomplete_build_prints_no_reusable_path(self):
+        record = dict(reason="compiler-artifact", target=dict(name="graphctl"), executable="/cache/graphctl")
+        result = subprocess.CompletedProcess([], 0, json.dumps(record).encode())
+        with patch.object(subprocess, "run", return_value=result), patch("sys.stdout", new_callable=io.StringIO) as output:
+            with self.assertRaises(SystemExit):
+                runpy.run_path(str(SKILL / "scripts/native.py"), run_name="__main__")
+        self.assertEqual(output.getvalue(), "")

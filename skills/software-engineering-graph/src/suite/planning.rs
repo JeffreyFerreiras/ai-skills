@@ -501,13 +501,8 @@ pub fn current_recommendations() {
             Some(hosts::current_revision(host).unwrap())
         );
         for node in ["tech_lead", "senior_engineer", "test_engineer"] {
-            let model = if host == "codex" && node == "test_engineer" {
-                hosts::MUSE_MODEL
-            } else {
-                core
-            };
             let effort = if host == "codex" { "xhigh" } else { "medium" };
-            assert!(assignment(&plan, node)["model"].is_text(model));
+            assert!(assignment(&plan, node)["model"].is_text(core));
             assert!(assignment(&plan, node)["reasoning_effort"].is_text(effort));
         }
         assert!(plan["helper_recommendation"].py_eq(&pair(scout, "low")));
@@ -515,29 +510,19 @@ pub fn current_recommendations() {
             "impact_mapper",
             "design_research_architecture",
             "design_research_validation",
+            "code_reviewer_naming",
         ] {
-            let model = if host == "codex" {
-                hosts::MUSE_MODEL
-            } else {
-                scout
-            };
-            let effort = if host == "codex" { "xhigh" } else { "low" };
-            assert!(assignment(&plan, node)["model"].is_text(model));
-            assert!(assignment(&plan, node)["reasoning_effort"].is_text(effort));
+            assert!(assignment(&plan, node)["model"].is_text(scout));
+            assert!(assignment(&plan, node)["reasoning_effort"].is_text("low"));
         }
         assert!(plan["publication_assignment"]["reasoning_effort"].is_text("low"));
+        assert!(plan.get("external_economy_option").is_none());
         if ["codex", "codex-astra"].contains(&host) {
             assert!(plan["economy_fanout_option"].py_eq(&pair(scout, "low")));
-            assert!(plan["external_economy_option"].py_eq(&Value::object([
-                ("model", hosts::MUSE_MODEL.into()),
-                ("reasoning_effort", "xhigh".into()),
-                ("dispatch_runtime", "opencode-cli".into())
-            ])));
             assert!(plan["model_options"][hosts::MUSE_MODEL]
                 .py_eq(&Value::list(hosts::MUSE_EFFORTS.iter().map(|&e| e.into()))));
         } else {
             assert!(plan.get("economy_fanout_option").is_none());
-            assert!(plan.get("external_economy_option").is_none());
             assert!(plan["model_options"].get(hosts::MUSE_MODEL).is_none());
         }
         assert!(plan["model_options"].get(core).is_some());
@@ -659,7 +644,7 @@ pub const CASES: &[(&str, fn())] = &[
         contracts::safety_floor,
     ),
     (
-        "test_sol_and_muse_are_the_default_for_every_size",
+        "test_native_sol_is_the_default_for_every_size",
         contracts::default_codex,
     ),
     (
@@ -671,7 +656,7 @@ pub const CASES: &[(&str, fn())] = &[
         contracts::role_assignment_fallback,
     ),
     (
-        "test_native_profile_defaults_match_or_require_external_dispatch",
+        "test_native_profile_defaults_match_codex",
         contracts::profile_defaults,
     ),
     (

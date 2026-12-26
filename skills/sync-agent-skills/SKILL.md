@@ -25,8 +25,57 @@ and --force. Back up replaced skills. Do not hold skills back for review or ask
 again. Use --skill to filter when the user names skills. Omit --all for
 update-only requests. Keep skills that never came from the repository, and
 preserve runtime data. Report paths, differences and removals.
-Sync skips `__pycache__` and folders with a valid `CACHEDIR.TAG`.
-Keep backups outside discovery. Confirm Codex discovery across
+
+For ordinary unsigned skill replacements, preview lists installed-only
+settings that stay live, including with `--no-backup`. At the skill root,
+keep `state` for a single UTF-8 value using letters, digits, underscores,
+spaces, dots or hyphens. Keep `settings.json`, `state.json` and
+`preferences.json` for UTF-8 JSON objects. Source files with matching
+names win. Stop on ambiguous names, links, executable settings, alternate
+streams or invalid content. Other installed-only files stay out of the
+new copy. Check for additional runtime data before replacement. This
+policy does not apply to signed installs, external bundles or exports.
+
+Unsigned sync skips `__pycache__` and folders with a valid `CACHEDIR.TAG`.
+When a .NET project's `obj` contains `project.assets.json` and matching
+NuGet metadata, copy and comparison skip recognized generated files.
+Keep Git-tracked files, unfamiliar entries and ordinary `obj` folders.
+Signed sync verifies the complete committed inventory.
+
+Keep one backup for each target in `.sync-agent-skills-backups` beside
+the profile skills directory. Use `--backup-root` for a separate location
+outside the source and all discovery roots. The legacy VS Code settings
+helper uses the same policy beside the settings directory. Preview shows
+the saved path and any planned recycling. Each target has a directory
+containing `previous` and `owner.json`. Keep them together.
+
+Changing `--backup-root` rotates the same target's previous backup.
+Sync records each explicit root once under `.sync-agent-skills-locations`
+beside the profile skills directory. Preserve these records across runs.
+Sync checks recorded locations and the default root before replacement.
+It stops on conflicting backups, invalid records or unavailable prior
+roots. A location record alone never authorizes recycling. Legacy copies
+in unrecorded locations remain untouched.
+
+Before replacement, recycle only a verified, unchanged backup of that
+target. Rotation uses the Windows Shell Recycle Bin with a per-item
+check that blocks permanent deletion, or `gio trash` on other systems.
+If recycling fails or the backup cannot be verified, stop and report
+the path. Preserve legacy backups,
+unknown data and interrupted transactions. Never delete a backup
+permanently or retry with `--no-backup` to bypass a failure.
+
+Sync checks the published backup against the original data and ownership
+record before installation and during cleanup. If verification fails
+before installation, sync restores the displaced copy. After installation
+it checks the displaced data and recycles the whole rollback directory.
+This keeps last-minute edits recoverable even with `--no-backup`, which
+skips the managed backup. If cleanup fails, inspect the reported rollback
+path or trash location and preserve concurrent edits before retrying.
+During self-update, sync keeps using the helpers loaded from the running
+installation until the process exits.
+
+Confirm Codex discovery across
 profiles before retiring matching legacy duplicates. If discovery is uncertain,
 keep both copies and follow [Codex discovery](references/codex-discovery.md).
 

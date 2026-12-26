@@ -4,8 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
+import errno
 import filecmp
 import hashlib
+import importlib.util
 import json
 import os
 import queue
@@ -13,6 +16,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -21,11 +25,36 @@ import zipfile
 from contextlib import contextmanager, nullcontext
 from datetime import datetime
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from typing import TYPE_CHECKING, Iterable
+from typing import TYPE_CHECKING, Iterable, NamedTuple
 from urllib.parse import urlsplit
 
 if TYPE_CHECKING:
     from signed_skills import SignedFile
+
+
+def adjacent_helper(name: str):
+    """Bind trusted siblings before an update can move or replace this installation."""
+    path = Path(__file__).resolve().with_name(f"{name}.py")
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise ImportError(f"Expected a regular sync helper: {path}")
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot load sync helper: {path}")
+    helper = importlib.util.module_from_spec(spec)
+    previous = sys.dont_write_bytecode
+    try:
+        sys.dont_write_bytecode = True
+        spec.loader.exec_module(helper)
+    finally:
+        sys.dont_write_bytecode = previous
+    return helper
+
+
+signed_skills = adjacent_helper("signed_skills")
+if os.name == "nt":
+    windows_streams = adjacent_helper("windows_streams")
+    windows_recycle = adjacent_helper("windows_recycle")
 
 
 INTERESTING_SUFFIXES = {
@@ -220,35 +249,380 @@ def is_build_cache(path: Path) -> bool:
         return handle.read(len(CACHE_DIRECTORY_SIGNATURE)) == CACHE_DIRECTORY_SIGNATURE
 
 
-def paths_identical(source: Path, target: Path) -> bool:
+def dotnet_products(obj: Path) -> tuple[set[str], set[str]]:
+    projects = [p for p in obj.parent.iterdir() if p.suffix in {".csproj", ".fsproj", ".vbproj"} and p.is_file()]
+    roots, outputs = set(), set()
+    for project in projects:
+        nuget = {project.name + ".nuget." + suffix for suffix in ("dgspec.json", "g.props", "g.targets")}
+        assets = obj / "project.assets.json"
+        if not assets.is_file() or assets.is_symlink():
+            continue
+        if not any((obj / name).is_file() and not (obj / name).is_symlink() for name in nuget):
+            continue
+        roots.update(nuget | {"project.assets.json", "project.nuget.cache"})
+        outputs.update(project.stem + suffix for suffix in (
+            ".AssemblyInfoInputs.cache", ".assets.cache", ".GeneratedMSBuildEditorConfig.editorconfig",
+            ".genruntimeconfig.cache", ".sourcelink.json", ".dll", ".pdb", ".exe",
+        ))
+        outputs.update(project.name + suffix for suffix in (
+            ".AssemblyReference.cache", ".CoreCompileInputs.cache", ".FileListAbsolute.txt",
+            ".CopyComplete", ".Up2Date", ".BuildWithSkipAnalyzers",
+        ))
+        language = project.suffix.removesuffix("proj")
+        outputs.update({project.stem + ".AssemblyInfo" + language, project.stem + ".GlobalUsings.g" + language})
+    return roots, outputs
+
+
+def generated_dotnet_file(path: Path, roots: set[str], outputs: set[str]) -> bool:
+    if len(path.parts) == 1:
+        return path.name in roots
+    if (len(path.parts) < 3 or path.parts[0] not in {"Debug", "Release"}
+            or not re.fullmatch(r"net(?:standard|coreapp)?\d+(?:\.\d+)?(?:-[\w.-]+)?", path.parts[1])):
+        return False
+    folders = path.parts[2:-1]
+    if folders and re.fullmatch(r"(?:win|linux|osx|browser|android|ios)(?:-[\w.-]+)+", folders[0]):
+        folders = folders[1:]
+    if folders:
+        return folders in {("ref",), ("refint",)} and path.name in outputs and path.suffix == ".dll"
+    return (path.name in outputs or path.name in {"apphost", "apphost.exe"}
+            or bool(re.fullmatch(r"\.NET(?:CoreApp|Standard|Framework),Version=v[\d.]+\.AssemblyAttributes\.(cs|vb|fs)",
+                                 path.name)))
+
+
+def tracked_obj_paths(obj: Path) -> set[Path]:
+    if not any(os.path.lexists(parent / ".git") for parent in (obj, *obj.parents)):
+        return set()
+    tracked = subprocess.check_output(
+        ["git", "-C", str(obj), "ls-files", "-z", "--cached", "--", "."], timeout=30,
+        env={k: v for k, v in os.environ.items() if k not in {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"}},
+    )
+    return {Path(os.fsdecode(entry)) for entry in tracked.split(b"\0") if entry}
+
+
+def dotnet_omissions(
+    source: Path, target: Path, preserve_source: bool = False, managed: frozenset[str] = frozenset(),
+) -> set[Path]:
+    """Apply the same tracked-path exceptions to both sides of a comparison."""
+    omitted = set()
+    for tree, other in ((source, target), (target, source)):
+        if not tree.is_dir() or (preserve_source and tree == source):
+            continue
+        for directory, names, _ in os.walk(tree):
+            parent = Path(directory)
+            names[:] = [name for name in names if not is_build_cache(parent / name)
+                        and not is_redirect((parent / name).lstat())]
+            if "obj" not in names:
+                continue
+            obj = parent / "obj"
+            roots, outputs = dotnet_products(obj)
+            if not roots:
+                continue
+            counterpart = other / obj.relative_to(tree)
+            tracked = tracked_obj_paths(obj)
+            if counterpart.is_dir():
+                tracked.update(tracked_obj_paths(counterpart))
+            for current, dirs, files in os.walk(obj, topdown=False):
+                folder = Path(current)
+                for name in files:
+                    path = folder / name
+                    relative = path.relative_to(obj)
+                    if (relative not in tracked and path.relative_to(tree).as_posix() not in managed
+                            and not is_redirect(path.lstat()) and path.is_file()
+                            and not (preserve_source and (source / path.relative_to(tree)).exists())
+                            and generated_dotnet_file(relative, roots, outputs) and not metadata(path)[1]):
+                        omitted.add(path)
+                if (dirs or files) and all(folder / name in omitted for name in dirs + files) and not metadata(folder)[1]:
+                    omitted.add(folder)
+    return omitted
+
+
+def paths_identical(source: Path, target: Path, omitted: set[Path] | None = None) -> bool:
     """Compare contents, ignoring build caches that sync never copies."""
     if source.is_file() and target.is_file():
         return sha256_file(source) == sha256_file(target)
     if source.is_dir() and target.is_dir():
-        comparison = filecmp.dircmp(source, target)
-        if comparison.funny_files:
+        if omitted is None:
+            omitted = dotnet_omissions(source, target)
+        comparison = filecmp.dircmp(source, target, ignore=[])
+        if comparison.funny_files or comparison.common_funny:
             return False
-        if not all(is_build_cache(source / name) for name in comparison.left_only):
+        if not all(source / name in omitted or is_build_cache(source / name) for name in comparison.left_only):
             return False
-        if not all(is_build_cache(target / name) for name in comparison.right_only):
+        if not all(target / name in omitted or is_build_cache(target / name) for name in comparison.right_only):
             return False
-        # filecmp.dircmp only compares os.stat() signatures by default.
-        # Check actual contents for differing files or subdirectories:
-        for common_file in comparison.common_files:
-            if sha256_file(source / common_file) != sha256_file(target / common_file):
+        for name in comparison.common_files + comparison.common_dirs:
+            left, right = source / name, target / name
+            if (left in omitted) != (right in omitted):
                 return False
-        return all(
-            is_build_cache(source / child) and is_build_cache(target / child)
-            or paths_identical(source / child, target / child)
-            for child in comparison.common_dirs
-        )
+            if left in omitted or is_build_cache(left) and is_build_cache(right):
+                continue
+            if not paths_identical(left, right, omitted):
+                return False
+        return True
     return False
 
 
-def backup_path(target: Path) -> Path:
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    backup_dir = target.parent / ".sync-agent-skills-backups"
-    return backup_dir / f"{target.name}.{stamp}"
+def is_redirect(info: os.stat_result) -> bool:
+    return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def reject_redirects(path: Path) -> None:
+    for part in (*reversed(path.parents), path):
+        if part.name == "..":
+            raise ValueError(f"Use a path without parent traversal: {path}")
+        try:
+            info = part.lstat()
+        except FileNotFoundError:
+            continue
+        if is_redirect(info):
+            raise ValueError(f"Refusing redirected path: {part}")
+
+
+def checked_backup_root(
+    profile: Path, requested: Path | None, *protected: Path, inspected: set[Path] | None = None,
+) -> Path:
+    root = (requested.expanduser().absolute() if requested is not None
+            else profile.parent / ".sync-agent-skills-backups")
+    reject_redirects(root)
+    root = root.resolve()
+    if root.exists() and not root.is_dir():
+        raise ValueError(f"Expected a backup directory: {root}")
+    codex = Path(os.environ.get("CODEX_HOME") or home() / ".codex").expanduser()
+    claude = default_roots()["claude"]
+    discovery = (
+        home() / AGENTS_SKILLS_RELATIVE, home() / ".cursor/skills", home() / ".cursor/skills-cursor",
+        home() / ".copilot/skills", home() / ".github/skills", home() / ".codex/skills", codex / "skills",
+        home() / ".claude/skills", home() / ".claude/plugins", claude / "skills", claude / "plugins",
+    )
+    for path in (profile, *protected, *discovery):
+        path = path.resolve()
+        if root.is_relative_to(path) or path.is_relative_to(root):
+            raise ValueError(f"Backup root {root} must not overlap {path}")
+    reject_signed_ancestors(root, inspected)
+    return root
+
+
+def backup_identity(target: Path) -> str:
+    identity = os.path.normcase(str(target))
+    return hashlib.sha256(os.fsencode(identity)).hexdigest()
+
+
+def backup_path(target: Path, backup_root: Path | None = None) -> Path:
+    target = target.resolve()
+    return checked_backup_root(target.parent, backup_root) / backup_identity(target)
+
+
+def recycle_backup(path: Path) -> Path | None:
+    return recycle_directory(path)
+
+
+def recycle_directory(path: Path) -> Path | None:
+    recycled = None
+    try:
+        if os.name == "nt":
+            recycled = windows_recycle.recycle(path)
+            if not recycled.is_dir():
+                raise OSError("Windows did not return a recoverable directory")
+        elif shutil.which("gio"):
+            subprocess.run(["gio", "trash", "--", str(path)], check=True, timeout=120)
+        else:
+            raise OSError("No supported trash service")
+    except (ImportError, OSError, subprocess.SubprocessError) as error:
+        raise RuntimeError(f"Recoverable recycling unavailable for {path}: {error}") from error
+    if os.path.lexists(path):
+        raise RuntimeError(f"Could not recycle {path}")
+    return recycled
+
+
+def metadata(path: Path) -> tuple[int, StreamDigests]:
+    return stat.S_IMODE(path.stat().st_mode), windows_streams.stream_digests(path) if os.name == "nt" else ()
+
+
+def content_signature(path: Path) -> SkillTreeSignature:
+    reject_redirects(path)
+    if path.is_file():
+        return {"": (sha256_file(path), *metadata(path))}, {}
+    return skill_tree_signature(path)
+
+
+def backup_record(target: Path, backup: Path, signature: SkillTreeSignature) -> bytes:
+    digest = hashlib.sha256(json.dumps(signature, sort_keys=True).encode("ascii")).hexdigest()
+    return json.dumps({
+        "sync-agent-skills": 1, "target": os.path.normcase(str(target)),
+        "backup": os.path.normcase(str(backup)), "sha256": digest,
+    }, sort_keys=True).encode("ascii")
+
+
+def verified_backup_exists(target: Path, backup: Path, expected: SkillTreeSignature | None = None) -> bool:
+    reject_redirects(backup)
+    if not backup.exists():
+        return False
+    marker = backup / "owner.json"
+    if not backup.is_dir() or {item.name for item in backup.iterdir()} != {"owner.json", "previous"}:
+        raise ValueError(f"Unrecognized backup, preserved: {backup}")
+    reject_redirects(marker)
+    actual = content_signature(backup / "previous")
+    if (not marker.is_file() or metadata(marker)[1] or metadata(backup)[1]
+            or marker.read_bytes() != backup_record(target, backup, actual)
+            or expected is not None and actual != expected):
+        raise ValueError(f"Unrecognized or modified backup, preserved: {backup}")
+    return True
+
+
+def verify_published_backup(target: Path, backup: Path, baseline: SkillTreeSignature) -> None:
+    if not verified_backup_exists(target, backup, baseline):
+        raise ValueError(f"Published backup is missing: {backup}")
+
+
+class BackupPlan(NamedTuple):
+    destination: Path
+    previous: Path | None
+    protected: tuple[Path, ...]
+    registration: tuple[Path, bytes] | None
+
+
+def location_record(target: Path, root: Path) -> bytes:
+    return json.dumps({
+        "sync-agent-skills-location": 1, "target": os.path.normcase(str(target)), "root": str(root),
+    }, sort_keys=True).encode("ascii")
+
+
+def location_name(record: bytes) -> str:
+    return hashlib.sha256(record).hexdigest() + ".json"
+
+
+def inspect_backup_locations(target: Path, root: Path | None, protected: tuple[Path, ...]) -> BackupPlan:
+    """Resolve only recorded roots and require independent proof for every occupied slot."""
+    target = target.resolve()
+    profile = target.parent
+    inspected = set()
+
+    def check(folder: Path | None, *reserved: Path) -> Path:
+        return checked_backup_root(profile, folder, *reserved, *protected, inspected=inspected)
+
+    default = check(None)
+    registry = check(profile.parent / ".sync-agent-skills-locations")
+    destination = check(root) / backup_identity(target)
+    index = registry / destination.name
+    reject_redirects(index)
+    roots = {default}
+    if index.exists():
+        if not index.is_dir() or metadata(index)[1] or not any(index.iterdir()):
+            raise ValueError(f"Unrecognized backup location index: {index}")
+        for entry in index.iterdir():
+            reject_redirects(entry)
+            if not entry.is_file() or entry.stat().st_nlink != 1 or metadata(entry)[1]:
+                raise ValueError(f"Unsafe backup location record: {entry}")
+            record = entry.read_bytes()
+            try:
+                previous_root = Path(json.loads(record)["root"])
+            except (KeyError, TypeError, ValueError) as error:
+                raise ValueError(f"Invalid backup location record: {entry}") from error
+            if (entry.name != location_name(record) or not previous_root.is_absolute()
+                    or location_record(target, previous_root) != record):
+                raise ValueError(f"Invalid backup location record: {entry}")
+            safe_root = check(previous_root, registry, default)
+            if previous_root != safe_root or not safe_root.is_dir():
+                raise ValueError(f"Cannot verify prior backup root: {previous_root}")
+            roots.add(safe_root)
+    registration = None
+    if destination.parent not in roots:
+        check(destination.parent, registry, default)
+        record = location_record(target, destination.parent)
+        registration = (index / location_name(record), record)
+        roots.add(destination.parent)
+    slots = {folder / destination.name for folder in roots}
+    if any(path != other and path.is_relative_to(other) for path in slots for other in slots):
+        raise ValueError(f"Overlapping backup locations for {target}")
+    existing = [slot for slot in slots if verified_backup_exists(target, slot)]
+    if len(existing) > 1:
+        raise ValueError(f"Conflicting managed backups for {target}, preserved: {existing}")
+    return BackupPlan(destination, existing[0] if existing else None, protected, registration)
+
+
+def plan_backup(target: Path, root: Path | None, actions: list[str], *protected: Path) -> BackupPlan:
+    plan = inspect_backup_locations(target, root, protected)
+    if plan.registration:
+        actions.append(f"record backup location in {plan.registration[0]}")
+    if plan.previous is not None:
+        actions.append(f"recycle previous backup {plan.previous}")
+    actions.append(f"backup {target} to {plan.destination / 'previous'}")
+    return plan
+
+
+def verify_backup_plan(target: Path, plan: BackupPlan, baseline: SkillTreeSignature) -> None:
+    backup = plan.destination
+    verify_published_backup(target, backup, baseline)
+    current = inspect_backup_locations(target, backup.parent, plan.protected)
+    if current != plan._replace(previous=backup, registration=None):
+        raise ValueError(f"Could not confirm the published backup location for {target}")
+
+
+def rename_noreplace(source: Path, destination: Path) -> None:
+    """Move a file or directory only if the destination is absent at the instant of the move."""
+    if sys.platform == "win32":
+        source.rename(destination)
+        return
+    if sys.platform == "linux":
+        at_fdcwd, rename_noreplace_flag = -100, 1
+        symbol = "renameat2"
+        types = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint)
+        args = (at_fdcwd, os.fsencode(source), at_fdcwd, os.fsencode(destination), rename_noreplace_flag)
+    elif sys.platform == "darwin":
+        rename_excl = 4
+        symbol = "renamex_np"
+        types = (ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint)
+        args = (os.fsencode(source), os.fsencode(destination), rename_excl)
+    else:
+        raise OSError(errno.ENOTSUP, "Atomic no-overwrite rename unavailable", str(destination))
+    move = getattr(ctypes.CDLL(None, use_errno=True), symbol, None)
+    if move is None:
+        raise OSError(errno.ENOTSUP, f"{symbol} unavailable", str(destination))
+    move.argtypes = types
+    move.restype = ctypes.c_int
+    if move(*args) != 0:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), str(source), None, str(destination))
+
+
+def save_backup(target: Path, displaced: Path, plan: BackupPlan, baseline: SkillTreeSignature) -> None:
+    backup = plan.destination
+    if inspect_backup_locations(target, backup.parent, plan.protected) != plan:
+        raise ValueError(f"Backup locations changed during staging: {target}")
+    reject_redirects(backup.parent)
+    backup.parent.mkdir(parents=True, exist_ok=True)
+    if plan.registration:
+        entry, record = plan.registration
+        reject_redirects(entry)
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        with entry.open("xb") as output:
+            output.write(record)
+        if inspect_backup_locations(target, backup.parent, plan.protected) != plan._replace(registration=None):
+            raise ValueError(f"Could not confirm the backup location for {target}")
+    if plan.previous is not None:
+        if not verified_backup_exists(target, plan.previous):
+            raise ValueError(f"Previous backup disappeared: {plan.previous}")
+        recycle_backup(plan.previous)
+        if os.path.lexists(plan.previous):
+            raise ValueError(f"Previous backup is still present: {plan.previous}")
+    reject_redirects(backup.parent)
+    with tempfile.TemporaryDirectory(prefix=".pending-", dir=backup.parent) as temporary:
+        pending = Path(temporary)
+        previous = pending / "previous"
+        if displaced.is_dir():
+            copy_signed_tree(displaced, previous)
+        else:
+            shutil.copy2(displaced, previous)
+        if content_signature(previous) != baseline or content_signature(displaced) != baseline:
+            raise ValueError(f"Could not back up all data: {target}")
+        (pending / "owner.json").write_bytes(backup_record(target, backup, baseline))
+        if os.path.lexists(backup):
+            raise ValueError(f"Backup destination is occupied: {backup}")
+        rename_noreplace(pending, backup)
+    try:
+        verify_backup_plan(target, plan, baseline)
+    except (OSError, ValueError) as error:
+        raise ValueError(f"Backup verification failed for {target}. Inspect {backup}. {error}") from error
 
 
 def list_skills_in_root(root: Path) -> dict[str, Path]:
@@ -478,8 +852,11 @@ def sync_skills_from_master(
     only_existing: bool = True,
     backup_root: Path | None = None,
     no_backup: bool = False,
+    protected: tuple[Path, ...] = (),
 ) -> list[dict[str, object]]:
     """Update skills in target_root from master_skills_dir."""
+    if not no_backup:
+        checked_backup_root(target_root.resolve(), backup_root, master_skills_dir)
     master_skills = list_skills_in_root(master_skills_dir)
     target_skills = list_skills_in_root(target_root)
     results: list[dict[str, object]] = []
@@ -500,6 +877,7 @@ def sync_skills_from_master(
             force=force,
             backup_root=backup_root,
             no_backup=no_backup,
+            protected=(master_skills_dir, *protected),
         )
         copy_res["skill"] = name
         results.append(copy_res)
@@ -527,8 +905,6 @@ def missing_master_skill(name: str, target_root: Path, apply: bool) -> dict[str,
 
 
 def sync_signed_skills(args: argparse.Namespace, master: Path, target_root: Path) -> list[dict[str, object]]:
-    import signed_skills
-
     allowed_signers = args.allowed_signers.expanduser().resolve()
     if allowed_signers.is_relative_to(master) or allowed_signers.is_relative_to(target_root):
         raise ValueError("Use an allowed signers file outside the master checkout and profile root")
@@ -565,8 +941,6 @@ def install_signed_skill(
     args: argparse.Namespace, target_root: Path, source: Path, receipt: dict,
     managed: dict[str, SignedFile], allowed_signers: Path,
 ) -> dict[str, object]:
-    import signed_skills
-
     name = source.name
     target = target_root / name
     actions = []
@@ -658,15 +1032,12 @@ def install_signed_skill(
         else:
             backup = None
             if baseline is not None and not args.no_backup:
-                default_backup_root = target_root / ".sync-agent-skills-backups"
-                backup_root = args.backup_root or default_backup_root
-                backup_root = backup_root.expanduser().resolve()
-                if (backup_root.is_relative_to(target_root) and backup_root != default_backup_root
-                        or backup_root.is_relative_to(args.master.expanduser().resolve())):
-                    raise ValueError("Use the default hidden backup directory or a backup root outside the profile and master")
-                backup = backup_root / backup_path(target).name
-                actions.insert(0, f"backup {target} to {backup}")
+                root = checked_backup_root(target_root, args.backup_root, args.master.expanduser())
+                backup = plan_backup(target, root, actions, args.master.expanduser(),
+                                     *(profile.expanduser() for profile in args.target_root))
             actions.insert(0, f"install verified files in {target}")
+            if baseline is not None:
+                actions.append("recycle the rollback copy after verification")
             if args.apply:
                 publish_signed_skill(staged, target, baseline, backup, staged_signature)
     result = {
@@ -684,14 +1055,6 @@ def remove_staged_file(path: Path) -> None:
 
 
 def skill_tree_signature(root: Path) -> SkillTreeSignature:
-    import signed_skills
-
-    if os.name == "nt":
-        from windows_streams import stream_digests
-
-    def metadata(path: Path) -> tuple[int, StreamDigests]:
-        return stat.S_IMODE(path.stat().st_mode), stream_digests(path) if os.name == "nt" else ()
-
     files, directories = signed_skills.regular_tree(root)
     return {
         name: (signed_skills.file_digest(path), *metadata(path))
@@ -704,63 +1067,92 @@ def copy_signed_tree(source: Path, target: Path) -> None:
         shutil.copytree(source, target, symlinks=True)
         return
 
-    from windows_streams import copy_directory_streams
-
     shutil.copytree(source, target, symlinks=True)
-    copy_directory_streams(source, target)
+    windows_streams.copy_directory_streams(source, target)
 
 
 def publish_signed_skill(
-    staged: Path, target: Path, baseline: SkillTreeSignature | None, backup: Path | None,
+    staged: Path, target: Path, baseline: SkillTreeSignature | None, backup: BackupPlan | Path | None,
     staged_signature: SkillTreeSignature | None = None,
 ) -> None:
     if staged_signature is None:
         staged_signature = skill_tree_signature(staged)
     target.parent.mkdir(parents=True, exist_ok=True)
-    # Keep displaced files outside discovery, on the target filesystem for rollback.
-    transaction = Path(tempfile.mkdtemp(prefix=".signed-skill-", dir=target.parent))
-    incoming = transaction / "incoming"
-    displaced = transaction / "previous"
-    installed = False
-    try:
+    with tempfile.TemporaryDirectory(prefix=".signed-skill-", dir=target.parent) as temporary:
+        incoming = Path(temporary) / "incoming"
         copy_signed_tree(staged, incoming)
         if skill_tree_signature(incoming) != staged_signature:
             raise ValueError(f"Could not copy all staged skill data: {target}")
-        if backup is not None:
-            backup.parent.mkdir(parents=True, exist_ok=True)
+        publish_replacement(incoming, target, baseline, backup)
+
+
+def publish_replacement(
+    incoming: Path, target: Path, baseline: SkillTreeSignature | None, backup: BackupPlan | Path | None,
+) -> None:
+    if isinstance(backup, Path):
+        planned = inspect_backup_locations(target, backup.parent, ())
+        if planned.destination != backup:
+            raise ValueError(f"Unexpected backup destination: {backup}")
+        backup = planned
+    transaction = Path(tempfile.mkdtemp(prefix=".sync-rollback-", dir=target.parent))
+    displaced = transaction / "previous"
+    rollback_ready = False
+    installed = False
+    try:
         if baseline is not None:
-            target.rename(displaced)
-            if skill_tree_signature(displaced) != baseline:
+            rename_noreplace(target, displaced)
+            rollback_ready = True
+            if content_signature(displaced) != baseline:
                 raise ValueError(f"Profile skill changed during staging: {target}")
-        elif os.path.lexists(target):
-            raise ValueError(f"Profile skill appeared during staging: {target}")
-        if backup is not None:
-            # Finish the requested backup while the previous folder can still be restored.
-            with tempfile.TemporaryDirectory(prefix=".signed-skill-backup-", dir=backup.parent) as temporary:
-                staged_backup = Path(temporary) / "previous"
-                copy_signed_tree(displaced, staged_backup)
-                if skill_tree_signature(staged_backup) != baseline:
-                    raise ValueError(f"Could not back up all skill data: {target}")
-                staged_backup.rename(backup)
-            if skill_tree_signature(displaced) != baseline:
-                raise ValueError(f"Profile skill changed during backup: {target}")
-        incoming.rename(target)
+            if backup is not None:
+                save_backup(target, displaced, backup, baseline)
+                if content_signature(displaced) != baseline:
+                    raise ValueError(f"Profile skill changed during backup: {target}")
+        if os.path.lexists(target):
+            raise ValueError(f"Target appeared during replacement: {target}")
+        rename_noreplace(incoming, target)
         installed = True
     finally:
-        if displaced.exists() and not installed:
+        if rollback_ready and not installed:
             try:
-                displaced.rename(target)
+                if os.path.lexists(target):
+                    raise FileExistsError(target)
+                rename_noreplace(displaced, target)
             except OSError as error:
-                raise RuntimeError(f"Restore the previous skill from {displaced}") from error
-        shutil.rmtree(transaction, onerror=retry_read_only_cleanup)
+                raise RuntimeError(f"Restore the previous target from {displaced}") from error
+        if installed and rollback_ready:
+            recycle_rollback(transaction, target, baseline, backup)
+        else:
+            transaction.rmdir()
 
 
-def retry_read_only_cleanup(function, path, error):
-    if isinstance(error[1], PermissionError):
-        os.chmod(path, stat.S_IWRITE)
-        function(path)
-    else:
-        raise error[1]
+def verify_rollback(transaction: Path, baseline: SkillTreeSignature) -> None:
+    reject_redirects(transaction)
+    if ({item.name for item in transaction.iterdir()} != {"previous"} or metadata(transaction)[1]
+            or content_signature(transaction / "previous") != baseline):
+        raise ValueError(f"Rollback data changed during publication: {transaction}")
+
+
+def recycle_rollback(
+    transaction: Path, target: Path, baseline: SkillTreeSignature, backup: BackupPlan | None,
+) -> None:
+    """Keep writes made after verification recoverable by recycling the entire transaction."""
+    recovery = transaction / "previous"
+    try:
+        verify_rollback(transaction, baseline)
+        if backup is not None:
+            verify_backup_plan(target, backup, baseline)
+        recycled = recycle_directory(transaction)
+        if recycled is not None:
+            recovery = recycled / "previous"
+            verify_rollback(recycled, baseline)
+        if backup is not None:
+            verify_backup_plan(target, backup, baseline)
+    except (OSError, ValueError, RuntimeError) as error:
+        location = str(recovery) if os.path.lexists(recovery) else f"system trash for {transaction.name}"
+        raise RuntimeError(
+            f"Installed {target} but stopped rollback cleanup. Inspect {location}. {error}"
+        ) from error
 
 
 def run_git(*arguments: str) -> str:
@@ -869,9 +1261,13 @@ def is_receipt_name(name: str) -> bool:
     return name.rstrip(" .").casefold() == SKILL_SIGNATURE_RECEIPT
 
 
-def reject_signed_ancestors(path: Path) -> None:
+def reject_signed_ancestors(path: Path, inspected: set[Path] | None = None) -> None:
     for parent in (path, *path.parents):
-        if parent.is_dir() and any(is_receipt_name(child.name) for child in parent.iterdir()):
+        if inspected is not None:
+            if parent in inspected:
+                continue
+            inspected.add(parent)
+        if parent.is_dir() and any(is_receipt_name(name) for name in os.listdir(parent)):
             raise ValueError(f"{parent} requires signed sync with --allowed-signers")
 
 
@@ -894,7 +1290,7 @@ def find_receipt(path: Path, ancestors: frozenset[Path] = frozenset()) -> Path |
 
 
 def names_to_omit(
-    directory: str, names: list[str], omit_root: Path | None = None,
+    directory: str, names: list[str], omit_root: Path | None = None, generated: set[Path] | None = None,
 ) -> list[str]:
     """Omit build caches from a copy and reject installed signature receipts."""
     omitted = []
@@ -907,14 +1303,28 @@ def names_to_omit(
             raise ValueError(f"Installed signature receipts cannot be copied by unsigned sync: {child}")
         if is_receipt_name(child.resolve().name):
             raise ValueError(f"Installed signature receipts cannot be copied by unsigned sync: {child}")
-        if is_build_cache(child):
+        if is_build_cache(child) or generated and child in generated:
             omitted.append(name)
     return omitted
 
 
+def export_omissions(source: Path, target: Path) -> set[Path]:
+    """Use receipt entries only to retain additional files during unsigned export."""
+    receipt = source / SKILL_SIGNATURE_RECEIPT
+    if not receipt.is_file():
+        return dotnet_omissions(source, target)
+    try:
+        files = json.loads(receipt.read_bytes())["manifest"]["files"]
+    except (ValueError, TypeError, KeyError):
+        return set()
+    if not isinstance(files, dict):
+        return set()
+    return dotnet_omissions(source, target, managed=frozenset(files))
+
+
 def copy_source(source: Path, target_root: Path, target_name: str | None, apply: bool, force: bool,
                 backup_root: Path | None = None, no_backup: bool = False, *,
-                strip_install_receipt: bool = False) -> dict[str, object]:
+                strip_install_receipt: bool = False, protected: tuple[Path, ...] = ()) -> dict[str, object]:
     name = target_name if target_name is not None else source.name
     if (not name or name in {".", ".."} or name != name.rstrip(" .")
             or any(character in name for character in '/\\:<>"|?*')
@@ -923,6 +1333,8 @@ def copy_source(source: Path, target_root: Path, target_name: str | None, apply:
     if is_receipt_name(name) or is_receipt_name(source.name):
         raise ValueError("Installed signature receipts cannot be copied by unsigned sync")
     source = source.expanduser().resolve()
+    protected = (source, *protected)
+    reject_redirects(target_root.expanduser().absolute() / name)
     target_root = target_root.expanduser().resolve()
     target = target_root / name
     resolved_target = target.resolve()
@@ -935,22 +1347,26 @@ def copy_source(source: Path, target_root: Path, target_name: str | None, apply:
     reject_signed_ancestors(resolved_target)
     if receipt := find_receipt(resolved_target):
         raise ValueError(f"{receipt.parent} requires signed sync with --allowed-signers")
+    if no_backup and backup_root is not None:
+        raise ValueError("--no-backup and --backup-root cannot be combined")
+    if not no_backup:
+        backup_root = checked_backup_root(target_root, backup_root, source)
     if strip_install_receipt:
         if not source.is_dir() or not (source / "SKILL.md").is_file():
             raise ValueError("--strip-install-receipt requires a skill directory")
-        if backup_root is not None and backup_root.expanduser().resolve().is_relative_to(source):
-            raise ValueError("Backup root must be outside source and target")
         for child in source.iterdir():
             if not is_receipt_name(child.name) and (receipt := find_receipt(child)):
                 raise ValueError(f"Installed signature receipts cannot be copied by unsigned sync: {receipt}")
         with tempfile.TemporaryDirectory(prefix="export-skill-") as temporary:
             exported = Path(temporary) / name
+            generated = export_omissions(source, target)
 
             def omit_receipt(directory: str, names: list[str]) -> list[str]:
-                return names_to_omit(directory, names, omit_root=source)
+                return names_to_omit(directory, names, omit_root=source, generated=generated)
 
             shutil.copytree(source, exported, ignore=omit_receipt)
-            result = copy_unsigned_content(exported, target_root, target, apply, force, backup_root, no_backup)
+            result = copy_unsigned_content(exported, target_root, target, apply, force, backup_root, no_backup,
+                                           preserve_source=True, protected=protected)
             result["source"] = str(source)
             result["actions"].insert(0, f"export {source} without its installed signature receipt")
         return result
@@ -962,75 +1378,107 @@ def copy_source(source: Path, target_root: Path, target_name: str | None, apply:
         with tempfile.TemporaryDirectory(prefix="resolved-skill-") as temporary:
             resolved = Path(temporary) / name
             provenance = resolve_external_skill(source, resolved)
-            result = copy_source(resolved, target_root, name, apply, force, backup_root, no_backup)
+            result = copy_unsigned_content(resolved, target_root, target, apply, force, backup_root, no_backup,
+                                           preserve_source=True, protected=protected)
             result["source"] = str(source)
             result["external_source"] = provenance
             result["actions"].insert(0, f"resolved {provenance['repository']} at {provenance['revision']}")
         return result
-    return copy_unsigned_content(source, target_root, target, apply, force, backup_root, no_backup)
+    return copy_unsigned_content(source, target_root, target, apply, force, backup_root, no_backup, protected=protected)
+
+
+def installed_settings(source: Path, target: Path) -> dict[Path, tuple[bytes, int]]:
+    """Retain only unambiguous data files found exclusively in an ordinary installed skill."""
+    if not (source / "SKILL.md").is_file() or not (target / "SKILL.md").is_file():
+        return {}
+    known = {"state", "state.json", "settings.json", "preferences.json"}
+    incoming = {item.name for item in source.iterdir()}
+    retained = {}
+    for path in target.iterdir():
+        name = path.name.rstrip(" .").casefold()
+        if name not in known:
+            continue
+        matches = {item for item in incoming if item.rstrip(" .").casefold() == name}
+        if matches == {path.name} and path.is_file() == (source / path.name).is_file():
+            continue
+        if matches or name != path.name:
+            raise ValueError(f"Ambiguous runtime settings path: {path}")
+        info = path.lstat()
+        if (is_redirect(info) or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                or info.st_mode & 0o111 or metadata(path)[1]):
+            raise ValueError(f"Unsafe runtime settings file: {path}")
+        data = path.read_bytes()
+        try:
+            text = data.decode("utf-8-sig")
+            if name == "state":
+                if not re.fullmatch(r"[\w .-]*\r?\n?", text):
+                    raise ValueError("Expected a single plain-text state value")
+            elif not isinstance(json.loads(text), dict):
+                raise ValueError("Expected a settings object")
+        except ValueError as error:
+            raise ValueError(f"Unsafe runtime settings content: {path}") from error
+        retained[path] = data, stat.S_IMODE(info.st_mode)
+    return retained
 
 
 def copy_unsigned_content(
     source: Path, target_root: Path, target: Path, apply: bool, force: bool,
-    backup_root: Path | None, no_backup: bool,
+    backup_root: Path | None, no_backup: bool, *, preserve_source: bool = False,
+    protected: tuple[Path, ...] = (),
 ) -> dict[str, object]:
-    resolved_target = target.resolve()
     if receipt := find_receipt(source):
         raise ValueError(f"Installed signature receipts cannot be copied by unsigned sync: {receipt}")
     result = {
         "source": str(source), "target": str(target), "apply": apply, "changed": False, "actions": [],
     }
-    if no_backup and backup_root is not None:
-        raise ValueError("--no-backup and --backup-root cannot be combined")
-    if not no_backup:
-        backup_root = (backup_root.expanduser().absolute() if backup_root is not None
-                       else target.parent / ".sync-agent-skills-backups")
-        resolved_backup = backup_root.resolve()
-        reject_signed_ancestors(resolved_backup)
-        if resolved_backup.is_relative_to(resolved_target) or resolved_backup.is_relative_to(source):
-            raise ValueError("Backup root must be outside source and target")
     if not target_root.exists():
         result["actions"].append(f"create directory {target_root}")
         if apply:
             target_root.mkdir(parents=True, exist_ok=True)
-    if target.exists() and paths_identical(source, target):
+    target_exists = os.path.lexists(target)
+    baseline = content_signature(target) if target_exists and apply and force else None
+    settings = installed_settings(source, target) if target_exists and not preserve_source else {}
+    generated = dotnet_omissions(source, target, preserve_source)
+    if target_exists and paths_identical(source, target, generated | set(settings)):
         result["actions"].append("target already matches source")
         return result
     backup = None
-    if target.exists():
+    if target_exists:
         if not force:
             result["actions"].append("target differs; rerun with --force to replace")
             return result
+        for path in sorted(settings):
+            result["actions"].append(f"preserve installed settings {path}")
         if no_backup:
-            result["actions"].append(f"replace {target} without a retained backup")
+            result["actions"].append(f"replace {target} without a managed backup")
         else:
-            backup = backup_root / backup_path(target).name
-            result["actions"].append(f"backup {target} to {backup}")
+            backup = plan_backup(target, backup_root, result["actions"], *protected)
     result["actions"].append(f"copy {source} to {target}")
+    if target_exists:
+        result["actions"].append("recycle the rollback copy after verification")
     result["changed"] = True
     if apply:
         with tempfile.TemporaryDirectory(prefix=".unsigned-skill-", dir=target_root) as temporary:
             staging = Path(temporary)
             incoming = staging / "incoming"
             if source.is_dir():
-                shutil.copytree(source, incoming, ignore=names_to_omit)
+                shutil.copytree(source, incoming, ignore=lambda directory, names: names_to_omit(
+                    directory, names, generated=generated,
+                ))
             else:
                 shutil.copy2(source, incoming)
+            for path, (data, mode) in settings.items():
+                if baseline[0].get(path.name) != (hashlib.sha256(data).hexdigest(), mode, ()):
+                    raise ValueError(f"Runtime settings changed during staging: {path}")
+                destination = incoming / path.name
+                with destination.open("xb") as output:
+                    output.write(data)
+                destination.chmod(mode)
             if receipt := find_receipt(incoming):
                 raise ValueError(f"Installed signature receipts cannot be copied by unsigned sync: {receipt}")
             if receipt := find_receipt(target):
                 raise ValueError(f"{receipt.parent} requires signed sync with --allowed-signers")
-            displaced = None
-            if target.exists():
-                displaced = (staging / "previous") if no_backup else backup
-                displaced.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(str(target), str(displaced))
-            try:
-                incoming.rename(target)
-            except BaseException:
-                if displaced is not None:
-                    shutil.move(str(displaced), str(target))
-                raise
+            publish_replacement(incoming, target, baseline, backup)
     return result
 
 
@@ -1126,21 +1574,26 @@ def load_json_object(path: Path) -> tuple[dict[str, object], bool]:
     return data, is_jsonc
 
 
-def write_json_object(path: Path, data: dict[str, object]) -> None:
+def write_json_object(path: Path, data: dict[str, object], baseline: SkillTreeSignature | None) -> None:
+    path = path.absolute()
+    reject_redirects(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
-        backup = backup_path(path)
-        backup.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, backup)
-    with path.open("w", encoding="utf-8", newline="\n") as handle:
-        json.dump(data, handle, indent=4)
-        handle.write("\n")
+    backup = backup_path(path) if baseline is not None else None
+    with tempfile.TemporaryDirectory(prefix=".settings-", dir=path.parent) as temporary:
+        incoming = Path(temporary) / "incoming"
+        if baseline is not None:
+            shutil.copy2(path, incoming)
+        with incoming.open("w", encoding="utf-8", newline="\n") as handle:
+            json.dump(data, handle, indent=4)
+            handle.write("\n")
+        publish_replacement(incoming, path, baseline, backup)
 
 
 def doctor_vscode(settings_path: Path | None, apply: bool) -> dict[str, object]:
     settings_path = (settings_path or vscode_user_settings_path()).expanduser()
-    settings_exists = settings_path.exists()
-    settings, settings_is_jsonc = load_json_object(settings_path)
+    settings_exists = os.path.lexists(settings_path)
+    baseline = content_signature(settings_path) if settings_exists and apply else None
+    settings, settings_is_jsonc = load_json_object(settings_path) if settings_exists else ({}, False)
     locations = settings.get("chat.agentSkillsLocations")
     if not isinstance(locations, dict):
         locations = {}
@@ -1164,8 +1617,9 @@ def doctor_vscode(settings_path: Path | None, apply: bool) -> dict[str, object]:
     actions = []
     if changed:
         actions.append(f"update {settings_path}")
-        if settings_exists:
-            actions.append(f"backup existing settings beside {settings_path}")
+        if settings_exists and not settings_is_jsonc:
+            plan_backup(settings_path.resolve(), None, actions)
+            actions.append("recycle the rollback copy after verification")
         if settings_is_jsonc:
             actions.append("preserve JSONC comments and trailing commas with a manual or JSONC-aware edit")
         if apply:
@@ -1174,7 +1628,7 @@ def doctor_vscode(settings_path: Path | None, apply: bool) -> dict[str, object]:
                     f"refusing to rewrite JSONC settings as strict JSON: {settings_path}; "
                     "apply the reported settings with a JSONC-aware editor"
                 )
-            write_json_object(settings_path, desired)
+            write_json_object(settings_path, desired, baseline)
     else:
         actions.append(f"VS Code agent skill settings already include {VSCODE_AGENTS_SKILLS_LOCATION}")
 
@@ -1214,7 +1668,7 @@ def main() -> int:
     sync_parser.add_argument("--force", action="store_true", help="Replace differing target after backing it up")
     sync_parser.add_argument("--json", action="store_true", help="Print JSON")
     sync_parser.add_argument("--backup-root", type=Path, help="Store recoverable backups outside discovery roots")
-    sync_parser.add_argument("--no-backup", action="store_true", help="Replace without retaining a backup")
+    sync_parser.add_argument("--no-backup", action="store_true", help="Skip the managed backup and recycle the rollback copy")
     sync_parser.add_argument("--strip-install-receipt", action="store_true",
                              help="Export a skill for publication without its installed signature receipt")
 
@@ -1255,7 +1709,7 @@ def main() -> int:
     sync_from_master_parser.add_argument("--force", action="store_true", help="Replace differing target after backing it up")
     sync_from_master_parser.add_argument("--json", action="store_true", help="Print JSON")
     sync_from_master_parser.add_argument("--backup-root", type=Path, help="Store recoverable backups outside discovery roots")
-    sync_from_master_parser.add_argument("--no-backup", action="store_true", help="Replace without retaining a backup")
+    sync_from_master_parser.add_argument("--no-backup", action="store_true", help="Skip the managed backup and recycle the rollback copy")
     sync_from_master_parser.add_argument("--allowed-signers", type=Path, help="Trusted OpenSSH allowed signers file for signed sync")
     sync_from_master_parser.add_argument("--manifest", type=Path, help="Signed manifest path (default: .skill-signatures.json in master)")
 
@@ -1272,8 +1726,6 @@ def main() -> int:
 
     args = parser.parse_args()
     if args.command == "sign-skills":
-        import signed_skills
-
         with tempfile.TemporaryDirectory(prefix="sign-skills-") as temporary:
             inventory = signed_skills.archive_skills(args.master.expanduser().resolve(), Path(temporary) / "skills")
             receipts = {
@@ -1292,6 +1744,7 @@ def main() -> int:
         return 0
 
     if args.command == "sync":
+        reject_redirects(args.target_root.expanduser().absolute())
         with profile_write_lock(args.target_root.expanduser()) if args.apply else nullcontext():
             result = copy_source(args.source, args.target_root, args.target_name, args.apply, args.force,
                                  args.backup_root, args.no_backup, strip_install_receipt=args.strip_install_receipt)
@@ -1338,11 +1791,16 @@ def main() -> int:
         if not master_skills_dir.is_dir():
             raise FileNotFoundError(f"master skills directory not found at {master_skills_dir}")
 
+        for target in args.target_root:
+            reject_redirects(target.expanduser().absolute())
         target_roots = [target.expanduser().resolve() for target in args.target_root]
         all_results = []
         for target_root in target_roots:
             is_shared_profile = target_root == shared_root.resolve()
             with profile_write_lock(target_root) if args.apply else nullcontext():
+                if target_root == target_roots[0] and not args.no_backup:
+                    for profile in target_roots:
+                        checked_backup_root(profile, args.backup_root, master_path, *target_roots)
                 if args.allowed_signers:
                     res = sync_signed_skills(args, master_path, target_root)
                 else:
@@ -1355,6 +1813,7 @@ def main() -> int:
                         only_existing=not args.all,
                         backup_root=args.backup_root,
                         no_backup=args.no_backup,
+                        protected=(master_path, *target_roots),
                     )
                 all_results.extend(res)
                 if is_shared_profile:

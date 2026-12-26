@@ -12,4 +12,6 @@ Prefer [TypeScript](reference/node_mcp_server.md) with Zod or [Python](reference
 
 Review types, consistency and duplication. Run npm run build or python -m py_compile on the server, then exercise it with MCP Inspector.
 
-Follow the [evaluation guide](reference/evaluation.md). Inspect tools and explore data with reads. Write ten independent realistic questions requiring multiple calls, each with a stable, exact answer. Verify each answer yourself using read-only operations. Deliver XML with an evaluation root and qa_pair elements containing question and answer.
+Follow the [evaluation guide](reference/evaluation.md). Inspect tools and explore data only through independently verified read-only operations. Write ten independent realistic questions requiring multiple calls, each with a stable, exact answer. Verify each answer using those operations. Deliver XML with an evaluation root and qa_pair elements containing question and answer.
+
+Run the evaluator only on a trusted server with restricted test data. Require the operator to specify an available Claude model with `--model` and repeat `--read-only-tool` for each exact name they trust for all inputs. Server annotations alone never authorize calls. The evaluator sends questions, approved tool definitions and results to Anthropic.

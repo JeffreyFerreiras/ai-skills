@@ -15,15 +15,22 @@ choosing a stronger model.
 Use a separate session. If another workflow called this one, its routing, deadline
 and repair rules win.
 
-Before dispatch, check these for the intended workspace: CLI version, model listing
-and metadata, availability, tools, limits, effort syntax, prices, regions, and data
-terms for everything the worker could access. Verify missing evidence with the
-provider. Never change global settings or credentials. Reject every GPT-5.6 variant.
+Before sending data, including on session reuse and retries, verify the CLI
+version, current model listing and metadata, availability, tools, limits, effort
+syntax and prices. For external routes verify the exact release behind any ID
+or alias and current authorization for the route and all data the worker could
+access. Check provider and intermediary data use, training, retention and region
+against workspace and user restrictions. Verify missing evidence with the
+provider. Exclude unverified or conflicting routes. Never change global settings
+or credentials.
 
 Honor explicit model, runtime, provider and effort choices independently, including
-user exceptions to effort floors. Require a supported variant, and never substitute
-silently for an exact-only request. For Muse Spark without an exact ID, prefer
-`opencode-go/muse-spark-1.3-contributor`, then another eligible listed Spark.
+user exceptions to effort floors. Require a supported variant. Reject every GPT-5.6
+variant and all deprecated routes, including `opencode-go/muse-spark-1.3-contributor`,
+even if listed or pinned. For a Muse Spark family request, choose only a verified
+eligible Spark from the live listing. Never invent an ID. If a pin is unsupported
+or ineligible, or no eligible Spark matches the request, stop and report the gap
+without substitution.
 
 For automatic selection, start at the most demanding task type that applies and
 consider only that model or stronger ones. Leave broad implementation, design
@@ -68,18 +75,17 @@ Never infer capability or speed from a label alone.
 
 ## Execute
 
-Give each new native agent the newest model that supports its role, tools and
-effort. Honor any model, effort or family the user named. Choose from what this
-host lists: a catalog tool such as Codex's `list_agent_models`, or the model
-options on the agent tool, as in Claude Code. A listed family alias such as
-`opus` is a valid choice unless the user pinned an exact version. Compare
-versions numerically within a family.
+For new native agents, honor user model, family and effort pins over tier
+defaults. From the host's agent options or catalog (`list_agent_models` on
+Codex), pick the newest model supporting the role, tools and effort. Compare
+versions numerically within the family. Listed aliases like `opus` suffice
+unless a version is pinned.
 
-If a preset or inherited default would use an older model, set the model and
-effort on a configurable agent and keep the role's limits. Start it without this
-conversation's history: `fork_turns: "none"` on Codex, or any agent type except
-`fork` in Claude Code. If the host cannot confirm or honor the choice, say so
-and follow this workflow's fallback rules. Never downgrade silently.
+If presets or defaults conflict, set model and effort on a configurable
+agent with the same role limits and fresh context (`fork_turns: "none"` on
+Codex, non-`fork` on Claude Code). Never downgrade silently.
+If the host cannot confirm or honor the choice, report it and follow
+the route rules above.
 
 Record a scoped baseline, then send a packet with only:
 

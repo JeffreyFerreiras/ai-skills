@@ -1,6 +1,6 @@
 ---
 name: writing-loop
-description: Draft or substantively revise prose with Unslop, a Reducer, an independent Editor, and a final English Teacher review. Use for substantive writing or editing and explicit writing-loop requests.
+description: Produce a substantial draft or rewrite with independent review. Use for finished prose deliverables, explicit writing-loop requests or a workflow's required prose review. Skip standalone co-authoring sessions, cleanup, shortening, proofreading and single-pass edits.
 ---
 
 # Writing loop
@@ -9,30 +9,29 @@ The Supervisor delivers the exact draft accepted first by the independent Editor
 and then by the English Teacher. The loop allows three repairs in total by
 default. The initial draft does not count as a repair.
 
-Use this loop for substantive prose writing and editing or when the user asks
-for it explicitly. Route standalone AI-phrasing cleanup to `unslop`, shortening
-to `writing-reducer`, and proofreading or teacher feedback to `english-teacher`.
-Honor explicit single-pass requests.
-It also does not apply to code review, to writing or editing executable code, or to recursive use
-inside its own run: do not start new loops for internal role packets, source
-quotations used as evidence, or routine status messages. The requested writing
-deliverable runs through the loop; the machinery around it does not.
+Honor explicit single-pass requests and required reviews in the calling workflow.
+For standalone requests, use `doc-coauthoring` to develop a document with its
+author, `unslop` for AI-phrasing cleanup, `writing-reducer` for shortening and
+`english-teacher` for proofreading or teacher feedback.
+
+Exclude code review and executable code changes. Never invoke writing-loop
+recursively or for internal role packets, source quotations used as evidence
+or routine status messages.
 
 ## Set up
 
-Give each new native agent the newest model that supports its role, tools and
-effort. Honor any model, effort or family the user named. Choose from what this
-host lists: a catalog tool such as Codex's `list_agent_models`, or the model
-options on the agent tool, as in Claude Code. A listed family alias such as
-`opus` is a valid choice unless the user pinned an exact version. Compare
-versions numerically within a family. On Claude, use Fable only when the user
-selects it, and default Opus to `medium` effort.
+Honor user model, family and effort pins independently. For native agents,
+pick the newest model supporting the role, tools and effort from the host's
+agent options or catalog (`list_agent_models` on Codex). Compare versions
+numerically within each family. Listed aliases like `opus` suffice unless a
+version is pinned. On Claude, default Opus to `medium` and reserve Fable
+for explicit user requests.
 
-If a preset or inherited default would use an older model, set the model and
-effort on a configurable agent and keep the role's limits. Start it without this
-conversation's history: `fork_turns: "none"` on Codex, or any agent type except
-`fork` in Claude Code. If the host cannot confirm or honor the choice, say so
-and follow this workflow's fallback rules. Never downgrade silently.
+If presets or defaults conflict, set model and effort on a configurable
+agent with the same role limits and fresh context (`fork_turns: "none"` on
+Codex, non-`fork` on Claude Code). Never downgrade silently.
+If the host cannot confirm or honor the choice, report it and treat
+that assignment as unavailable.
 
 Identify the audience, purpose, deliverable, sources, and constraints from the
 request. Resolve routine choices directly. Ask only when missing context would

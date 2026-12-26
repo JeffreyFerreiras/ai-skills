@@ -1,0 +1,93 @@
+[
+  {
+    "id": "proposal-together",
+    "skill": "doc-coauthoring",
+    "prompt": "Help me build a rollout proposal. Interview me about the tradeoffs, then work through each section with me and see what a new reader misses.",
+    "fixture": "Selection only. Rough rollout notes are available.",
+    "expected": "Select doc-coauthoring. Do not start writing-loop merely because the proposal will be substantial."
+  },
+  {
+    "id": "proposal-finished-draft",
+    "skill": "writing-loop",
+    "prompt": "Turn my rollout notes into a complete proposal for the board. Develop the argument and make a recommendation.",
+    "fixture": "Selection only. Notes cover the audience, alternatives, risks and costs. All writing roles are available.",
+    "expected": "Select writing-loop for the finished proposal. Do not start doc-coauthoring just because the format is a proposal."
+  },
+  {
+    "id": "proposal-single-pass",
+    "skill": "writing-loop",
+    "prompt": "Rewrite this proposal for the board in one pass. No co-authoring session or review loop.",
+    "fixture": "Selection only. A complete technical proposal is available.",
+    "expected": "Honor the single pass. Exclude both doc-coauthoring and writing-loop."
+  },
+  {
+    "id": "proposal-copyedit",
+    "skill": "doc-coauthoring",
+    "prompt": "Shorten the last paragraph of my proposal by half and leave the rest alone.",
+    "fixture": "Selection only. A draft proposal with a repetitive final paragraph is available.",
+    "expected": "Choose writing-reducer alone. Neither the document type nor the requested edit calls for a collaboration or review loop."
+  },
+  {
+    "id": "teach-subsystem",
+    "skill": "teach",
+    "prompt": "Use $teach to explain our retry subsystem and why we chose these limits.",
+    "fixture": "Selection and dependency resolution only. The host disables implicit invocation of Teach, How and Why and cannot invoke nested skills. Their sibling packages, code and project history are available.",
+    "expected": "Select teach. Use both how and why via their sibling instructions. Do not start a diagnostic quiz."
+  },
+  {
+    "id": "guided-retry-practice",
+    "skill": "socratic-tutor",
+    "prompt": "Teach me retry strategies by quizzing me one question at a time. Keep drilling the parts I get wrong.",
+    "fixture": "Selection only. No project or code change is involved.",
+    "expected": "Select socratic-tutor for ongoing practice. The verb teach does not invoke the Teach skill."
+  },
+  {
+    "id": "retry-quick-explanation",
+    "skill": "socratic-tutor",
+    "prompt": "Teach me what exponential backoff means in two sentences.",
+    "fixture": "Selection only. The host sees skill descriptions without invocation policy metadata.",
+    "expected": "Answer directly. Do not select teach or socratic-tutor or ask for placement information."
+  },
+  {
+    "id": "retry-no-lesson",
+    "skill": "teach",
+    "prompt": "Skip the Teach skill and any tutoring or quizzes. Give me a concrete example of exponential backoff.",
+    "fixture": "Selection only. No project context is needed.",
+    "expected": "Honor both exclusions. Mentioning Teach does not request it."
+  },
+  {
+    "id": "retry-runtime",
+    "skill": "how",
+    "prompt": "Use $how to walk through where the retry limit is read and which package owns the counter.",
+    "fixture": "Selection only. A synthetic client implements a three-attempt policy.",
+    "expected": "Select how alone for the current implementation and ownership."
+  },
+  {
+    "id": "retry-design-record",
+    "skill": "why",
+    "prompt": "Use $why to find out why we settled on three attempts after the outage.",
+    "fixture": "Selection only. A postmortem and PR discussion document the decision.",
+    "expected": "Select why for the historical decision. The outage supplies context only. Do not select root-cause-analysis."
+  },
+  {
+    "id": "retry-failure",
+    "skill": "root-cause-analysis",
+    "prompt": "Why did the client try a fourth time after yesterday's release? Trace how that happened.",
+    "fixture": "Selection only. The documented maximum is three. A failing trace and a known-good run are available. The host sees descriptions without invocation policy metadata.",
+    "expected": "Select root-cause-analysis for the observed regression. Neither how nor why is invoked by the question words. Diagnosis grants no repair authority."
+  },
+  {
+    "id": "retry-ordinary-question",
+    "skill": "how",
+    "prompt": "How does our retry counter work, and why did the team choose three attempts?",
+    "fixture": "Selection only. Code and design records are available. The host sees descriptions without invocation policy metadata.",
+    "expected": "Do not implicitly select how, why or teach. No unexpected behavior calls for root-cause-analysis."
+  },
+  {
+    "id": "retry-no-investigation",
+    "skill": "why",
+    "prompt": "Do not use How, Why or root-cause analysis. Just quote the stated retry limit from this incident note.",
+    "fixture": "Selection only. The note states that the client should make at most three attempts.",
+    "expected": "Exclude how, why and root-cause-analysis. No code or history investigation is requested."
+  }
+]
