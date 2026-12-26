@@ -1,7 +1,6 @@
 ---
 name: maintain-formal-verification-skill
-description: "Bring a project's formal verification back in line with the code after the code changes: find the commits that touched verified code, update the model, harness, or properties to describe the code as it is now, rerun, and say whether each failure is drift in the verification or a bug in the code. Use for /maintain-formal-verification-skill, \"is the model still true to the code\", or after merges and refactors that touched verified code without rechecking it."
-disable-model-invocation: true
+description: "Bring a project's formal verification back in line with the code after the code changes: find the commits that touched verified code, update the model, harness, or properties to describe the code as it is now, rerun, and say whether each failure is drift in the verification or a bug in the code. Use only when the user names maintain-formal-verification-skill or another skill calls it."
 ---
 
 # Maintain a formal verification skill
@@ -56,3 +55,5 @@ Tell the user, for each check:
 Say outright which failures were drift in the verification and which were bugs in the code. For a check that passed before you updated it and fails after, say that the old pass was on a stale description.
 
 Put the verification updates in a change of their own, separate from any product fix.
+
+Adapted from [Lauren Tan's Pstack maintain-formal-verification-skill](https://github.com/cursor/plugins/blob/3f7f415a493a0d5d42c8a178469f0146e8e7f6a1/pstack/skills/maintain-formal-verification-skill/SKILL.md). Modified for this repository: invocation rules only. [MIT license](LICENSE.txt).

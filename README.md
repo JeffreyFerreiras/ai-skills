@@ -92,7 +92,7 @@ Every canonical skill, alphabetically. Names come from `SKILL.md`; summaries com
 | [domain-modeling](skills/domain-modeling/SKILL.md) | Sharpen domain terms, glossaries, and decisions |
 | [english-teacher](skills/english-teacher/SKILL.md) | Review prose for composition, grammar, and mechanics |
 | [explain](skills/explain/SKILL.md) | Explain code changes with a sequence diagram |
-| [formal-verification-tla](skills/formal-verification-tla/SKILL.md) | Check if code or a design can break or get stuck |
+| [formal-verification-tla](skills/formal-verification-tla/SKILL.md) | Check if a design can break or get stuck |
 | [frontend-design](skills/frontend-design/SKILL.md) | Design distinctive, responsive web interfaces |
 | [full-send](skills/full-send/SKILL.md) | Review and complete authorized delivery |
 | [full-stop](skills/full-stop/SKILL.md) | Prepare reviewed work for the final user action |
