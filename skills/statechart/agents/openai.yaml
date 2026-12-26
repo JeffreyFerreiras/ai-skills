@@ -1,0 +1,6 @@
+interface:
+  display_name: "Statechart"
+  short_description: "Check and draw a TLA+ model or Lean proof"
+  default_prompt: "Use $statechart to check this TLA+ model and draw how it moves between states."
+policy:
+  allow_implicit_invocation: false

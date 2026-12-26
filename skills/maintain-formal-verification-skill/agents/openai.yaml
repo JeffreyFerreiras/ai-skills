@@ -1,0 +1,6 @@
+interface:
+  display_name: "Maintain Formal Verification Skill"
+  short_description: "Update a verification after code changes"
+  default_prompt: "Use $maintain-formal-verification-skill to bring our verification back in line with the current code."
+policy:
+  allow_implicit_invocation: false
