@@ -54,6 +54,14 @@ needs them. A missing required dependency or independent reviewer is a blocker.
 - **Code or runtime behavior:** apply relevant implementation guidance, including
   `clean-code` for production code and architecture guidance when boundaries
   change. Run the smallest set of relevant tests, lint, type checks, and builds.
+  Outside a graph run, if a mistake in the change would harm money, permissions
+  or shared data, the result depends on repeats, retries, overlapping requests
+  or event order, and no project check covers it, the implementation writer runs
+  `create-formal-verification-skill` once before the panel. Its generated files,
+  including the new skill, stay on this code route even under `orchestrator-mode`
+  and start neither `writing-loop` nor `generic-loop`. Report older bugs without
+  fixing them; if the skill or its tools are missing, report "not checked" and
+  continue, but run the check even if charts are unavailable.
   Run `review-panel` once per delivery, as the final review before the merge
   gate: finish the work, bring the branch up to date, and get required CI passing
   first. Give it the scoped diff, untracked task files, and validation evidence.

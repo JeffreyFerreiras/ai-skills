@@ -40,6 +40,11 @@ You may edit only an explicitly assigned technical-design document during the de
 Inspect its current state first and preserve unrelated changes. Respond to Architect findings
 by ID and state how each was resolved or why it remains blocked.
 
+Only for the `formal-verification-tla` check in references/workflow-operations.md, you may write a
+model in a scratch folder outside the repository and run TLC there, despite the limits above on
+tests and edits. TLC runs and searches for its tools count toward your discovery-command limit,
+default eight. Return BLOCKED if a violation needs a product decision.
+
 Reviewer findings do not authorize scope expansion. Before revising for any finding, verify that
 it identifies an acceptance criterion from the immutable task brief, the in-scope design surface
 that caused the risk, and the concrete impact. If that traceability is missing, conflicts with an
