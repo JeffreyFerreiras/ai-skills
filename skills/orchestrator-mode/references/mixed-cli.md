@@ -5,7 +5,7 @@ assignments or standalone Cursor Agent CLI workers. Keep other same-client
 chats on their native controls.
 Confirm both clients use the intended account, cwd and project. Verify persisted
 sessions are user-accessible, and register a host completion notification before
-launch. If unavailable, use the [fallback](../SKILL.md#start-and-select-chats).
+launch. If unavailable, follow the [chat-start rules](../SKILL.md#start-and-select-chats).
 
 Write `<job>.brief.md` in the authorized private inbox. Launch from the parent's
 working directory with a unique job per turn. The first argument names the worker.

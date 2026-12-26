@@ -112,8 +112,10 @@ Stop early when the applicable reviews pass.
 
 Retain scope, current candidate or head, proof, findings, consumed repairs,
 workflow owner, endpoint, and active monitor in task state. Changed inputs
-invalidate affected proof. They do not reopen the panel. A governed skill edit
-after acceptance needs a new `generic-loop` version and review; any other prose edit after acceptance needs a
+invalidate affected proof. They do not reopen the panel: the single-panel rule
+takes precedence over `review-panel`'s instruction to start a fresh review when
+its target changes. A governed skill edit after acceptance needs a new
+`generic-loop` version and review; any other prose edit after acceptance needs a
 new writing-loop version and review. Material scope or design changes return to
 the governing plan or the user.
 

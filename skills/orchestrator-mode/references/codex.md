@@ -13,4 +13,5 @@ capture, disclose that and verify the complete native history instead.
 
 Resume only from a matching event. Check turn status and history after a
 disconnect. Never start a CLI process to impersonate a Desktop thread.
-Use the [fallback](../SKILL.md#start-and-select-chats) if start is absent.
+Follow the [chat-start rules](../SKILL.md#start-and-select-chats) if start is
+absent or refused.

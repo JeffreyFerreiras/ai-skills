@@ -57,8 +57,9 @@ Immediately before readiness or merge, fetch the base and read the live PR.
 Bind the result to its exact head and base commits. Confirm all of these:
 
 - The PR is open, not a draft, on the intended base and task branch.
-- Current proof covers the final candidate and relevant base changes. The one
-  panel run is complete, and any later commits passed full-send's repair check.
+- Current proof covers the final candidate and relevant base changes. Every
+  review that applies to this work is complete. Where full-send calls for the
+  panel, its one run is complete and later commits passed the repair check.
   Every material in-scope finding has an evidence-backed disposition.
   No required thread or review remains unresolved.
 - Required CI checks pass for that head. Skipped, missing, pending, or

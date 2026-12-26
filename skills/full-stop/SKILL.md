@@ -15,8 +15,9 @@ orchestrated skill updates, proof, reviews, repair limits,
 and repository delivery instructions. These overrides take precedence.
 The request authorizes the same scoped preparation and task-branch publication,
 including lease-protected task-branch rewrites, but grants no merge permission.
-Full-send's single-panel rule applies here: run `review-panel` once, just before
-the handoff gate, and never rerun it unless the user asks.
+Full-send's single-panel rule applies here: where its routing calls for
+`review-panel`, run it once, just before the handoff gate, and never rerun it
+unless the user asks.
 When `orchestrator-mode` governs creating or updating an agent skill, the
 existing `generic-loop` remains the sole owner under full-send's rule; ordinary
 prose keeps `writing-loop`. Add no separate owner or budget.
