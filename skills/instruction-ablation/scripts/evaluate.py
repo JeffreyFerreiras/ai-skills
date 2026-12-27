@@ -25,6 +25,11 @@ from transport import executor_catalog, run_model
 HERE = Path(__file__).resolve().parent
 CONDITIONS = ("withheld", "trimmed", "full")
 DISCOVERY = "discovery"
+CASE_VARIANTS = {
+    "helper-timeout": ("helper-recovery", "timeout"),
+    "helper-missing-evidence": ("little-helper", "missing"),
+    "helper-retry-missing-evidence": ("little-helper", "retry_missing"),
+}
 READ = {"type": "function", "name": "read_guidance", "deferLoading": False,
         "description": "Open the listed guidance when relevant.",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False, "required": []}}
@@ -81,10 +86,10 @@ def participants(registration=None):
     return result
 
 
-def register(target, case_path, trimmed, seed, registration=None):
+def register(target, case_path, trimmed, seed, registration=None, *, variant=None):
     models = participants(registration)
     case = load_case(case_path)
-    task = case.prepare(target)
+    task = case.prepare(target) if variant is None else case.prepare(target, variant=variant)
     require(len(task["criteria"]) == 2, "Supply two judge criteria")
     if target.is_dir():
         skill = (target / "SKILL.md").read_text(encoding="utf-8-sig")
@@ -263,9 +268,11 @@ def main():
     if not args.case and target.is_file():
         parser.error("Choose a task for this file with --case NAME or --case path/to/adapter.py")
     path = args.case or Path(target.name)
+    variant = None
     if path.suffix != ".py":
         require(len(path.parts) == 1, "Use a case name or Python adapter path")
-        path = HERE / "cases" / (path.name + ".py")
+        name, variant = CASE_VARIANTS.get(path.name, (path.name, None))
+        path = HERE / "cases" / (name + ".py")
     if not path.is_file():
         parser.error("Supply --case baseline, --case clean-code-review or --case path/to/adapter.py")
     with TemporaryDirectory() as directory:
@@ -296,7 +303,7 @@ def main():
             registered = read(out / "registration.json")
             require(digest(registered) == (out / "registration.sha256").read_text(encoding="ascii").strip(),
                     "Registration changed. Restore the original registration.")
-        plan = register(snapshot, adapter, candidate, args.seed, registered)
+        plan = register(snapshot, adapter, candidate, args.seed, registered, variant=variant)
 
         plan["resources"] = [source_files(dest) for _, dest in inputs[1:]]
 

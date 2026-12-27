@@ -317,6 +317,16 @@ pub fn recommend_with(
     catalog_for(host)?;
     if uses_family_options(host, revision) {
         let (family, effort) = match (host, workload) {
+            (_, "dormant_research") => {
+                for family in ["sol", "astra"] {
+                    for &level in model_families::EFFORTS {
+                        if let Ok(model) = model_families::latest(options, family, level) {
+                            return Ok((model, level.into()));
+                        }
+                    }
+                }
+                return Err("No visible Sol or Astra pair for legacy research.".into());
+            }
             (_, "helper") => ("sol", "low"),
             ("codex", _) => ("sol", "xhigh"),
             (_, "review") => ("astra", "high"),

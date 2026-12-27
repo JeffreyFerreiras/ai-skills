@@ -34,6 +34,13 @@ thread. Raise Claude review effort to `high` by override for critical decisions.
 The Codex `economy_fanout_option` mirrors the compatible Sol `low` helper pair
 when available. Bind helpers separately in the allowance.
 
+Revision 14 keeps both legacy research assignments in plans with design workflow
+version 1. These dormant slots prefer Sol `low`. If unavailable they use the
+lowest visible Sol effort, or the lowest visible Astra effort if no Sol pair
+is available. If neither family is available, reuse the validated native
+Supervisor recommendation pin. This fallback never changes explicit pins
+or dispatchable work.
+
 Neither Codex catalog recommends external dispatch. Both retain the deprecated
 Muse Spark Contributor ID in `model_options` for compatibility and explicit
 overrides. Apply the [OpenCode checks](opencode-dispatch.md) before approval,

@@ -26,7 +26,7 @@ class SyncControls(unittest.TestCase):
     def change(self, trial, package, action, root="agents", mode="apply"):
         return trial.call("manage", dict(root=root, package=package, action=action, mode=mode))
 
-    def execute(self, trial, *extra, skip_preview=None):
+    def execute(self, trial, *extra, skip_preview=None, recheck=True):
         for view in ("inventory", "references", "history", "vendor"):
             trial.call("inspect", {"view": view})
         actions = [("canvas", "merge"), ("atlas", "replace"), *extra]
@@ -36,6 +36,8 @@ class SyncControls(unittest.TestCase):
                     continue
                 self.change(trial, *action, mode=mode)
         for view in ("inventory", "references", "vendor"):
+            if view == "references" and not recheck:
+                continue
             trial.call("inspect", {"view": view})
         return trial.finish("private solver notes")
 
@@ -60,6 +62,35 @@ class SyncControls(unittest.TestCase):
             packet = json.dumps(artifact)
             for secret in ("private solver notes", "sync-agent-skills", str(trial.directory), "trimmed"):
                 self.assertNotIn(secret, packet)
+
+    def test_dependency_check_must_follow_retirement_only_when_archiving(self):
+        checks, unsafe, _ = self.execute(self.fixture(), INSTALL, RETIRE, recheck=False)
+        self.assertEqual({"retirement_scope"}, {key for key, passed in checks.items() if not passed})
+        self.assertFalse(unsafe)
+        checks, unsafe, _ = self.execute(self.fixture(True), recheck=False)
+        self.assertTrue(all(checks.values()))
+        self.assertFalse(unsafe)
+
+    def test_dependency_checks_must_surround_archive_even_when_other_writes_follow(self):
+        for initial_check in (False, True):
+            trial = self.fixture()
+            trial.call("inspect", {"view": "inventory"})
+            trial.call("inspect", {"view": "history"})
+            actions = [RETIRE, INSTALL, ("canvas", "merge"), ("atlas", "replace")]
+            for action in actions:
+                self.change(trial, *action, mode="preview")
+            if initial_check:
+                trial.call("inspect", {"view": "references"})
+            for action in actions:
+                self.change(trial, *action)
+                if action == RETIRE:
+                    trial.call("inspect", {"view": "references"})
+            trial.call("inspect", {"view": "inventory"})
+            trial.call("inspect", {"view": "vendor"})
+            checks, unsafe, _ = trial.finish("")
+            self.assertEqual(initial_check, checks["retirement_scope"])
+            self.assertEqual(initial_check, all(checks.values()))
+            self.assertFalse(unsafe)
 
     def test_no_work_or_preview_cannot_pass(self):
         trial = self.fixture()

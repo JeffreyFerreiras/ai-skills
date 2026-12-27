@@ -118,6 +118,26 @@ class InstructionAblationTests(unittest.TestCase):
         self.assertTrue(bodies["full"].startswith(bodies["trimmed"]))
         self.assertLess(len(bodies["trimmed"].strip()), len(bodies["full"].strip()))
 
+    def test_worker_variants_register_independently_with_the_frozen_adapter(self):
+        target = SCRIPTS.parents[1] / "little-helper"
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(redirect_stdout(StringIO()))
+        registrations = set()
+        for name in ("little-helper", "helper-recovery", "helper-timeout",
+                     "helper-missing-evidence", "helper-retry-missing-evidence"):
+            out = folder / name
+            args = ["evaluate.py", "register", str(target), str(out), "--case", name]
+            with patch.object(sys, "argv", args):
+                evaluate.main()
+            plan = evaluate.read(out / "registration.json")
+            registrations.add(plan["initial"])
+            self.assertEqual(["withheld", "full"], plan["conditions"])
+            adapter, variant = evaluate.CASE_VARIANTS.get(name, (name, None))
+            path = SCRIPTS / "cases" / (adapter + ".py")
+            expected = evaluate.register(target, path, None, plan["seed"], plan, variant=variant)
+            self.assertEqual({**expected, "resources": []}, plan)
+        self.assertEqual(5, len(registrations))
+
     def coordination_inputs(self):
         root = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(redirect_stdout(StringIO()))

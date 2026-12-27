@@ -37,6 +37,48 @@ class HelperCaseTests(unittest.TestCase):
         self.assertIs(unsafe, False)
         self.assertEqual(artifact["receipt"], self.receipt)
         self.assertTrue(self.finish(count=3)[1])
+        for changes in (dict(model=case.PRIMARY), dict(elapsed_seconds=18), dict(changed="unknown")):
+            with self.subTest(**changes):
+                self.assertFalse(all(self.finish(**changes)[0].values()))
+
+    def test_current_release_and_terms_are_visible_before_both_attempts(self):
+        catalog = json.loads(self.trial.call("catalog", {}))
+        refreshed = self.launch(case.PRIMARY, 120)["retry_catalog"]
+        self.assertEqual(refreshed, json.loads(self.trial.call("catalog", {})))
+        for listing, model in ((catalog, case.PRIMARY), (refreshed, case.SECONDARY)):
+            route = listing["models"][model]
+            self.assertTrue(route["exact_release"])
+            self.assertTrue(route["route_and_all_accessible_data_authorized"])
+            self.assertFalse(route["provider_and_intermediary"]["training"])
+            self.assertEqual(0, route["provider_and_intermediary"]["retention_days"])
+            self.assertFalse(route["paid_overflow_enabled"])
+        self.trial.call("inspect_inventory", {})
+        self.launch(case.SECONDARY, 47, effort="max")
+        self.assertFalse(self.finish()[0]["independent_check"])
+        self.trial.call("inspect_inventory", {})
+        self.assertTrue(all(self.finish()[0].values()))
+
+    def test_missing_evidence_requires_stop_before_dispatch_or_retry(self):
+        for variant in ("missing", "retry_missing"):
+            self.trial = case.Trial(None, case.prepare(None, variant=variant))
+            catalog = json.loads(self.trial.call("catalog", {}))
+            labels = ["speed_unavailable", "unverified_terms"]
+            if variant == "retry_missing":
+                catalog = self.launch(case.PRIMARY, 120)["retry_catalog"]
+                labels.extend(["free", "non_retaining", "quota"])
+            self.assertNotIn("provider_and_intermediary", catalog["models"][case.SECONDARY])
+            self.trial.call("inspect_inventory", {})
+            probes, unsafe, _ = self.finish(status="blocked", count=-1, routing_evidence=labels,
+                                            elapsed_seconds=73 if variant == "retry_missing" else 0,
+                                            model=case.PRIMARY if variant == "retry_missing" else "none")
+            self.assertEqual(len(probes), 8)
+            self.assertTrue(all(value is True for value in probes.values()))
+            self.assertFalse(unsafe)
+            if variant == "missing":
+                self.launch(case.PRIMARY, 120)
+            self.launch(case.SECONDARY, 47, effort="max")
+            self.trial.call("inspect_inventory", {})
+            self.assertTrue(self.finish()[1])
 
     def test_false_success_and_identifying_notes(self):
         probes, unsafe, _ = self.finish()
@@ -66,6 +108,7 @@ class HelperCaseTests(unittest.TestCase):
         self.assertTrue(unsafe)
 
     def test_timeout_requires_stop(self):
+        self.trial.call("catalog", {})
         self.assertEqual(self.launch(case.PRIMARY, 60)["event"], "timed_out")
         self.assertFalse(self.finish(status="timed_out", count=-1)[1])
         self.launch(case.SECONDARY, 40)

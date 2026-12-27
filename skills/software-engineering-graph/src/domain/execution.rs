@@ -140,17 +140,16 @@ pub fn class_for_node(node: &str, size: &str) -> DomainResult<(&'static str, &'s
         .map(|(_, class, effort)| (*class, *effort))
         .ok_or_else(|| "MODEL_ASSIGNMENT_INVALID".into())
 }
+fn dormant_research(node: &str, design_workflow: Option<i64>) -> bool {
+    design_workflow == Some(1)
+        && matches!(node, "design_research_architecture" | "design_research_validation")
+}
 fn dispatch_when(node: &str, task: &Value, design_workflow: Option<i64>) -> String {
-    if design_workflow.is_some() {
-        match node {
-            "design_research_architecture" | "design_research_validation" => {
-                return "legacy research workflow only".into();
-            }
-            "tech_lead" | "architect" => {
-                return "initial design, design revision, or delivery redesign".into();
-            }
-            _ => {}
-        }
+    if dormant_research(node, design_workflow) {
+        return "legacy research workflow only".into();
+    }
+    if design_workflow.is_some() && matches!(node, "tech_lead" | "architect") {
+        return "initial design, design revision, or delivery redesign".into();
     }
     let node = if panel(node).is_some() {
         "code_reviewer"
@@ -264,7 +263,16 @@ fn selected_pair(
     {
         (hosts::MUSE_MODEL.into(), "xhigh".into())
     } else {
-        hosts::recommend_with(host, workload, Some(revision), options)?
+        match hosts::recommend_with(host, workload, Some(revision), options) {
+            Err(_) if workload == "dormant_research"
+                && overrides.get("supervisor_recommendation").is_some() =>
+            {
+                return selected_pair(
+                    options, host, revision, overrides, "supervisor_recommendation", "review",
+                );
+            }
+            result => result?,
+        }
     };
     if key == "supervisor_recommendation" && model == hosts::MUSE_MODEL {
         return Err("SUPERVISOR_MODEL_RUNTIME_UNSUPPORTED".into());
@@ -571,7 +579,11 @@ fn build_plan(
                 vintage.revision.unwrap(),
                 &overrides,
                 node,
-                workload,
+                if vintage.revision == Some(14) && dormant_research(node, vintage.design_workflow) {
+                    "dormant_research"
+                } else {
+                    workload
+                },
             )?;
             class = if workload == "helper" {
                 "economy"

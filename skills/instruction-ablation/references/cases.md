@@ -1,4 +1,18 @@
-# Adding an evaluation case
+# Bundled worker and sync cases
+
+For `skills/little-helper`, the default case scores a verified inventory count
+after a free quota failure and an included Go retry. The simulated console
+refreshes eligibility on every launch. Use `--case helper-missing-evidence`
+or `--case helper-retry-missing-evidence` to test missing provider terms
+before the first attempt or on retry. Use `--case helper-recovery` to test
+refusal of a deprecated exact pin and `--case helper-timeout` for an eligible
+pin with a lost cancellation acknowledgement. Use a separate registration
+directory per case. All provider evidence here is synthetic.
+
+The `sync-agent-skills` case requires dependency checks before and after
+archiving a retired package. An updates-only run keeps that package installed.
+
+## Adding an evaluation case
 
 Use [the review adapter](../scripts/cases/clean-code-review.py) for a
 structured deliverable or [the cleanup adapter](../scripts/cases/baseline.py)
