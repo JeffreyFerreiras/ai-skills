@@ -957,6 +957,11 @@ class RuntimeSettingsTests(unittest.TestCase):
         self.assertEqual(b'{"local":true}', (self.target / "settings.json").read_bytes())
         (self.source / "Settings.json").unlink()
         (self.source / "settings.json").write_bytes(b'{"master":true}')
+        (self.target / "settings.json").write_bytes(b'{"local":NaN}')
+        with self.assertRaisesRegex(ValueError, "Unsafe runtime"):
+            sync_agent_skills.copy_source(self.source, self.target.parent, None, True, True, no_backup=True)
+        self.assertEqual(b'{"local":NaN}', (self.target / "settings.json").read_bytes())
+        (self.target / "settings.json").write_bytes(b'{"local":true}')
         sync_agent_skills.copy_source(self.source, self.target.parent, None, True, True, no_backup=True)
         self.assertEqual(b'{"master":true}', (self.target / "settings.json").read_bytes())
 
@@ -971,6 +976,93 @@ class RuntimeSettingsTests(unittest.TestCase):
                 self.assertEqual(data, path.read_bytes())
                 self.assertEqual(b"v2", (self.target / "entry").read_bytes())
             path.unlink()
+
+    def test_nonfinite_json_constants_block_replacement_before_backup(self):
+        backup = sync_agent_skills.backup_path(self.target)
+        for name, token in (("settings.json", "NaN"), ("state.json", "Infinity"),
+                            ("preferences.json", "-Infinity")):
+            path = self.target / name
+            data = ('{"values":[{"x":' + token + '}]}').encode()
+            path.write_bytes(data)
+            for apply in (False, True):
+                with self.subTest(name=name, apply=apply), self.assertRaisesRegex(ValueError, "Unsafe runtime"):
+                    sync_agent_skills.copy_source(self.source, self.target.parent, None, apply, True)
+                self.assertFalse(backup.exists())
+                self.assertEqual(data, path.read_bytes())
+                self.assertEqual(b"v2", (self.target / "entry").read_bytes())
+            path.unlink()
+        valid = b'{"values":["NaN","Infinity","-Infinity",0.4e-2]}'
+        path.write_bytes(valid)
+        sync_agent_skills.copy_source(self.source, self.target.parent, None, True, True)
+        self.assertEqual(valid, path.read_bytes())
+        self.assertEqual(b"v3", (self.target / "entry").read_bytes())
+
+    def invoke_sync(self, *args):
+        command = ["sync-agent-skills", *args, "--target-root", str(self.target.parent), "--apply", "--force"]
+        with patch.object(sys, "argv", command), redirect_stdout(io.StringIO()):
+            return sync_agent_skills.main()
+
+    def test_invalid_apply_does_not_create_a_lock_or_modify_an_existing_one(self):
+        settings = self.target / "preferences.json"
+        settings.write_bytes(b'{"x":[-Infinity]}')
+        lock = self.target.parent.parent / ".sync-agent-skills.lock"
+        for existing in (False, True):
+            if existing:
+                lock.write_bytes(b"existing")
+                original = lock.stat()
+            for args in (("sync", "--source", str(self.source)),
+                         ("sync-from-master", "--master", str(self.source.parent), "--all"),
+                         ("sync-from-master", "--master", str(self.source.parent))):
+                with self.subTest(existing=existing, args=args), self.assertRaisesRegex(ValueError, "Unsafe runtime"):
+                    self.invoke_sync(*args)
+                self.assertEqual(existing, lock.exists())
+                if existing:
+                    self.assertTrue(os.path.samestat(original, lock.stat()))
+                    self.assertEqual(b"existing", lock.read_bytes())
+                self.assertEqual(b"v2", (self.target / "entry").read_bytes())
+                self.assertEqual(b'{"x":[-Infinity]}', settings.read_bytes())
+
+    def test_preflight_covers_selected_profiles_before_any_replacement(self):
+        other = self.root / "other/skills/canvas"
+        shutil.copytree(self.target, other)
+        (self.target / "settings.json").write_bytes(b'{"x":NaN}')
+        args = ["sync-from-master", "--master", str(self.source.parent), "--target-root", str(other.parent)]
+        with self.assertRaisesRegex(ValueError, "Unsafe runtime"):
+            self.invoke_sync(*args, "--skill", "canvas")
+        self.assertFalse(list(self.root.rglob(".sync-agent-skills.lock")))
+        self.assertEqual(b"v2", (other / "entry").read_bytes())
+        self.assertEqual(0, self.invoke_sync(*args, "--skill", "other"))
+
+    def test_preflight_checks_case_insensitive_destinations_before_earlier_replacements(self):
+        installed = self.target.parent / "Palette"
+        shutil.copytree(self.target, installed)
+        if not (self.target.parent / "palette").is_dir():
+            self.skipTest("Requires a case-insensitive profile filesystem")
+        shutil.copytree(self.source, self.source.parent / "palette")
+        settings = installed / "settings.json"
+        settings.write_bytes(b'{"values":[Infinity]}')
+        for selection in (("--all",), ("--skill", "canvas", "--skill", "palette")):
+            with self.subTest(selection=selection), self.assertRaisesRegex(ValueError, "Unsafe runtime"):
+                self.invoke_sync("sync-from-master", "--master", str(self.source.parent), *selection)
+            self.assertFalse((self.target.parent.parent / ".sync-agent-skills.lock").exists())
+            self.assertEqual(b"v2", (self.target / "entry").read_bytes())
+            self.assertEqual(b'{"values":[Infinity]}', settings.read_bytes())
+
+    def test_settings_changed_after_preflight_are_checked_under_lock(self):
+        path = self.target / "settings.json"
+        path.write_bytes(b"{}")
+        original = sync_agent_skills.preflight_settings
+
+        def change_settings(*args):
+            original(*args)
+            path.write_bytes(b'{"x":Infinity}')
+
+        with patch.object(sync_agent_skills, "preflight_settings", side_effect=change_settings):
+            with self.assertRaisesRegex(ValueError, "Unsafe runtime"):
+                self.invoke_sync("sync", "--source", str(self.source))
+        self.assertTrue((self.target.parent.parent / ".sync-agent-skills.lock").exists())
+        self.assertEqual(b"v2", (self.target / "entry").read_bytes())
+        self.assertEqual(b'{"x":Infinity}', path.read_bytes())
 
     def test_linked_or_executable_runtime_state_is_never_copied(self):
         state = self.target / "state"

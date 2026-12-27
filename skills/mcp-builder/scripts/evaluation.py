@@ -57,26 +57,22 @@ Response Requirements:
 
 
 def parse_evaluation_file(file_path: Path) -> list[dict[str, Any]]:
-    """Parse XML evaluation file with qa_pair elements."""
+    """Validate the entire question set before submitting any task."""
     try:
-        tree = ET.parse(file_path)
-        root = tree.getroot()
-        evaluations = []
-
-        for qa_pair in root.findall(".//qa_pair"):
-            question_elem = qa_pair.find("question")
-            answer_elem = qa_pair.find("answer")
-
-            if question_elem is not None and answer_elem is not None:
-                evaluations.append({
-                    "question": (question_elem.text or "").strip(),
-                    "answer": (answer_elem.text or "").strip(),
-                })
-
-        return evaluations
-    except Exception as e:
-        print(f"Error parsing evaluation file {file_path}: {e}")
-        return []
+        root = ET.parse(file_path).getroot()
+    except (OSError, ET.ParseError, ValueError, LookupError):
+        raise EvaluationError("Cannot read evaluation XML. Check the file and XML syntax.") from None
+    if root.tag != "evaluation" or not len(root) or (root.text or "").strip():
+        raise EvaluationError("Expected an evaluation containing at least one qa_pair.")
+    evaluations = []
+    for index, pair in enumerate(root, 1):
+        fields = {element.tag: (element.text or "").strip() for element in pair}
+        if (pair.tag != "qa_pair" or (pair.text or "").strip() or (pair.tail or "").strip()
+                or len(pair) != 2 or fields.keys() != {"question", "answer"} or not all(fields.values())
+                or any(len(element) or (element.tail or "").strip() for element in pair)):
+            raise EvaluationError(f"Invalid qa_pair {index}. Provide one nonblank question and answer as text.")
+        evaluations.append(fields)
+    return evaluations
 
 
 def extract_xml_content(text: str, tag: str) -> str | None:
@@ -135,6 +131,7 @@ async def agent_loop(
     messages = [{"role": "user", "content": question}]
 
     tool_metrics = {}
+    seen_ids = set()
 
     while True:
         try:
@@ -154,18 +151,24 @@ async def agent_loop(
         if response.stop_reason != "tool_use":
             return "".join(block.text for block in response.content if block.type == "text"), tool_metrics
 
+        requests = [block for block in response.content if block.type == "tool_use"]
+        if not requests:
+            raise EvaluationError("Model requested tool use without a tool call.")
+        for request in requests:
+            identifier = getattr(request, "id", None)
+            if not isinstance(identifier, str) or not identifier.strip() or identifier in seen_ids:
+                raise EvaluationError("Model returned a missing or duplicate tool-use ID.")
+            if not isinstance(getattr(request, "name", None), str) or not request.name.strip():
+                raise EvaluationError("Model returned an invalid tool name.")
+            seen_ids.add(identifier)
         messages.append({"role": "assistant", "content": response.content})
         results = []
-        for request in response.content:
-            if request.type != "tool_use":
-                continue
+        for request in requests:
             start = time.monotonic()
             results.append(await tool_result(connection, request))
             metrics = tool_metrics.setdefault(request.name, {"count": 0, "durations": []})
             metrics["count"] += 1
             metrics["durations"].append(time.monotonic() - start)
-        if not results:
-            raise EvaluationError("Model requested tool use without a tool call.")
         messages.append({"role": "user", "content": results})
 
 
@@ -244,15 +247,18 @@ async def run_evaluation(
     """Run evaluation with MCP server tools."""
     if not model.strip():
         raise EvaluationError("Specify a model with --model.")
-    tools = await connection.list_tools(read_only_tools)
+    qa_pairs = parse_evaluation_file(eval_path)
+    try:
+        tools = await connection.list_tools(read_only_tools)
+    except Exception:
+        raise EvaluationError("MCP tool discovery failed. Check the connection and server catalog.") from None
     if not tools:
-        raise EvaluationError("No approved read-only tools available. Check --read-only-tool names and hints.")
+        raise EvaluationError("No approved read-only tools available. Check --read-only-tool names, hints and schemas.")
 
     from anthropic import Anthropic
 
     client = Anthropic()
     print(f"Loaded {len(tools)} approved tools from MCP server")
-    qa_pairs = parse_evaluation_file(eval_path)
     print(f"Loaded {len(qa_pairs)} evaluation tasks")
 
     results = []
@@ -389,12 +395,16 @@ async def main():
 
     print(f"Connecting to MCP server via {args.transport}...")
 
-    async with connection:
-        try:
-            report = await run_evaluation(args.eval_file, connection, args.model, args.read_only_tools)
-        except EvaluationError as exc:
-            print(f"Error: {exc}", file=sys.stderr)
-            return 1
+    try:
+        async with connection:
+            try:
+                report = await run_evaluation(args.eval_file, connection, args.model, args.read_only_tools)
+            except EvaluationError as exc:
+                print(f"Error: {exc}", file=sys.stderr)
+                return 1
+    except Exception:
+        print("Error: MCP evaluation failed. Check server and model configuration.", file=sys.stderr)
+        return 1
 
     if args.output:
         args.output.write_text(report, encoding="utf-8")

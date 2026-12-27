@@ -6,6 +6,7 @@ import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace as Record
 from unittest.mock import AsyncMock, Mock, call, patch
 
@@ -89,7 +90,10 @@ class EvaluationTests(unittest.IsolatedAsyncioTestCase):
             await connection.call_tool("lookup", {})
         approved = frozenset({"lookup", "write", "remove", "duplicate", "missing"})
         tools = await connection.list_tools(approved)
-        self.assertEqual(tools, [{"name": "lookup", "description": "lookup", "input_schema": {"type": "object"}}])
+        self.assertEqual(tools, [{"name": "lookup", "description": "lookup", "input_schema": {
+            "type": "object", "properties": {}, "required": [], "additionalProperties": False}}])
+        with self.assertRaises(PermissionError):
+            await connection.call_tool("lookup", {"unexpected": True})
         for name in ("Lookup", "write", "remove", "duplicate", "missing", "look"):
             with self.subTest(name=name), self.assertRaises(PermissionError):
                 await connection.call_tool(name, {})
@@ -97,6 +101,122 @@ class EvaluationTests(unittest.IsolatedAsyncioTestCase):
             await connection.list_tools(frozenset())
         with self.assertRaises(PermissionError):
             await connection.call_tool("lookup", {})
+        connection.session.call_tool.assert_not_awaited()
+
+    async def test_invalid_questions_stop_before_discovery_or_model_initialization(self):
+        pair = "<qa_pair><question>Who?</question><answer>Me</answer></qa_pair>"
+        path = Path(self.enterContext(TemporaryDirectory())) / "questions.xml"
+        connection = connection_with(tool("lookup"))
+        constructor = Mock()
+        with patch.dict(sys.modules, {"anthropic": Record(Anthropic=constructor)}):
+            for xml in ("", "<evaluation>", "<evaluation/>", f"<wrong>{pair}</wrong>",
+                        f"<evaluation>{pair}<qa_pair><question>Who?</question></qa_pair></evaluation>",
+                        f"<evaluation>{pair.replace('Who?', '   ')}</evaluation>",
+                        f"<evaluation>{pair.replace('Me', '   ')}</evaluation>",
+                        f"<evaluation>{pair.replace('Me', '<value>Me</value>')}</evaluation>",
+                        f"<evaluation>{pair.replace('Me', 'Me</answer><answer>Other')}</evaluation>"):
+                path.write_text(xml)
+                with self.subTest(xml=xml), self.assertRaises(evaluation.EvaluationError):
+                    await evaluation.run_evaluation(path, connection, "selected", frozenset({"lookup"}))
+        connection.session.list_tools.assert_not_awaited()
+        constructor.assert_not_called()
+
+    async def test_interrupted_discovery_redacts_details_and_revokes_old_approval(self):
+        connection = connection_with(tool("lookup"))
+        approved = frozenset({"lookup"})
+        await connection.list_tools(approved)
+        await connection.call_tool("lookup", {})
+        connection.session.list_tools.side_effect = [
+            Record(tools=[tool("lookup")], nextCursor="second"), RuntimeError("private details"),
+        ]
+        with self.assertRaisesRegex(evaluation.EvaluationError, "discovery") as error:
+            await evaluation.run_evaluation(EXAMPLE, connection, "selected", approved)
+        self.assertNotIn("private details", str(error.exception))
+        with self.assertRaises(PermissionError):
+            await connection.call_tool("lookup", {})
+        connection.session.call_tool.assert_awaited_once()
+
+    async def test_malformed_hints_and_unsupported_schemas_do_not_authorize_tools(self):
+        for hints in ({"readOnlyHint": "false"}, {"readOnlyHint": None}, Record(readOnlyHint=None), Record(destructiveHint=0),
+                      Record(readOnlyHint=1), Record(readOnlyHint=True, destructiveHint=True), "bad"):
+            bad = tool("bad")
+            bad.annotations = hints
+            invalid = tool("invalid")
+            invalid.inputSchema = {"type": "object", "oneOf": []}
+            connection = connection_with(bad, invalid, tool("safe"))
+            tools = await connection.list_tools(frozenset({"bad", "invalid", "safe"}))
+            self.assertEqual([t["name"] for t in tools], ["safe"])
+            for name in ("bad", "invalid"):
+                with self.subTest(hints=hints, name=name), self.assertRaises(PermissionError):
+                    await connection.call_tool(name, {})
+            connection.session.call_tool.assert_not_awaited()
+
+    async def test_schema_and_optional_switches_are_enforced_again_at_dispatch(self):
+        lookup = tool("lookup")
+        lookup.inputSchema = {"type": "object", "required": ["key"], "properties": {
+            "key": {"type": "integer"}, "settings": {"type": "object"},
+            "operation": {"type": "string"}, "persist": {"type": "boolean"},
+            "filter": {"type": "object", "required": ["tags"], "properties": {
+                "tags": {"type": "array", "items": {"type": "string", "enum": ["red", "blue"]}},
+                "action": {"type": "string"}}}}}
+        connection = connection_with(lookup)
+        tools = await connection.list_tools(frozenset({"lookup"}))
+        fields = tools[0]["input_schema"]["properties"]
+        self.assertEqual(set(fields), {"key", "settings", "filter"})
+        fields["operation"] = {"type": "string"}
+        for arguments in ([1], {}, {"key": "1"}, {"key": True}, {"key": 1, "operation": "change"},
+                          {"key": 1, "persist": True}, {"key": 1, "extra": 0},
+                          {"key": 1, "filter": {"tags": [3]}}, {"key": 1, "filter": {"tags": ["green"]}},
+                          {"key": 1, "filter": {"tags": [], "action": "change"}},
+                          {"key": 1, "settings": [1]}, {"key": 1, "settings": {"x": float("inf")}}):
+            with self.subTest(arguments=arguments), self.assertRaises(PermissionError):
+                await connection.call_tool("lookup", arguments)
+        connection.session.call_tool.assert_not_awaited()
+        valid = {"key": 5, "filter": {"tags": ["red"]},
+                 "settings": {"fields": ["key"], "limit": 2, "verbose": False}}
+        await connection.call_tool("lookup", valid)
+        connection.session.call_tool.assert_awaited_once_with("lookup", arguments=valid)
+
+    async def test_closed_optional_data_survives_projection_but_nested_selectors_do_not(self):
+        lookup = tool("lookup")
+        selector = {"type": "string", "enum": ["show", "commit"]}
+        lookup.inputSchema = {"type": "object", "required": ["key"], "additionalProperties": False,
+                              "properties": {
+                                  "key": {"type": "string"}, "view": {"type": "string", "enum": ["summary"]},
+                                  "parameters": {"type": "object", "additionalProperties": False,
+                                                 "properties": {"count": {"type": "integer"}, "intent": selector}},
+                                  "choice": {"type": "object", "required": ["intent"],
+                                             "properties": {"intent": selector}},
+                                  "raw": {"type": "object"}}}
+        connection = connection_with(lookup)
+        tools = await connection.list_tools(frozenset({"lookup"}))
+        fields = tools[0]["input_schema"]["properties"]
+        self.assertEqual(fields["view"]["enum"], ["summary"])
+        self.assertEqual(fields["parameters"]["properties"], {"count": {"type": "integer"}})
+        self.assertNotIn("choice", fields)
+        self.assertIn("additionalProperties", fields["raw"])
+        for extra in ({"view": "full"}, {"parameters": {"count": "5"}},
+                      {"choice": {"intent": "commit"}}, {"parameters": {"intent": "commit"}},
+                      {"raw": {"intent": "commit"}}, {"raw": {"run": True}},
+                      {"raw": {"deeper": {"intent": "commit"}}}):
+            with self.subTest(extra=extra), self.assertRaises(PermissionError):
+                await connection.call_tool("lookup", {"key": "ref", **extra})
+        connection.session.call_tool.assert_not_awaited()
+        valid = {"key": "ref", "view": "summary", "parameters": {"count": 5}}
+        await connection.call_tool("lookup", valid)
+        connection.session.call_tool.assert_awaited_once_with("lookup", arguments=valid)
+
+    async def test_duplicate_or_missing_ids_abort_before_dispatching_the_batch(self):
+        connection = connection_with(tool("lookup"))
+        tools = await connection.list_tools(frozenset({"lookup"}))
+        for duplicate in ("first", None, " "):
+            client = Mock()
+            batch = [request("first", "lookup"), request(duplicate, "lookup")]
+            for block in batch:
+                block.input = {}
+            client.messages.create.return_value = Record(stop_reason="tool_use", content=batch)
+            with self.assertRaisesRegex(evaluation.EvaluationError, "tool-use ID"):
+                await evaluation.agent_loop(client, "selected", "Read?", tools, connection)
         connection.session.call_tool.assert_not_awaited()
 
     async def test_no_approved_tools_stops_before_model_access(self):
@@ -123,7 +243,9 @@ class EvaluationTests(unittest.IsolatedAsyncioTestCase):
         connection.session.call_tool.assert_not_awaited()
 
     async def test_multiple_calls_are_correlated_and_failures_do_not_interrupt_the_batch(self):
-        connection = connection_with(tool("lookup"), tool("other", readOnlyHint=True))
+        lookup = tool("lookup")
+        lookup.inputSchema = {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}}}
+        connection = connection_with(lookup, tool("other", readOnlyHint=True))
         tools = await connection.list_tools(frozenset({"lookup"}))
         connection.session.call_tool.side_effect = [
             Record(structuredContent={"total": 3}, content=[], isError=False),

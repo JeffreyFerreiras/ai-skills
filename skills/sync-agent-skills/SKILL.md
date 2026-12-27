@@ -30,7 +30,9 @@ For ordinary unsigned skill replacements, preview lists installed-only
 settings that stay live, including with `--no-backup`. At the skill root,
 keep `state` for a single UTF-8 value using letters, digits, underscores,
 spaces, dots or hyphens. Keep `settings.json`, `state.json` and
-`preferences.json` for UTF-8 JSON objects. Source files with matching
+`preferences.json` for UTF-8 JSON objects. Reject `NaN`, `Infinity` and
+`-Infinity` literals at any depth. Check selected settings before creating
+profile locks and validate again under lock before replacement. Source files with matching
 names win. Stop on ambiguous names, links, executable settings, alternate
 streams or invalid content. Other installed-only files stay out of the
 new copy. Check for additional runtime data before replacement. This

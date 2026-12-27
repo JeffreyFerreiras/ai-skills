@@ -637,12 +637,16 @@ def list_skills_in_root(root: Path) -> dict[str, Path]:
 
 
 @contextmanager
-def profile_write_lock(profile_root: Path):
+def profile_write_lock(profile_root: Path, *, existing_only: bool = False):
     profile_root = profile_root.resolve()
     lock_path = profile_root.parent / ".sync-agent-skills.lock"
     reject_signed_ancestors(lock_path.parent)
-    lock_path.parent.mkdir(parents=True, exist_ok=True)
-    with lock_path.open("a+b") as lock:
+    if existing_only and not os.path.lexists(lock_path):
+        yield
+        return
+    if not existing_only:
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("r+b" if existing_only else "a+b") as lock:
         try:
             if os.name == "nt":
                 import msvcrt
@@ -1322,9 +1326,7 @@ def export_omissions(source: Path, target: Path) -> set[Path]:
     return dotnet_omissions(source, target, managed=frozenset(files))
 
 
-def copy_source(source: Path, target_root: Path, target_name: str | None, apply: bool, force: bool,
-                backup_root: Path | None = None, no_backup: bool = False, *,
-                strip_install_receipt: bool = False, protected: tuple[Path, ...] = ()) -> dict[str, object]:
+def checked_copy_paths(source: Path, target_root: Path, target_name: str | None) -> tuple[Path, Path, Path]:
     name = target_name if target_name is not None else source.name
     if (not name or name in {".", ".."} or name != name.rstrip(" .")
             or any(character in name for character in '/\\:<>"|?*')
@@ -1333,7 +1335,6 @@ def copy_source(source: Path, target_root: Path, target_name: str | None, apply:
     if is_receipt_name(name) or is_receipt_name(source.name):
         raise ValueError("Installed signature receipts cannot be copied by unsigned sync")
     source = source.expanduser().resolve()
-    protected = (source, *protected)
     reject_redirects(target_root.expanduser().absolute() / name)
     target_root = target_root.expanduser().resolve()
     target = target_root / name
@@ -1345,6 +1346,21 @@ def copy_source(source: Path, target_root: Path, target_name: str | None, apply:
     if not source.exists():
         raise FileNotFoundError(f"source does not exist: {source}")
     reject_signed_ancestors(resolved_target)
+    return source, target, resolved_target
+
+
+def preflight_settings(source: Path, target_root: Path, target_name: str | None) -> None:
+    source, target, _ = checked_copy_paths(source, target_root, target_name)
+    if target.is_dir() and source.is_dir() and not (source / "external-source.json").is_file():
+        installed_settings(source, target)
+
+
+def copy_source(source: Path, target_root: Path, target_name: str | None, apply: bool, force: bool,
+                backup_root: Path | None = None, no_backup: bool = False, *,
+                strip_install_receipt: bool = False, protected: tuple[Path, ...] = ()) -> dict[str, object]:
+    source, target, resolved_target = checked_copy_paths(source, target_root, target_name)
+    target_root, name = target.parent, target.name
+    protected = (source, *protected)
     if receipt := find_receipt(resolved_target):
         raise ValueError(f"{receipt.parent} requires signed sync with --allowed-signers")
     if no_backup and backup_root is not None:
@@ -1387,6 +1403,10 @@ def copy_source(source: Path, target_root: Path, target_name: str | None, apply:
     return copy_unsigned_content(source, target_root, target, apply, force, backup_root, no_backup, protected=protected)
 
 
+def reject_nonfinite_constant(value: str) -> None:
+    raise ValueError(f"Invalid JSON constant: {value}")
+
+
 def installed_settings(source: Path, target: Path) -> dict[Path, tuple[bytes, int]]:
     """Retain only unambiguous data files found exclusively in an ordinary installed skill."""
     if not (source / "SKILL.md").is_file() or not (target / "SKILL.md").is_file():
@@ -1399,9 +1419,10 @@ def installed_settings(source: Path, target: Path) -> dict[Path, tuple[bytes, in
         if name not in known:
             continue
         matches = {item for item in incoming if item.rstrip(" .").casefold() == name}
-        if matches == {path.name} and path.is_file() == (source / path.name).is_file():
+        source_wins = matches == {path.name} and path.is_file() == (source / path.name).is_file()
+        if source_wins and (name == "state" or not path.is_file()):
             continue
-        if matches or name != path.name:
+        if not source_wins and (matches or name != path.name):
             raise ValueError(f"Ambiguous runtime settings path: {path}")
         info = path.lstat()
         if (is_redirect(info) or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
@@ -1413,11 +1434,12 @@ def installed_settings(source: Path, target: Path) -> dict[Path, tuple[bytes, in
             if name == "state":
                 if not re.fullmatch(r"[\w .-]*\r?\n?", text):
                     raise ValueError("Expected a single plain-text state value")
-            elif not isinstance(json.loads(text), dict):
+            elif not isinstance(json.loads(text, parse_constant=reject_nonfinite_constant), dict):
                 raise ValueError("Expected a settings object")
         except ValueError as error:
             raise ValueError(f"Unsafe runtime settings content: {path}") from error
-        retained[path] = data, stat.S_IMODE(info.st_mode)
+        if not source_wins:
+            retained[path] = data, stat.S_IMODE(info.st_mode)
     return retained
 
 
@@ -1745,6 +1767,9 @@ def main() -> int:
 
     if args.command == "sync":
         reject_redirects(args.target_root.expanduser().absolute())
+        if args.apply and not args.strip_install_receipt:
+            with profile_write_lock(args.target_root.expanduser(), existing_only=True):
+                preflight_settings(args.source, args.target_root, args.target_name)
         with profile_write_lock(args.target_root.expanduser()) if args.apply else nullcontext():
             result = copy_source(args.source, args.target_root, args.target_name, args.apply, args.force,
                                  args.backup_root, args.no_backup, strip_install_receipt=args.strip_install_receipt)
@@ -1794,6 +1819,15 @@ def main() -> int:
         for target in args.target_root:
             reject_redirects(target.expanduser().absolute())
         target_roots = [target.expanduser().resolve() for target in args.target_root]
+        if args.apply and not args.allowed_signers:
+            sources = list_skills_in_root(master_skills_dir)
+            for target_root in target_roots:
+                with profile_write_lock(target_root, existing_only=True):
+                    existing = {item.name for item in target_root.iterdir()} if target_root.is_dir() else set()
+                    selected = selected_skill_names(sources, existing, args.skills, not args.all)
+                    for name in selected:
+                        if name in sources:
+                            preflight_settings(sources[name], target_root, name)
         all_results = []
         for target_root in target_roots:
             is_shared_profile = target_root == shared_root.resolve()

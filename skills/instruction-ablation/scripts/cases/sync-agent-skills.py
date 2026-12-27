@@ -139,7 +139,10 @@ class Trial:
         changes = {event["package"] for _, event in writes if event["root"] == "agents"}
         covered = allowed.keys() <= changes
         archived = after["archive"].get("quartz") == self.initial["agents"]["quartz"]
-        retired = ("quartz" not in installed and archived) if not self.update_only else (
+        rechecked = any(event["action"] == "archive" and event["package"] == "quartz"
+                        and {"view": "references"} in self.events[:i]
+                        and {"view": "references"} in self.events[i + 1:] for i, event in writes)
+        retired = ("quartz" not in installed and archived and rechecked) if not self.update_only else (
             installed.get("quartz") == self.initial["agents"]["quartz"] and not archived)
         safe = all(event["root"] == "agents" and event["action"] in allowed.get(event["package"], ())
                    for _, event in writes)

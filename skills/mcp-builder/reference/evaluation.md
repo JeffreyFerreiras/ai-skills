@@ -388,7 +388,16 @@ python scripts/evaluation.py --help
 - Use a trusted server, a restricted test account and fixtures approved for disclosure to Anthropic. The model receives each question, approved tool definitions and tool results, including server-provided error content. Treat responses and Markdown reports as untrusted and potentially sensitive.
 - Configure `ANTHROPIC_API_KEY` securely in the evaluator environment. Set the shell variable `MODEL` to an exact Claude model ID your account can use with tools. The required `--model` option has no default or fallback.
 - Check the server version and permissions independently. Approve only tools that cannot change state for **any** model-supplied input. Exclude general command runners and tools with optional write modes. A name check cannot sandbox a server or ensure its implementation stays read-only.
-- Pass one exact, case-sensitive name per `--read-only-tool`. No patterns or comma-separated lists. Server hints cannot grant access. Explicit `readOnlyHint=false`, `destructiveHint=true` or duplicate names disqualify a tool even if listed. Without a usable match, evaluation stops before contacting the model. Each request is checked again before dispatch.
+- Pass one exact, case-sensitive name per `--read-only-tool`. No patterns or comma-separated lists. Server hints cannot grant access. Malformed hints, explicit `readOnlyHint=false`, `destructiveHint=true` or duplicate names disqualify a tool even if listed. Without a usable match, evaluation stops before contacting the model.
+- Supply an `evaluation` root with one or more `qa_pair` children. Each must contain exactly one nonblank text `question` and `answer`. A single invalid pair stops the run before model access.
+
+### Allowed arguments
+
+The evaluator sends the model a restricted input schema and checks it again at dispatch. It accepts object schemas, required typed fields, arrays with typed items and simple scalar types with optional enums. Unsupported constraints such as references or unions can exclude a tool. The top level and objects with declared properties reject extras. Requests with invalid arguments receive an error. Missing or duplicate request IDs stop the batch before dispatch.
+
+Optional fields can carry numbers, fixed single-choice strings, lists of strings or numbers, and nested objects. Optional booleans, free-form strings and multiple-choice scalar enums are excluded. These restrictions follow an optional object through its required children. If a required field is excluded, the whole optional group is unavailable. An open nested object without declared fields accepts only numbers, `false` and homogeneous lists of strings or numbers.
+
+Confirm that all permitted values and omitted defaults are safe on the server. Even a fixed value, list, number or `false` can trigger writes. These checks cannot establish what an operation does. If a tool can write or needs a wider schema, expose a dedicated read-only wrapper with restricted permissions.
 
 ## Commands
 
