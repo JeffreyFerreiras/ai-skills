@@ -5,6 +5,10 @@ listing, creation, history, monitoring, follow-up and archival. Use
 `set_thread_title` without `threadId` only for this chat. Require explicit user
 authority for starts and messages. Status requests permit observation only.
 
+An explicitly authorized [external queue listener](queue-listener.md)
+is a separate route for verified local CLI sessions already visible here.
+Never transfer an active Desktop worker to it or use it to bypass host limits.
+
 ## Settings before the first and each later turn
 
 Apply [the matching rules](../SKILL.md#match-permissions-and-speed). The current

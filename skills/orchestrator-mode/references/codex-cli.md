@@ -7,6 +7,10 @@ events and full history. Send the brief directly,
 bind the exact thread and turn, and verify the terminal state and entire
 final response in history. No listener or inbox is needed on that path.
 
+For an explicitly authorized [external queue listener](queue-listener.md)
+use the verified local CLI parent and released worker visible in Desktop.
+That listener runs outside both sessions and observes the parent reply.
+
 Use the listener below only for a supported persisted CLI worker. Verify the client
 can open the resulting session by ID and the parent can receive background
 command completion. A process handle alone is not a visible chat or a callback.

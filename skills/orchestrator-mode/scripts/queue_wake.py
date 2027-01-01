@@ -158,14 +158,17 @@ def claim(db, args, worker, context, receipt):
     raise ValueError("parent did not bind the assignment in time")
 
 
-def queue_notice(row, notice, state):
+def queue_notice(row, notice, state, *, resume=True):
     try:
         verify_cli(Path(row["cli"]), row["digest"])
     except (OSError, ValueError):
         return "not-sent"
     try:
+        command = [row["cli"], "queue", "--thread", row["parent"], "--message", notice]
+        if resume:
+            command.append("--resume")
         result = subprocess.run(
-            [row["cli"], "queue", "--thread", row["parent"], "--message", notice, "--resume"],
+            command,
             cwd=state, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE, timeout=15,
         )
