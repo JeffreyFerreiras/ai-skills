@@ -1,7 +1,9 @@
 # Standalone Codex CLI
 
-Confirm an interactive CLI parent and its working directory. Prefer native visible
-threads with completion events and full history. Send the brief directly,
+Confirm an interactive CLI parent and its working directory.
+[Match permissions and speed](../SKILL.md#match-permissions-and-speed)
+before every launch and resume. Prefer native visible threads with completion
+events and full history. Send the brief directly,
 bind the exact thread and turn, and verify the terminal state and entire
 final response in history. No listener or inbox is needed on that path.
 
@@ -15,16 +17,14 @@ If unavailable or a start is uncertain, stop and follow the
 1. Use the parent's working directory. Put the complete brief in a trusted,
    authorized inbox as `inventory-01.brief.md`. Use a new job name for every
    turn, including resumes. Keep logs private: they may contain tool output.
-2. Verify effective parent restrictions, including approval rules and writable
-   roots. [Permission flags](../scripts/codex_permissions.py) compare declared
-   levels only. If the client cannot enforce equivalent or narrower limits,
-   stop. Never grant the worker inbox write access just to save its report.
+2. Complete the [listener preflight](mixed-cli.md#listener-preflight). Never
+   grant the worker inbox write access just to save its report.
 3. Register the host's completion notification and launch the
    [listener](../scripts/codex_listener.py) as one monitored background command.
    Substitute verified values and absolute paths; use Python 3.12+.
 
 ```sh
-python -B "<skill>/scripts/codex_listener.py" inventory-01 --inbox "<inbox>" --parent-level workspace-write --level read-only --model "<model>" --effort high
+python -B "<skill>/scripts/codex_listener.py" inventory-01 --inbox "<inbox>" --parent-level workspace-write --level workspace-write --parent-approval auto --verified-worker-approval auto --parent-speed fast --verified-worker-speed fast --model "<model>" --effort high
 ```
 
 4. Record the handle and verify `thread.started` in `inventory-01.events.jsonl`.

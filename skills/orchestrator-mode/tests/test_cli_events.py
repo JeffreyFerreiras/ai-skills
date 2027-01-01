@@ -4,7 +4,7 @@ import unittest
 
 import support
 from cli_events import finish, parse_lines, summarize
-from codex_permissions import claude_args, codex_args
+from codex_permissions import claude_args, codex_args, cursor_args
 
 CODEX = [
     '{"type":"thread.started","thread_id":"t-1"}',
@@ -139,14 +139,20 @@ class EventTests(unittest.TestCase):
 
 class PermissionTests(unittest.TestCase):
     def test_mapping(self):
-        self.assertEqual(["--sandbox", "read-only"], codex_args("read-only", "workspace-write"))
-        self.assertEqual(["--permission-mode", "acceptEdits"],
-                         claude_args("workspace-write", "workspace-write"))
+        self.assertEqual(["--sandbox", "read-only"], codex_args("read-only", "read-only"))
+        self.assertEqual(["--approve-for-me"], codex_args("workspace-write", "workspace-write"))
+        for level in ("read-only", "workspace-write"):
+            self.assertEqual(["--permission-mode", "auto"], claude_args(level, level))
+        self.assertEqual(["--mode=ask"], cursor_args("read-only", "read-only"))
+        with self.assertRaises(ValueError):
+            cursor_args("workspace-write", "workspace-write")
 
-    def test_never_broader_than_parent(self):
-        for build in (codex_args, claude_args):
+    def test_only_matching_known_levels(self):
+        for build in (codex_args, claude_args, cursor_args):
             with self.assertRaises(ValueError):
                 build("workspace-write", "read-only")
+            with self.assertRaises(ValueError):
+                build("read-only", "workspace-write")
             with self.assertRaises(ValueError):
                 build("danger-full-access", "danger-full-access")
 

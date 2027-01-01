@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from support import fake_worker
+from support import fake_worker, verified_settings
 import codex_listener
 
 EVENTS = [
@@ -30,7 +30,7 @@ class ListenerTests(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             code = codex_listener.main([
                 "job1", "--inbox", str(self.inbox), "--cwd", str(self.folder),
-                "--parent-level", "workspace-write", "--codex", str(worker), *extra,
+                *verified_settings("workspace-write", "fast"), "--codex", str(worker), *extra,
             ])
         return code, out.getvalue().strip().splitlines()[-1]
 
@@ -49,13 +49,25 @@ class ListenerTests(unittest.TestCase):
         self.assertEqual(3, len((self.inbox / "job1.events.jsonl").read_text().splitlines()))
         call = self.call()
         self.assertEqual("Inspect the config.", call["stdin"])
-        self.assertEqual(["exec", "--json", "--cd", str(self.folder), "--sandbox", "read-only",
+        self.assertEqual(["exec", "--json", "--cd", str(self.folder), "--approve-for-me",
                           "--model", "gpt-x", "-c", "model_reasoning_effort=high", "-"],
                          call["argv"])
 
     def test_resume_targets_session(self):
         self.run_listener(fake_worker(self.folder, EVENTS), "--resume", "t-9")
+        self.assertIn("--approve-for-me", self.call()["argv"])
         self.assertEqual(["resume", "t-9", "-"], self.call()["argv"][-3:])
+
+    def test_no_launch_without_each_verified_setting(self):
+        worker = fake_worker(self.folder, EVENTS)
+        settings = verified_settings("workspace-write", "fast")
+        for index in range(0, len(settings), 2):
+            with self.subTest(missing=settings[index]), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    codex_listener.main(["job1", "--inbox", str(self.inbox), "--codex", str(worker),
+                                         *settings[:index], *settings[index + 2:]])
+        self.assertFalse((self.folder / "call.json").exists())
+        self.assertFalse((self.inbox / "job1.events.jsonl").exists())
 
     def test_redirected_receipt_is_utf8(self):
         report = self.inbox / "共有" / "job1.report.md"

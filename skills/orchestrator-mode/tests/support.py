@@ -12,6 +12,12 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 
+def verified_settings(level: str, speed: str) -> list[str]:
+    return ["--parent-level", level, "--level", level,
+            "--parent-approval", "auto", "--verified-worker-approval", "auto",
+            "--parent-speed", speed, "--verified-worker-speed", speed]
+
+
 def fake_worker(folder: Path, events: list[str], exit_code: int = 0) -> Path:
     """Create an executable that records its argv and stdin, then prints events."""
     body = folder / "fake_worker.py"
