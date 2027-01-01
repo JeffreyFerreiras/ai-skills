@@ -33,11 +33,13 @@ authority to set speed, verify a match before sending.
    monitoring and complete history before dispatch. If a required capability
    is missing, stop and apply the [chat-start rules](../SKILL.md#start-and-select-chats).
    Never use a CLI process or subagent as a Desktop chat.
-2. Use `create_thread` with the verified project target and environment, title,
+2. For separately authorized [automatic local wake-ups](queue-wake.md), reserve
+   a job before sending the brief. Use `create_thread` with the verified project target and environment, title,
    model, `thinking`, speed as above and complete brief in `prompt`.
    No CLI listener, callback or shared inbox is required.
 3. Record host and thread IDs. Confirm the intended project and exposed settings, then
    verify delivery of the exact brief in `read_thread` and bind its turn ID.
+   For a wake job, record the same binding with the helper immediately.
    For an authorized follow-up use `send_message_to_thread` on the verified
    idle chat and bind the new turn separately. Never infer delivery from a title.
    On an ambiguous start or send, reconcile listings and history first. If the
@@ -45,6 +47,11 @@ authority to set speed, verify a match before sending.
    Never launch or resend to resolve uncertainty.
 
 ## Monitor and verify
+
+With an armed wake job, yield after binding unless explicitly watching in
+the foreground. On an automated notice, check the job and **still verify
+the worker in history**. Use native monitoring below for early notices,
+missing or uncertain signals, and assignments without a callback.
 
 Batch active `wait_threads` targets with each `hostId`, `threadId` and latest
 `afterCursor` where available. Rotate batches within host limits. Process all
