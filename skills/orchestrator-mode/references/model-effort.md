@@ -7,7 +7,9 @@ OpenCode candidates require a verified visible chat with native control; the
 Python listeners do not launch OpenCode. Apply the [external route checks](#external-route-checks)
 even to pins, follow-ups and retries. Respect fixed roles and exact
 `model=<provider/model>` pins across follow-ups. Resolve conflicts before launch.
-Report the exact model, effort, speed availability, scope and reason before dispatch.
+Require [matching permissions and speed](../SKILL.md#match-permissions-and-speed)
+on every route, including fallbacks. Report the exact model, effort, verified
+speed, scope and reason before dispatch.
 
 ## Selection
 

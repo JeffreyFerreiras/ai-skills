@@ -9,7 +9,7 @@ import argparse
 import re
 
 from codex_listener import (
-    add_common_arguments, codex_command, emit_receipt, job_paths, run_job,
+    codex_command, emit_receipt, job_paths, parse_job, run_job,
 )
 from codex_permissions import claude_args, cursor_args
 
@@ -43,22 +43,20 @@ def cursor_command(executable: str, model: str | None, level: str, parent: str,
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("worker", choices=("claude", "codex", "cursor"), help="worker client")
-    add_common_arguments(parser)
     parser.add_argument("--executable", help="worker executable; defaults to claude, codex or cursor-agent")
-    args = parser.parse_args(argv)
+    args = parse_job(parser, argv)
     executable = args.executable or ("cursor-agent" if args.worker == "cursor" else args.worker)
-    if args.worker == "cursor":
-        try:
-            command = cursor_command(executable, args.model, args.level, args.parent_level, args.session, args.effort)
-        except ValueError as exc:
-            parser.error(str(exc))
-    elif args.worker == "claude":
-        command = claude_command(executable, args.model, args.level, args.parent_level, args.session, args.effort)
-    else:
-        command = codex_command(executable, args.cwd, args.model, args.effort,
-                                args.level, args.parent_level, args.session)
+    try:
+        if args.worker == "codex":
+            command = codex_command(executable, args.cwd, args.model, args.effort,
+                                    args.level, args.parent_level, args.session)
+        else:
+            build = cursor_command if args.worker == "cursor" else claude_command
+            command = build(executable, args.model, args.level, args.parent_level, args.session, args.effort)
+    except ValueError as exc:
+        parser.error(str(exc))
     paths = job_paths(args.inbox, args.job)
     summary = run_job(command, paths, args.cwd, args.session, client=args.worker)
     return emit_receipt(args.job, summary, paths["report"])

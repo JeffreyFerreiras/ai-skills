@@ -1,4 +1,4 @@
-"""Map declared permission levels to worker CLI modes."""
+"""Select worker flags after checking declared permission levels."""
 
 from __future__ import annotations
 
@@ -6,27 +6,28 @@ import argparse
 
 LEVELS = ("read-only", "workspace-write")
 
-CLAUDE_MODES = {"read-only": "plan", "workspace-write": "acceptEdits"}
-
 
 def check_level(level: str, parent: str) -> str:
-    """Return the level when it is known and no broader than the parent's level."""
+    """Require the same supported permission level for parent and worker."""
     for value in (level, parent):
         if value not in LEVELS:
             raise ValueError(f"unknown permission level {value!r}; expected one of {LEVELS}")
-    if LEVELS.index(level) > LEVELS.index(parent):
-        raise ValueError(f"worker level {level!r} is broader than parent level {parent!r}")
+    if level != parent:
+        raise ValueError(f"worker level {level!r} must match parent level {parent!r}")
     return level
 
 
 def codex_args(level: str, parent: str) -> list[str]:
-    """Return Codex CLI sandbox flags for the worker."""
-    return ["--sandbox", check_level(level, parent)]
+    """Automatic review selects workspace-write. Read-only needs independent Auto enforcement."""
+    if check_level(level, parent) == "workspace-write":
+        return ["--approve-for-me"]
+    return ["--sandbox", "read-only"]
 
 
 def claude_args(level: str, parent: str) -> list[str]:
-    """Return Claude Code permission flags for the worker."""
-    return ["--permission-mode", CLAUDE_MODES[check_level(level, parent)]]
+    """Use Auto with independently enforced filesystem limits."""
+    check_level(level, parent)
+    return ["--permission-mode", "auto"]
 
 
 def cursor_args(level: str, parent: str) -> list[str]:

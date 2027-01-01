@@ -1,5 +1,9 @@
 # Cursor and Grok Build
 
+[Match permissions and speed](../SKILL.md#match-permissions-and-speed) on
+every turn. Ask mode alone doesn't establish Auto approval. Use a model variant
+for speed only when the current catalog confirms that mapping.
+
 ## IDE
 
 Discover chat listing, history, start, follow-up and completion controls for the

@@ -5,6 +5,26 @@ listing, creation, history, monitoring, follow-up and archival. Use
 `set_thread_title` without `threadId` only for this chat. Require explicit user
 authority for starts and messages. Status requests permit observation only.
 
+## Settings before the first and each later turn
+
+Apply [the matching rules](../SKILL.md#match-permissions-and-speed). The current
+`list_threads` and `read_thread` don't show approval or speed. Neither creation
+nor messaging takes a permission field. Establish matching access and Auto
+before dispatch, including for a new project's launch settings. If hidden, ask
+for confirmation of the specific unknowns. Don't infer them from project identity.
+
+Check that Fast is allowed and supported by the destination model before using
+it. With an explicit user speed request covering this launch, pass the matching
+`create_thread.speed` (`fast` or `standard`) for the first turn. Otherwise omit it
+only if the destination default is confirmed to match. Omission selects that
+default. It does not copy the parent speed. Keep `thinking` separate.
+
+`send_message_to_thread` has no speed field. For an authorized speed setting,
+use `set_thread_speed` on the exact idle worker and verify its result before
+sending. It sets speed for the next turn without sending a message or
+interrupting work. It cannot fix a first turn already launched. Without
+authority to set speed, verify a match before sending.
+
 ## Start and confirm
 
 1. Match the parent's exact project ID, host and checkout against
@@ -14,9 +34,9 @@ authority for starts and messages. Status requests permit observation only.
    is missing, stop and apply the [chat-start rules](../SKILL.md#start-and-select-chats).
    Never use a CLI process or subagent as a Desktop chat.
 2. Use `create_thread` with the verified project target and environment, title,
-   model, `thinking` and complete brief in `prompt`. Set speed only on explicit
-   request. No CLI listener, callback or shared inbox is required.
-3. Record host and thread IDs. Confirm the intended project and settings, then
+   model, `thinking`, speed as above and complete brief in `prompt`.
+   No CLI listener, callback or shared inbox is required.
+3. Record host and thread IDs. Confirm the intended project and exposed settings, then
    verify delivery of the exact brief in `read_thread` and bind its turn ID.
    For an authorized follow-up use `send_message_to_thread` on the verified
    idle chat and bind the new turn separately. Never infer delivery from a title.

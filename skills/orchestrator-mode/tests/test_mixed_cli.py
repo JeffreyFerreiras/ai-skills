@@ -3,9 +3,10 @@ import io
 import json
 import tempfile
 import unittest
+from itertools import product
 from pathlib import Path
 
-from support import fake_worker
+from support import fake_worker, verified_settings
 import mixed_cli
 from cli_events import finish, summarize
 
@@ -30,7 +31,7 @@ class MixedTests(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = mixed_cli.main([*args, "w", "--inbox", str(self.folder), "--cwd", str(self.folder),
-                                   "--parent-level", "workspace-write"])
+                                   *verified_settings("read-only", "standard")])
         return code, out.getvalue().strip().splitlines()[-1]
 
     def test_claude_worker(self):
@@ -43,7 +44,7 @@ class MixedTests(unittest.TestCase):
         call = json.loads((self.folder / "call.json").read_text())
         self.assertEqual("Review the diff.", call["stdin"])
         self.assertEqual(["-p", "--output-format", "stream-json", "--verbose",
-                          "--permission-mode", "plan", "--model", "opus", "--effort", "high", "--resume", "s-4"],
+                          "--permission-mode", "auto", "--model", "opus", "--effort", "high", "--resume", "s-4"],
                          call["argv"])
 
     def test_codex_worker(self):
@@ -55,6 +56,9 @@ class MixedTests(unittest.TestCase):
         code, line = self.run_mixed("codex", "--executable", str(worker), "--effort", "low")
         self.assertEqual(0, code)
         self.assertIn("session=t-2", line)
+        call = json.loads((self.folder / "call.json").read_text())
+        self.assertEqual(["exec", "--json", "--cd", str(self.folder), "--sandbox", "read-only",
+                          "-c", "model_reasoning_effort=low", "-"], call["argv"])
 
     def test_claude_wrong_resume(self):
         worker = fake_worker(self.folder, CLAUDE)
@@ -79,17 +83,33 @@ class MixedTests(unittest.TestCase):
         (self.folder / "next.brief.md").write_text("Follow up.", encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()):
             code = mixed_cli.main([*args, "next", "--inbox", str(self.folder), "--cwd", str(self.folder),
-                                   "--parent-level", "read-only", "--resume", session])
+                                   *verified_settings("read-only", "standard"), "--resume", session])
         self.assertEqual(0, code)
         call = json.loads((self.folder / "call.json").read_text())
         self.assertEqual(expected + ["--resume", "cursor-1"], call["argv"])
         self.assertEqual("Follow up.", call["stdin"])
 
     def test_cursor_invalid_launch_rejected_before_dispatch(self):
+        worker = fake_worker(self.folder, [])
         for options in ([], ["--model", "auto"], ["--model", "default"], ["--model", "x", "--effort", "high"],
-                        ["--model", "x", "--level", "workspace-write"]):
+                        ["--model", "x", "--level", "workspace-write"], ["--model", "x", "--parent-speed", "fast"]):
             with self.subTest(options=options), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-                self.run_mixed("cursor", *options)
+                self.run_mixed("cursor", "--executable", str(worker), *options)
+        self.assertFalse((self.folder / "w.events.jsonl").exists())
+
+    def test_invalid_settings_block_launch_and_resume(self):
+        worker = fake_worker(self.folder, CLAUDE)
+        invalid = (("--parent-approval", "manual"), ("--verified-worker-approval", "manual"),
+                   ("--parent-speed", "unknown"), ("--verified-worker-speed", "fast"),
+                   ("--level", "workspace-write"), ("--parent-level", "workspace-write"))
+        for client, resume, (flag, value) in product(("codex", "claude", "cursor"), ([], ["--resume", "s-4"]), invalid):
+            settings = verified_settings("read-only", "standard")
+            settings[settings.index(flag) + 1] = value
+            with self.subTest(client=client, resume=resume, flag=flag), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    mixed_cli.main([client, "w", "--inbox", str(self.folder), "--model", "example-high",
+                                    "--executable", str(worker), *settings, *resume])
+        self.assertFalse((self.folder / "call.json").exists())
         self.assertFalse((self.folder / "w.events.jsonl").exists())
 
     def test_cursor_invalid_receipts_never_complete(self):

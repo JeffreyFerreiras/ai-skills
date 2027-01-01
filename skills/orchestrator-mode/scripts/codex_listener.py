@@ -110,25 +110,49 @@ def run_job(command: list[str], paths: dict[str, Path], cwd: Path, session: str 
     return summary
 
 
-def add_common_arguments(parser: argparse.ArgumentParser) -> None:
+class VerifiedSetting(argparse.Action):
+    """Reject contradictory preflight declarations instead of using the last value."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        previous = getattr(namespace, self.dest, None)
+        if previous is not None and previous != values:
+            parser.error(f"conflicting values for {option_string}")
+        setattr(namespace, self.dest, values)
+
+
+def parse_job(parser: argparse.ArgumentParser, argv: list[str] | None) -> argparse.Namespace:
+    """Check the caller's preflight declarations for a new or resumed worker."""
     parser.add_argument("job", type=identifier, help="job name; the brief is <inbox>/<job>.brief.md")
     parser.add_argument("--inbox", type=Path, required=True)
     parser.add_argument("--cwd", type=lambda value: Path(value).resolve(), default=Path.cwd())
     parser.add_argument("--model")
     parser.add_argument("--effort", type=identifier)
-    parser.add_argument("--level", choices=LEVELS, default="read-only")
-    parser.add_argument("--parent-level", choices=LEVELS, required=True)
+    parser.add_argument("--level", choices=LEVELS, required=True, action=VerifiedSetting)
+    parser.add_argument("--parent-level", choices=LEVELS, required=True, action=VerifiedSetting)
+    parser.add_argument("--parent-approval", choices=("auto",), required=True)
+    parser.add_argument("--verified-worker-approval", choices=("auto",), required=True,
+                        help="confirmed effective approval for this invocation, not a worker flag")
+    speeds = ("fast", "standard")
+    parser.add_argument("--parent-speed", choices=speeds, required=True, action=VerifiedSetting)
+    parser.add_argument("--verified-worker-speed", choices=speeds, required=True, action=VerifiedSetting,
+                        help="confirmed effective response speed, not a worker flag")
     parser.add_argument("--resume", type=identifier, dest="session", help="session ID to continue")
+    args = parser.parse_args(argv)
+    if args.parent_speed != args.verified_worker_speed:
+        parser.error("verified worker speed must match parent speed")
+    return args
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    add_common_arguments(parser)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--codex", default="codex", help="Codex executable")
-    args = parser.parse_args(argv)
+    args = parse_job(parser, argv)
+    try:
+        command = codex_command(args.codex, args.cwd, args.model, args.effort,
+                                args.level, args.parent_level, args.session)
+    except ValueError as exc:
+        parser.error(str(exc))
     paths = job_paths(args.inbox, args.job)
-    command = codex_command(args.codex, args.cwd, args.model, args.effort,
-                            args.level, args.parent_level, args.session)
     summary = run_job(command, paths, args.cwd, args.session)
     return emit_receipt(args.job, summary, paths["report"])
 
