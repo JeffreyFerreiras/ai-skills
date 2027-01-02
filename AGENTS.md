@@ -9,6 +9,11 @@ Do not write code comments, except documentation comments; let names,
 structure, and tests carry the meaning.
 [Portable profile guidance](shared/agent-instructions/portable.md)
 
+## Plugin package
+
+To update Claude and Codex and package the skills for claude.ai, follow
+[the packaging steps](docs/authoring.md#package-the-claudeai-plugin).
+
 ## Verification
 
 Run the smallest set of project checks that covers changed behavior and

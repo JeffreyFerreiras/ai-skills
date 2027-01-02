@@ -1,0 +1,13 @@
+{
+  "name": "jeffrit",
+  "owner": {
+    "name": "jeffrit"
+  },
+  "plugins": [
+    {
+      "name": "ai-skills-jeffrit",
+      "source": "./",
+      "description": "Agent skills for code review, delivery, writing, learning and video production."
+    }
+  ]
+}

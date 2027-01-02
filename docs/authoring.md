@@ -64,6 +64,89 @@ behavior. [Behavioral scenarios](../tests/behavioral/README.md)
 
 Run `python scripts/build-docs.py` after changing a skill name or UI summary.
 
+## Package the claude.ai plugin
+
+The repository is also a plugin marketplace: `.claude-plugin/marketplace.json`
+offers its root as the `ai-skills-jeffrit` plugin. The user adds it once at
+[claude.ai/plugins](https://claude.ai/plugins) with **Add**, **Add marketplace**,
+`JeffreyFerreiras/ai-skills`, then turns on **Sync automatically**. After that,
+merges to `master` publish to that account without an upload. The committed
+manifest has no `version`, so that each commit can count as an update.
+
+Claude and Codex follow the same steps, from the repository root. Steps 2 and 4
+build and upload a zip, for when the marketplace is not in use.
+
+### 1. Start from a current master
+
+Both the sync and the zip should ship the same commit. Continue only if the
+status is empty and the pull succeeds:
+
+```powershell
+git switch master
+```
+
+```powershell
+git pull --ff-only
+```
+
+```powershell
+git status --porcelain
+```
+
+### 2. Build the plugin
+
+```powershell
+python -B scripts/build-plugin.py
+```
+
+It writes `tmp/ai-skills-plugin.zip` from the skills committed at `HEAD`, with
+the committed `.claude-plugin/plugin.json` plus a version from the commit count. It stops, leaving no
+zip, if a skill has no `SKILL.md`, a second `plugin.json` appears or the
+claude.ai file or size limit is exceeded.
+
+Report the skills it lists as possibly unable to work in the cloud. The list
+comes from a text scan of each skill's Markdown and scripts. It can flag a
+portable skill and miss a dependency, so open the named file before relying on a
+flag and do not present unlisted skills as verified.
+
+### 3. Update the local profiles
+
+Do this only when asked to update both agents; the request must cover profile
+sync. Follow the whole [sync-agent-skills workflow](../skills/sync-agent-skills/SKILL.md),
+including retired skills and verification. Preview each profile:
+
+```powershell
+python -B skills/sync-agent-skills/scripts/sync_agent_skills.py sync-from-master --master . --target-root "$HOME/.claude/skills" --all
+```
+
+```powershell
+python -B skills/sync-agent-skills/scripts/sync_agent_skills.py sync-from-master --master . --target-root "$HOME/.agents/skills" --all
+```
+
+Then repeat each command with `--apply --force`. Codex reads `~/.agents/skills`.
+Claude Code reads `~/.claude/skills`; if `CLAUDE_CONFIG_DIR` is set, replace that
+target with `$env:CLAUDE_CONFIG_DIR/skills`.
+
+### 4. Upload
+
+Leave the upload at [claude.ai/plugins](https://claude.ai/plugins) to the user,
+since it publishes the skills to that account. Anthropic does not document
+replacing an uploaded zip; if the new version does not take, remove the old
+plugin and upload again.
+
+A plugin on the account also
+[syncs into Claude Code](https://claude.com/docs/plugins/platform-support), so
+it would list each skill a second time beside the synced profile copy. To keep
+only the profile copies, find the plugin's ID and disable it:
+
+```powershell
+claude plugin list
+```
+
+```powershell
+claude plugin disable ai-skills-jeffrit@synced
+```
+
 ## Maintain visuals
 
 Check both color schemes and a narrow viewport after changing the README visuals.
