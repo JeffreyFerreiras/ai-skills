@@ -66,7 +66,23 @@ Run `python scripts/build-docs.py` after changing a skill name or UI summary.
 
 ## Package the claude.ai plugin
 
-Claude and Codex use the same command, from the repository root:
+Claude and Codex follow the same steps, from the repository root. When asked to
+release or update the skills for both, first update the two local profiles from a
+current checkout. The request must cover profile sync. Preview each one:
+
+```powershell
+python -B skills/sync-agent-skills/scripts/sync_agent_skills.py sync-from-master --master . --target-root "$HOME/.claude/skills" --all
+```
+
+```powershell
+python -B skills/sync-agent-skills/scripts/sync_agent_skills.py sync-from-master --master . --target-root "$HOME/.agents/skills" --all
+```
+
+Then repeat each command with `--apply --force`. Claude Code reads
+`~/.claude/skills`, or `$CLAUDE_CONFIG_DIR/skills` when set. Codex reads
+`~/.agents/skills`. [Sync rules](../skills/sync-agent-skills/SKILL.md)
+
+Then build the plugin:
 
 ```powershell
 python -B scripts/build-plugin.py

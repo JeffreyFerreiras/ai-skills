@@ -11,7 +11,7 @@ structure, and tests carry the meaning.
 
 ## Plugin package
 
-To package the skills for claude.ai, follow
+To update Claude and Codex and package the skills for claude.ai, follow
 [the packaging steps](docs/authoring.md#package-the-claudeai-plugin).
 
 ## Verification
