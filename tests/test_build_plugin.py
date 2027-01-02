@@ -1,9 +1,12 @@
+import contextlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 
@@ -43,21 +46,52 @@ class BuildPluginTests(unittest.TestCase):
             self.assertEqual("ai-skills", json.loads(archive.read(plugin.MANIFEST_PATH))["name"])
             self.assertEqual(b"demo\n", archive.read("skills/demo/SKILL.md"))
 
-    def test_rejects_extra_manifest_and_missing_skill_file(self):
-        for extra in ("skills/demo/plugin.json", "skills/empty/notes.md"):
+    def test_rejected_build_names_the_problem_and_leaves_no_zip(self):
+        for extra, message in (("skills/demo/plugin.json", "expected only"), ("skills/empty/notes.md", "without SKILL.md")):
             with self.subTest(extra=extra):
                 self.commit({"skills/demo/SKILL.md": "demo\n", extra: "{}"})
-                with self.assertRaises(ValueError):
+                (self.root / "out.zip").write_bytes(b"stale")
+                with self.assertRaisesRegex(ValueError, message):
                     plugin.build(self.root, self.root / "out.zip")
+                self.assertFalse((self.root / "out.zip").exists())
                 self.git("rm", "-qr", extra)
+
+    def test_rejects_plugins_over_the_limits(self):
+        files = {plugin.MANIFEST_PATH: b"{}", "skills/demo/SKILL.md": b"demo"}
+        for limit in ("MAXIMUM_FILES", "MAXIMUM_BYTES"):
+            with self.subTest(limit=limit), mock.patch.object(plugin, limit, 1):
+                with self.assertRaisesRegex(ValueError, "limit"):
+                    plugin.validate(files)
+
+    def test_version_follows_commits_and_modes_survive(self):
+        self.commit({"skills/demo/SKILL.md": "demo\n", "skills/demo/run": "#!/bin/sh\n"})
+        self.git("update-index", "--chmod=+x", "skills/demo/run")
+        self.git("commit", "-qm", "executable")
+        plugin.build(self.root, self.root / "out.zip")
+        with zipfile.ZipFile(self.root / "out.zip") as archive:
+            self.assertEqual("1.0.2", json.loads(archive.read(plugin.MANIFEST_PATH))["version"])
+            self.assertEqual(0o100755, archive.getinfo("skills/demo/run").external_attr >> 16)
+            self.assertEqual(3, archive.getinfo("skills/demo/run").create_system)
+
+    def test_reports_uncommitted_skills(self):
+        self.commit({"skills/demo/SKILL.md": "demo\n"})
+        (self.root / "skills/demo/SKILL.md").write_text("edited", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(0, plugin.main(self.root, []))
+        self.assertIn("Not included, uncommitted changes", output.getvalue())
 
     def test_flags_machine_dependencies(self):
         files = {
-            "skills/local/SKILL.md": b"```powershell\nssh host\n```",
-            "skills/local/scripts/run.ps1": b"",
-            "skills/portable/SKILL.md": b"Review the diff.",
+            "skills/local/SKILL.md": b"Run `pwsh` then ssh -o BatchMode=yes host",
+            "skills/local/references/delivery.md": b"gh pr view",
+            "skills/portable/SKILL.md": b"```powershell\npython -B check.py\n```\nUse andromeda-ssh and ssh-keygen. I:\\s+",
+            "skills/portable/tests/notes.md": b"C:\\repo",
         }
-        self.assertEqual({"local": ["Windows commands", "files on this PC"]}, plugin.cloud_flags(files))
+        self.assertEqual(
+            {"local": {"Windows commands": "SKILL.md", "files on this PC": "SKILL.md",
+                       "local tools": "references/delivery.md"}},
+            plugin.cloud_flags(files),
+        )
 
 
 if __name__ == "__main__":
