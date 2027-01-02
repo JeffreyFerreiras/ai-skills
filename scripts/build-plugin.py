@@ -14,10 +14,6 @@ from pathlib import Path
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = Path("tmp/ai-skills-plugin.zip")
 MANIFEST_PATH = ".claude-plugin/plugin.json"
-MANIFEST = {
-    "name": "ai-skills",
-    "description": "Agent skills for code review, delivery, writing, learning and video production.",
-}
 MAXIMUM_FILES = 5000
 MAXIMUM_BYTES = 200 * 1024 * 1024
 FENCE_LINE = re.compile(r"^\s*```.*$", re.MULTILINE)
@@ -87,7 +83,8 @@ def build(root: Path, output: Path) -> dict[str, bytes]:
     """Write the plugin zip, removing any earlier one first so a failed build leaves nothing to upload."""
     output.unlink(missing_ok=True)
     version = f"1.0.{git(root, 'rev-list', '--count', 'HEAD').decode().strip()}"
-    manifest = (json.dumps({**MANIFEST, "version": version}, indent=2) + "\n").encode()
+    committed = json.loads(git(root, "show", f"HEAD:{MANIFEST_PATH}"))
+    manifest = (json.dumps({**committed, "version": version}, indent=2) + "\n").encode()
     entries = {MANIFEST_PATH: (0o100644, manifest), **committed_skills(root)}
     files = {path: data for path, (_, data) in entries.items()}
     validate(files)

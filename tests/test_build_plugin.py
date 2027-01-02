@@ -22,6 +22,9 @@ class BuildPluginTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         self.git("init", "-q")
+        manifest = self.root / plugin.MANIFEST_PATH
+        manifest.parent.mkdir()
+        manifest.write_text('{"name": "demo-plugin"}', encoding="utf-8")
 
     def git(self, *arguments):
         subprocess.run(
@@ -43,7 +46,7 @@ class BuildPluginTests(unittest.TestCase):
         plugin.build(self.root, self.root / "out.zip")
         with zipfile.ZipFile(self.root / "out.zip") as archive:
             self.assertEqual([plugin.MANIFEST_PATH, "skills/demo/SKILL.md"], archive.namelist())
-            self.assertEqual("ai-skills", json.loads(archive.read(plugin.MANIFEST_PATH))["name"])
+            self.assertEqual("demo-plugin", json.loads(archive.read(plugin.MANIFEST_PATH))["name"])
             self.assertEqual(b"demo\n", archive.read("skills/demo/SKILL.md"))
 
     def test_rejected_build_names_the_problem_and_leaves_no_zip(self):
@@ -79,6 +82,15 @@ class BuildPluginTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertEqual(0, plugin.main(self.root, []))
         self.assertIn("Not included, uncommitted changes", output.getvalue())
+
+    def test_marketplace_lists_the_plugin_at_the_repository_root(self):
+        manifest, marketplace = (
+            json.loads((ROOT / ".claude-plugin" / name).read_text(encoding="utf-8"))
+            for name in ("plugin.json", "marketplace.json")
+        )
+        self.assertRegex(manifest["name"], r"^[a-z0-9-]+$")
+        self.assertNotIn("version", manifest)
+        self.assertEqual([(manifest["name"], "./")], [(entry["name"], entry["source"]) for entry in marketplace["plugins"]])
 
     def test_flags_machine_dependencies(self):
         files = {

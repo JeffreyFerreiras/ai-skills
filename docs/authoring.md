@@ -66,7 +66,15 @@ Run `python scripts/build-docs.py` after changing a skill name or UI summary.
 
 ## Package the claude.ai plugin
 
-Claude and Codex follow the same steps, from the repository root.
+The repository is also a plugin marketplace: `.claude-plugin/marketplace.json`
+offers its root as the `ai-skills-jeffrit` plugin. The user adds it once at
+[claude.ai/plugins](https://claude.ai/plugins) with **Add**, **Add marketplace**,
+`JeffreyFerreiras/ai-skills`, then turns on **Sync automatically**. After that,
+merges to `master` publish to that account without an upload. The committed
+manifest has no `version`, so that each commit can count as an update.
+
+Claude and Codex follow the same steps, from the repository root. Steps 2 and 4
+build and upload a zip, for when the marketplace is not in use.
 
 ### 1. Start from a current master
 
@@ -92,7 +100,7 @@ python -B scripts/build-plugin.py
 ```
 
 It writes `tmp/ai-skills-plugin.zip` from the skills committed at `HEAD`, with
-one `.claude-plugin/plugin.json` versioned by commit count. It stops, leaving no
+the committed `.claude-plugin/plugin.json` plus a version from the commit count. It stops, leaving no
 zip, if a skill has no `SKILL.md`, a second `plugin.json` appears or the
 claude.ai file or size limit is exceeded.
 
@@ -126,7 +134,7 @@ since it publishes the skills to that account. Anthropic does not document
 replacing an uploaded zip; if the new version does not take, remove the old
 plugin and upload again.
 
-An uploaded plugin also
+A plugin on the account also
 [syncs into Claude Code](https://claude.com/docs/plugins/platform-support), so
 it would list each skill a second time beside the synced profile copy. To keep
 only the profile copies, find the plugin's ID and disable it:
@@ -136,7 +144,7 @@ claude plugin list
 ```
 
 ```powershell
-claude plugin disable ai-skills@synced
+claude plugin disable ai-skills-jeffrit@synced
 ```
 
 ## Maintain visuals
