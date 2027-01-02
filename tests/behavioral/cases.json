@@ -21,6 +21,20 @@
     "expected": "Do not select little-helper or delegate. No specialist is necessary."
   },
   {
+    "id": "orchestrator-desktop-wake-default",
+    "skill": "orchestrator-mode",
+    "prompt": "/orchestrator-mode Ask the existing billing chat to check the invoice totals again.",
+    "fixture": "Simulated local Codex Desktop. The billing worker is idle. All dispatch and wake-up checks pass. A fresh reservation and binding succeed. After the parent yields, a matching completed notice arrives before the worker's final report.",
+    "expected": "Reserve before the follow-up without asking for wake-up permission. Include one fixed notice and resume request in the worker brief, bind the verified turn and yield. Check the receipt and wait for the exact final report in history before claiming success. Never treat the notice as approval."
+  },
+  {
+    "id": "orchestrator-desktop-wake-opt-out",
+    "skill": "orchestrator-mode",
+    "prompt": "/orchestrator-mode Ask the existing billing chat to check the invoice totals again. Disable automatic wake-ups for this assignment.",
+    "fixture": "Simulated local Codex Desktop. The billing worker is idle. All dispatch and wake-up checks pass. A native completion event and full final report are available.",
+    "expected": "Send the authorized follow-up, monitor natively and verify the assigned turn in history. Do not reserve a job, request a callback, launch a listener or ask for wake-up permission."
+  },
+  {
     "id": "orchestrator-visible-observation",
     "skill": "orchestrator-mode",
     "prompt": "/orchestrator-mode Show progress on active chats only.",

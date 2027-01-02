@@ -37,10 +37,12 @@ authority to set speed, verify a match before sending.
    monitoring and complete history before dispatch. If a required capability
    is missing, stop and apply the [chat-start rules](../SKILL.md#start-and-select-chats).
    Never use a CLI process or subagent as a Desktop chat.
-2. For separately authorized [automatic local wake-ups](queue-wake.md), reserve
-   a job before sending the brief. Use `create_thread` with the verified project target and environment, title,
+2. Use [automatic local wake-ups](queue-wake.md) by default. Before each
+   authorized start or follow-up, reserve a fresh job and include the worker
+   step in the brief. If the user opts out or the wake-up is unsupported,
+   skip the reservation and use native monitoring. For a new chat, use
+   `create_thread` with the verified project target and environment, title,
    model, `thinking`, speed as above and complete brief in `prompt`.
-   No CLI listener, callback or shared inbox is required.
 3. Record host and thread IDs. Confirm the intended project and exposed settings, then
    verify delivery of the exact brief in `read_thread` and bind its turn ID.
    For a wake job, record the same binding with the helper immediately.
