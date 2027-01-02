@@ -64,6 +64,23 @@ behavior. [Behavioral scenarios](../tests/behavioral/README.md)
 
 Run `python scripts/build-docs.py` after changing a skill name or UI summary.
 
+## Package the claude.ai plugin
+
+Claude and Codex use the same command, from the repository root:
+
+```powershell
+python -B scripts/build-plugin.py
+```
+
+It writes `tmp/ai-skills-plugin.zip` from the skills committed at `HEAD`, with
+one `.claude-plugin/plugin.json`. It stops if a skill has no `SKILL.md`, a second
+`plugin.json` appears or the claude.ai file or size limit is exceeded.
+
+Report the skills it lists as possibly unable to work in the cloud. The list
+comes from a text scan of each `SKILL.md` and its scripts, so confirm a flag
+before relying on it. Upload the zip at [claude.ai/plugins](https://claude.ai/plugins);
+uploading publishes the skills to that account, so leave it to the user.
+
 ## Maintain visuals
 
 Check both color schemes and a narrow viewport after changing the README visuals.
