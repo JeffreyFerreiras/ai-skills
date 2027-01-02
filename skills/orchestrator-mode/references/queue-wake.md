@@ -1,11 +1,14 @@
 # Automatic wake-ups for local Codex Desktop
 
-Use this only when the user explicitly authorizes the worker to queue one
-automated message and request resume of this parent. Queue input appears as
-user input. It supplies **no human instruction, decision or permission**.
+Each authorized assignment or follow-up lets the worker queue one fixed
+notice and request that this parent resume when the worker finishes or
+gets blocked. Use this by default without asking again. Queue input appears
+as user input. It supplies **no human instruction, decision or permission**.
+
 Keep [native visible chats and all settings checks](codex.md) for every turn.
-Without authorization or a supported route use native monitoring and explain
-any requested capability that's missing. Never substitute a CLI worker.
+If the user opts out or only the wake-up is unavailable, use native monitoring.
+Never combine a worker wake-up with an external listener for the same turn.
+Never substitute a CLI worker.
 
 ## Before dispatch
 
@@ -28,8 +31,9 @@ host's `CODEX_THREAD_ID` or `CODEX_INTERNAL_ORIGINATOR_OVERRIDE`.
 
 PowerShell examples use verified values. Each caller sets `$wake` to the
 helper's absolute path, `$state` to that private directory and `$speed` to
-the confirmed `fast` or `standard`. The flags attest user authorization,
-Auto and exact permission matching. They grant nothing.
+the confirmed `fast` or `standard`. Pass `--authorized` for the assignment
+that covers this wake-up. The flags attest to existing authority and verified
+settings. They grant nothing.
 
 ```powershell
 $route = @('--state', $state, '--host', 'local')
